@@ -41,10 +41,14 @@ func _initialize() -> void:
 		for x in range(5, 640, 41):
 			var s: Vector2 = sampler.call(Vector2(x, y))
 			var raw_slot: int = TerrainStyle.BIOME_TEXTURE[int(s.y)]
-			var expected: int = RegionMapScript.ground_slot(int(s.y), RegionMapScript.height_m(s.x, int(s.y)))
+			# Arctic rule: sea ice -> SNOW, open water -> SEABED, land -> SNOW / ROCK / TUNDRA
+			var b := int(s.y)
 			var got := slots[y * 640 + x]
 			n += 1
-			if got != expected:
+			var ok := got == TerrainStyle.Tex.SNOW if b == Biomes.SEA_ICE else (
+				got == TerrainStyle.Tex.SEABED if Biomes.is_water(b) else
+				got in [TerrainStyle.Tex.SNOW, TerrainStyle.Tex.ROCK, TerrainStyle.Tex.TUNDRA])
+			if not ok:
 				bad += 1
 			if got == raw_slot:
 				exact += 1
@@ -58,8 +62,8 @@ func _initialize() -> void:
 			var in_ramp := c.to_html(false) in allowed
 			if not in_ramp:
 				bad += 1
-	_check(bad == 0, "site pixels match the 3D texture slot and its ramp (%d/%d bad)" % [bad, n])
-	print("[map_check] %d/%d sample pixels equal BIOME_TEXTURE[biome] (rest: sand->tundra above shore, as in 3D); slots seen %s" % [exact, n, counts])
+	_check(bad == 0, "site pixels follow the Arctic ground rule and its ramp (%d/%d bad)" % [bad, n])
+	print("[map_check] slots seen %s" % [counts])
 
 	var markers: Array = RegionMapScript.poi_markers(region.make_trail_map(planet, 1234))
 	_check(markers.size() > 0 and markers[0].has("map_position") and markers[0].has("icon"), "poi markers (%d)" % markers.size())

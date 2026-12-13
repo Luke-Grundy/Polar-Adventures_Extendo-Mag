@@ -34,7 +34,7 @@ const SHADOW_DEEP := 0.55
 const SHADOW := 0.88
 const LIT := 1.1
 ## Contour line every N metres of height on the site map (0 = off).
-const SITE_CONTOUR_M := 100.0
+const SITE_CONTOUR_M := 20.0
 ## Outline of the game area on the polar map.
 const OUTLINE_COLOR := Color("ffc56b")
 ## Sample the generator every N pixels and repeat (nearest) in between. 1 = every pixel exact.
@@ -46,8 +46,10 @@ const POLAR_STEP := 1
 # (crags are 3D detail, not generator data). Swap height_m() for a shared helper when the
 # terrain team has one.
 
-const METRES_PER_PX := 25.0   # PlanetTerrain3D.metres_per_px
-const LAND_HEIGHT := 650.0    # PlanetTerrain3D.land_height
+# Updated Dec 13 to the terrain team's rework (PR 7): 4 m per trail px, land 1 + h^1.3 * 120 m.
+const METRES_PER_PX := 4.0    # PlanetTerrain3D.metres_per_px
+const LAND_HEIGHT := 120.0    # PlanetTerrain3D.land_height
+const LAND_POWER := 1.3
 const SEA_DEPTH := 40.0       # PlanetTerrain3D.sea_depth
 const SEA_ICE_Y := 0.6        # PlanetTerrain3D.SEA_ICE_Y
 
@@ -58,7 +60,7 @@ static func height_m(h: float, biome: int) -> float:
 		return SEA_ICE_Y
 	if h <= 0.0:
 		return -2.0 + h * SEA_DEPTH
-	return 1.0 + pow(h, 1.4) * LAND_HEIGHT
+	return 1.0 + pow(h, LAND_POWER) * LAND_HEIGHT
 
 
 ## The ground texture (TerrainStyle.Tex) a spot gets in 3D, before the 3D border wobble.
@@ -67,6 +69,46 @@ static func ground_slot(biome: int, metres: float) -> int:
 	if slot == TerrainStyle.Tex.SAND and metres > 3.0:
 		slot = TerrainStyle.Tex.TUNDRA   # PlanetTerrain3D: sand only on real shores
 	return slot
+
+
+# --- Arctic ground (the terrain team's rule for the polar regions) ------------------------
+# Land is SNOW, ROCK where the slope is over ARCTIC_ROCK_SLOPE (metres per metre), with
+# TUNDRA patches where a noise field is high. Sea ice is SNOW, open water stays SEABED.
+
+const ARCTIC_ROCK_SLOPE := 0.9
+const ARCTIC_TUNDRA_NOISE := 0.35
+const ARCTIC_TUNDRA_FREQ := 1.0 / 90.0   # per metre
+
+
+## Re-picks g.slots with the Arctic rule. px_m = metres per image pixel.
+static func _arctic_slots(g: Dictionary, px_m: float, noise_seed: int) -> void:
+	var w: int = g.w
+	var h: int = g.h
+	var metres: PackedFloat32Array = g.metres
+	var biomes: PackedByteArray = g.biomes
+	var slots: PackedByteArray = g.slots
+	var patches := FastNoiseLite.new()
+	patches.seed = noise_seed
+	patches.frequency = ARCTIC_TUNDRA_FREQ
+	for y in h:
+		for x in w:
+			var i := y * w + x
+			var b := biomes[i]
+			if b == Biomes.SEA_ICE:
+				slots[i] = TerrainStyle.Tex.SNOW
+				continue
+			if Biomes.is_water(b):
+				slots[i] = TerrainStyle.Tex.SEABED
+				continue
+			var dx := (metres[y * w + mini(x + 1, w - 1)] - metres[i]) / px_m
+			var dy := (metres[mini(y + 1, h - 1) * w + x] - metres[i]) / px_m
+			if sqrt(dx * dx + dy * dy) > ARCTIC_ROCK_SLOPE:
+				slots[i] = TerrainStyle.Tex.ROCK
+			elif patches.get_noise_2d(x * px_m, y * px_m) > ARCTIC_TUNDRA_NOISE:
+				slots[i] = TerrainStyle.Tex.TUNDRA
+			else:
+				slots[i] = TerrainStyle.Tex.SNOW
+	g.slots = slots
 
 
 # --- public API -----------------------------------------------------------------------------
@@ -135,6 +177,7 @@ static func _build_polar(planet: PlanetInfo, region: RegionInfo, size: int) -> D
 		return Vector2(s.x, generator.classify(s)))
 	# one polar pixel = k / polar_scale trail-map px
 	var px_m := k / region.polar_scale * METRES_PER_PX
+	_arctic_slots(g, px_m, planet.terrain_seed)
 	_paint(g, px_m, POLAR_RELIEF, 0.0)
 	# 5. outline the game area (PolarTerrain.region_rect, scaled to this image)
 	var r := PolarTerrain.region_rect(region)
@@ -148,6 +191,7 @@ static func _build_site(planet: PlanetInfo, region: RegionInfo, size: Vector2i) 
 	var to_map := Vector2(640, 400) / Vector2(size)   # trail-map px per image px
 	var g := _sample_grid(size.x, size.y, SITE_STEP, func(x: int, y: int) -> Vector2:
 		return sampler.call(Vector2(x, y) * to_map))
+	_arctic_slots(g, METRES_PER_PX * to_map.x, planet.terrain_seed)
 	_paint(g, METRES_PER_PX * to_map.x, SITE_RELIEF, SITE_CONTOUR_M)
 	return g
 

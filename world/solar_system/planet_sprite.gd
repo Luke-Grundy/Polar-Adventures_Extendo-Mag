@@ -69,9 +69,24 @@ func _add_deep_fold() -> void:
 	add_child(deep_fold)
 	deep_fold.set_pixels(diameter)
 	deep_fold.position = -Vector2(diameter, diameter) * 0.5
-	deep_fold.set_seed(hash(planet.id))
-	deep_fold.set_rotates(float(hash(planet.id) % 628) / 100.0)
+	# one seeded generator per planet: same world seed -> same colours, pattern and tilt
+	deep_fold.rng = planet_rng(planet)
+	deep_fold.randomize_colors()
+	deep_fold.set_seed(deep_fold.rng.randi())
+	deep_fold.set_rotates(deep_fold.rng.randf() * TAU)
 	set_light_dir(Vector2(-0.6, -0.4))
+
+
+## Seeded generator for one planet's look, from the world seed's "planet:<id>" stream.
+## Read through the WorldSeed autoload by name so this script also loads in tests and tools.
+static func planet_rng(p: PlanetInfo) -> RandomNumberGenerator:
+	var tree := Engine.get_main_loop() as SceneTree
+	var world_seed = tree.root.get_node_or_null("WorldSeed") if tree else null
+	if world_seed:
+		return world_seed.rng("planet:%s" % p.id)
+	var rng := RandomNumberGenerator.new()   # no WorldSeed (old base): still repeatable per planet
+	rng.seed = hash("planet:%s:%d" % [p.id, p.system_seed])
+	return rng
 
 
 ## Light from this screen direction (towards the star). Works for both kinds of planet.

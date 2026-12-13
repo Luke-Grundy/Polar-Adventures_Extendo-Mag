@@ -19,7 +19,7 @@ func set_seed(sd):
 	$Cloud.material.set_shader_parameter("seed", converted_seed)
 	$Water.material.set_shader_parameter("seed", converted_seed)
 	$Land.material.set_shader_parameter("seed", converted_seed)
-	$Cloud.material.set_shader_parameter("cloud_cover", randf_range(0.35, 0.6))
+	$Cloud.material.set_shader_parameter("cloud_cover", rng.randf_range(0.35, 0.6))
 
 func set_rotates(r):
 	$Cloud.material.set_shader_parameter("rotation", r)
@@ -52,7 +52,7 @@ func set_colors(colors):
 	set_colors_on_shader($Cloud.material, colors.slice(7, 11))
 
 func randomize_colors():
-	var seed_colors = _generate_new_colorscheme(randi()%2+3, randf_range(0.7, 1.0), randf_range(0.45, 0.55))
+	var seed_colors = _generate_new_colorscheme(rng.randi()%2+3, rng.randf_range(0.7, 1.0), rng.randf_range(0.45, 0.55))
 	var land_colors = []
 	var water_colors = []
 	var cloud_colors = []
