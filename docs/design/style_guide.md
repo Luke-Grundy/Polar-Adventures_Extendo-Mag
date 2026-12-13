@@ -11,7 +11,7 @@ A cold, quiet, sunlit-or-aurora-lit Arctic where the only warm colours are peopl
 
 ## 2. Palette
 
-32 colours in 8 ramps. Files: `assets/concepts/style/polar_arctic_v1.gpl` (GIMP / Aseprite / Krita), `assets/concepts/style/polar_arctic_v1.hex` (Lospec / Godot), sheet `assets/concepts/style/palette.png`.
+33 colours in 8 ramps. Files: `assets/concepts/style/polar_arctic_v1.gpl` (GIMP / Aseprite / Krita), `assets/concepts/style/polar_arctic_v1.hex` (Lospec / Godot), sheet `assets/concepts/style/palette.png`.
 
 | Ramp | Colours | Rule |
 |---|---|---|

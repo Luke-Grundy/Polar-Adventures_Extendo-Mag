@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://assets/models/props/art_prop.gd" id="1_art"]
+
+[node name="IceShelf" type="Node3D"]
+script = ExtResource("1_art")
+kind = &"ice_shelf"
