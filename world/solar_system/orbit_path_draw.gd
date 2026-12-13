@@ -5,8 +5,8 @@ extends Node2D
 ##
 ## OrbitView keeps two of these so the star can hide the far side of the orbit by draw order
 ## (no masking maths):
-##   OrbitPathBack  - drawn under the star: dots further away than the star, plus the faint
-##                    orbit lines of the other planets (system view only)
+##   OrbitPathBack  - drawn under the star: dots further away than the star (the ones right
+##                    behind the sun are dropped by OrbitView)
 ##   OrbitPathFront - drawn over the star: dots nearer than the star
 ##
 ## Dots are Vector4(screen x, screen y, size px, alpha). Sizes are whole pixels and positions
@@ -14,8 +14,6 @@ extends Node2D
 
 var _dots := PackedVector4Array()
 var _color := Color.WHITE
-var _lines: Array[PackedVector2Array] = []
-var _line_color := Color(1, 1, 1, 0)
 
 
 ## Dots along the home orbit, already faded and sized by OrbitView.
@@ -25,17 +23,7 @@ func show_dots(dots: PackedVector4Array, color: Color) -> void:
 	queue_redraw()
 
 
-## Faint full orbits (other planets). Pass an empty array or alpha 0 to hide them.
-func show_lines(lines: Array[PackedVector2Array], color: Color) -> void:
-	_lines = lines
-	_line_color = color
-	queue_redraw()
-
-
 func _draw() -> void:
-	if _line_color.a > 0.004:
-		for line in _lines:
-			draw_polyline(line, _line_color, 1.0, false)
 	for d in _dots:
 		var c := _color
 		c.a *= d.w

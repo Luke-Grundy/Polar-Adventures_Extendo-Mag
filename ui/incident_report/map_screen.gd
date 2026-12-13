@@ -9,7 +9,7 @@ extends Node2D
 ## always look the same and nothing is swapped mid-flight.
 ## Lives inside a 400x300 SubViewport. Talks to the report through signals only.
 ## Saved in map_screen.tscn: Content (planets and maps, rebuilt per stage) and Labels (drawn
-## markers and text). Screen effects (map grid, static on stage changes) are not an overlay:
+## markers and text). Screen effects (map grid) are not an overlay:
 ## they live in the wall screen's material (hologram_texture.gdshader), set through
 ## [member screen_material].
 
@@ -44,7 +44,6 @@ const SITE_ORIGIN := Vector2(0, 25)
 ## The star's true diameter in system units: it draws this many px on the system view, and the
 ## orbit camera sizes it from its distance like everything else. Planets are 10-42.
 @export var star_diameter := 48
-@export_range(0.0, 1.0) var orbit_alpha := 0.18
 ## Tint on the terrain map at the site stage, so the icons on top stay readable.
 @export var site_terrain_tint := Color(0.5, 0.5, 0.55)
 
@@ -65,9 +64,7 @@ const SITE_ORIGIN := Vector2(0, 25)
 @export_range(0.0, 1.0) var map_grid_opacity := 0.6
 
 @export_group("Transitions")
-## Static burst on the screen material when a stage changes: strength and length (s).
-@export_range(0.0, 1.0) var flash_strength := 0.8
-@export var flash_seconds := 0.35
+## No static bursts between stages (Luke, Dec 13): stages change by camera flights and fades.
 ## Seconds the space camera takes to fly from the system view to the orbit lock, and from the
 ## lock to the planet. Pixels never scale: every body is redrawn at the size its camera
 ## distance gives (see OrbitView).
@@ -178,7 +175,6 @@ func reroll() -> void:
 	trail_map = region.make_trail_map(planet, map_seed) if region else null
 	selected_site = null
 	if stage == Stage.SITE:
-		_flash()
 		_show_stage(Stage.SITE)
 
 
@@ -190,7 +186,6 @@ func refine() -> void:
 			# the same space camera flies from the system view down to the orbit lock: no
 			# rebuild, so the view never changes renderer
 			_busy = true
-			_flash()
 			stage = Stage.ORBIT
 			queue_redraw()
 			stage_changed.emit(stage)
@@ -226,7 +221,6 @@ func refine() -> void:
 
 ## Show the next stage and fade it in (map stages: no zoom, so pixels stay one size).
 func _fade_to(next: Stage) -> void:
-	_flash()
 	_show_stage(next)
 	_content.modulate.a = 0.0
 	var tween := create_tween()
@@ -237,7 +231,6 @@ func _fade_to(next: Stage) -> void:
 func back() -> void:
 	if _busy or stage == Stage.SYSTEM:
 		return
-	_flash()
 	_show_stage(stage - 1)
 
 
@@ -285,7 +278,6 @@ func _build_space(pose: StringName) -> void:
 	_orbit_view.orbit_squash = orbit_squash
 	_orbit_view.star_world_diameter = star_diameter
 	_orbit_view.approach_diameter = planet_diameter
-	_orbit_view.orbit_line_color = Color(LIGHT, orbit_alpha)
 	_orbit_view.setup(system_planets, planet.id, system_seed, _time, pose)
 	_content.add_child(_orbit_view)
 
@@ -482,16 +474,6 @@ func _set_grid(cell: float, grid_offset := Vector2.ZERO, opacity := 1.0) -> void
 	screen_material.set_shader_parameter("grid_cell", cell)
 	screen_material.set_shader_parameter("grid_offset", grid_offset)
 	screen_material.set_shader_parameter("grid_opacity", opacity)
-
-
-## A burst of static, as if the screen is switching feeds.
-func _flash(duration := -1.0) -> void:
-	if screen_material == null:
-		return
-	if duration < 0.0:
-		duration = flash_seconds
-	var tween := create_tween()
-	tween.tween_method(func(v: float): screen_material.set_shader_parameter("flicker", v), flash_strength, 0.0, duration)
 
 
 func _blink(rate := 2.0) -> bool:
