@@ -49,12 +49,13 @@ const SITE_ORIGIN := Vector2(0, 25)
 @export var site_terrain_tint := Color(0.5, 0.5, 0.55)
 
 @export_group("Text")
-## Pixel font for every label on the wall screen. Use a font imported with anti-aliasing off,
-## at its native pixel size, so each glyph pixel is one screen pixel (assets/fonts/):
-##   Silkscreen-Regular.ttf  size 8   caps, chunky, readable (default)
-##   PressStart2P-Regular.ttf size 8  arcade, wide: long headers get cut
-##   Micro5-Regular.ttf      size 11  tiny 5 px caps, fits the most text
-## Other sizes must be whole multiples of the native size, or the pixels stop matching.
+## Pixel fonts for the wall screen (Luke, Dec 13): headings and important labels in
+## heading_font, everything else in screen_font. Use fonts imported with anti-aliasing off, at
+## their native pixel size (or whole multiples), so each glyph pixel is one screen pixel.
+## In assets/fonts/: PressStart2P-Regular.ttf (8), Silkscreen-Regular.ttf (8),
+## Micro5-Regular.ttf (11, tiny caps that fit the most text).
+@export var heading_font: Font = preload("res://assets/fonts/PressStart2P-Regular.ttf")
+@export var heading_font_size := 8
 @export var screen_font: Font = preload("res://assets/fonts/Silkscreen-Regular.ttf")
 @export var screen_font_size := 8
 
@@ -389,10 +390,10 @@ func _draw_labels() -> void:
 				var r := maxf(b.z, 6.0) + 3
 				if p.is_landable() and _blink():
 					_labels.draw_rect(Rect2(pos - Vector2(r, r), Vector2(r, r) * 2), Color("d9534f"), false, 1.0)
-					_labels.draw_string(font, pos + Vector2(r + 3, -r), "BEACON", HORIZONTAL_ALIGNMENT_LEFT, -1, screen_font_size, Color("d9534f"))
+					_side_label(_heading(), heading_font_size, pos, r, -r + 7, "BEACON", Color("d9534f"))
 				if p == _hover:
 					_labels.draw_rect(Rect2(pos - Vector2(r, r), Vector2(r, r) * 2), AMBER, false, 1.0)
-					_labels.draw_string(font, pos + Vector2(r + 3, 4), p.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, screen_font_size, AMBER)
+					_side_label(font, screen_font_size, pos, r, 4, p.display_name, AMBER)
 			_header("SYSTEM SCAN")
 		Stage.ORBIT:
 			var range_km := roundi(_orbit_view.home_range_km() / 100.0) * 100 if _orbit_view else 0
@@ -434,8 +435,8 @@ func _draw_site(font: Font) -> void:
 				_labels.draw_string(font, p + Vector2(-30, 17), text, HORIZONTAL_ALIGNMENT_CENTER, 60, screen_font_size, color)
 			Landmark.Kind.GOAL:
 				MapIcons.draw(_labels, landmark.icon, p, AMBER, 1.0)
-				_labels.draw_string_outline(font, p + Vector2(-50, 14), "FUEL DEPOT", HORIZONTAL_ALIGNMENT_CENTER, 100, screen_font_size, 3, Color.BLACK)
-				_labels.draw_string(font, p + Vector2(-50, 14), "FUEL DEPOT", HORIZONTAL_ALIGNMENT_CENTER, 100, screen_font_size, AMBER)
+				_labels.draw_string_outline(_heading(), p + Vector2(-50, 14), "FUEL DEPOT", HORIZONTAL_ALIGNMENT_CENTER, 100, heading_font_size, 3, Color.BLACK)
+				_labels.draw_string(_heading(), p + Vector2(-50, 14), "FUEL DEPOT", HORIZONTAL_ALIGNMENT_CENTER, 100, heading_font_size, AMBER)
 			_:
 				MapIcons.draw(_labels, landmark.icon, p, Color.WHITE, 0.8)
 	_header("%s  //  SURVEY %06X  //  SELECT CRASH SITE" % [region.id.to_upper(), map_seed & 0xFFFFFF])
@@ -445,10 +446,23 @@ func _font() -> Font:
 	return screen_font if screen_font else ThemeDB.fallback_font
 
 
+func _heading() -> Font:
+	return heading_font if heading_font else _font()
+
+
+## A label beside a body: on its right, or on its left when it would run off the screen.
+func _side_label(font: Font, font_size: int, pos: Vector2, r: float, dy: float, text: String, color: Color) -> void:
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var x := pos.x + r + 3
+	if x + width > SIZE.x - 2:
+		x = pos.x - r - 3 - width
+	_labels.draw_string(font, Vector2(roundf(x), roundf(pos.y + dy)), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+
+
 func _header(text: String) -> void:
-	var font := _font()
+	text = text.replace("  //  ", " // ")   # the heading font is wide: single spaces
 	_labels.draw_rect(Rect2(0, 0, SIZE.x, 13), Color(0.1, 0.3, 0.5, 0.5))
-	_labels.draw_string(font, Vector2(4, 10), text, HORIZONTAL_ALIGNMENT_LEFT, -1, screen_font_size, AMBER)
+	_labels.draw_string(_heading(), Vector2(4, 11), text, HORIZONTAL_ALIGNMENT_LEFT, int(SIZE.x) - 8, heading_font_size, AMBER)
 
 
 func _region_rect_on_screen() -> Rect2:
