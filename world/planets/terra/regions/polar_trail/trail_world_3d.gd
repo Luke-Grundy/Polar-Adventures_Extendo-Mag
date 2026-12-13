@@ -91,7 +91,8 @@ func _ready() -> void:
 
 	if ClassDB.class_exists(&"Terrain3D"):
 		# loaded by path so this script still parses when the extension is missing
-		terrain = load(PLANET_TERRAIN_SCRIPT).create_for(planet, region, _terrain_root, view.camera)
+		# the heavy terrain data is built on a worker thread, so the curtain keeps animating
+		terrain = await load(PLANET_TERRAIN_SCRIPT).create_for_async(planet, region, _terrain_root, view.camera, trail_map)
 	else:
 		terrain = RegionTerrain3D.new()
 		_terrain_root.add_child(terrain)
