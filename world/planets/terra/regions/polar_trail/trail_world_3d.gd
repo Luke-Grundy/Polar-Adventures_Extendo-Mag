@@ -18,6 +18,10 @@ const ROUTE_DRIVEN := Color(1.0, 0.95, 0.7)
 ## Integer zoom step while driving (1 m = 48 / drive_zoom px); stops show at zoom 1.
 @export_range(1, 8) var drive_zoom := 2
 
+@export_group("Camera")
+## Open the wide Macro shot automatically when the crew must pick the next route.
+@export var macro_at_route_choice := true
+
 @export_group("Arrival")
 ## Seconds the crew get to walk out before the landmark panel opens.
 @export var arrival_panel_delay := 2.5
@@ -49,6 +53,8 @@ var trail_map: TrailMap
 
 var travel  # RoverTravel node (untyped: its script uses autoloads, see CLAUDE.md)
 var view: PixelWorldView
+## Micro (close iso) and Macro (wide, route choice) cameras: View/SubViewport/World/CameraRig.
+var camera_rig: CameraRig
 ## PlanetTerrain3D (Terrain3D plugin) when the extension is loaded, else the RegionTerrain3D
 ## stand-in. Both offer build(), height_at(map_pos) and map_to_world(map_pos).
 var terrain: Node3D
@@ -72,6 +78,7 @@ func _ready() -> void:
 	_terrain_root = $View/SubViewport/World/Terrain
 	_landmarks = $View/SubViewport/World/Landmarks
 	rover = $View/SubViewport/World/Rover
+	camera_rig = $View/SubViewport/World/CameraRig
 	crew = $View/SubViewport/World/Crew
 	_routes = $View/SubViewport/World/Routes
 	_labels = $Labels
@@ -109,6 +116,10 @@ func _ready() -> void:
 	_tilt_to_ground(rover)
 	_build_crew()
 	_place_crew()
+	camera_rig.view = view
+	camera_rig.follow = rover
+	camera_rig.ground_height = func(p: Vector3) -> float:
+		return _ground_y(p)
 	_routes.mesh = ImmediateMesh.new()
 	_labels.draw.connect(_draw_labels)
 
@@ -138,7 +149,6 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	view.target = rover.position
 	_labels.queue_redraw()
 
 
@@ -157,6 +167,13 @@ func _next_leg() -> void:
 		for edge in options:
 			labels.append("%s (%d km)" % [trail_map.get_landmark(edge.to_id).display_name, edge.distance_km])
 		travel.paused = true
+		# wide shot over the choices while the crew decide
+		var choices: Array[Vector3] = []
+		for edge in options:
+			choices.append(terrain.map_to_world(trail_map.get_landmark(edge.to_id).map_position))
+		camera_rig.objectives = choices
+		if macro_at_route_choice:
+			camera_rig.set_mode(CameraRig.Mode.MACRO)
 		hud.ask_route(trail_map.get_landmark(here).display_name, labels)
 
 
@@ -167,10 +184,13 @@ func _on_route_chosen(index: int) -> void:
 
 func _drive(edge: TrailEdge) -> void:
 	_driven.append(edge)
-	view.zoom = drive_zoom
+	camera_rig.micro_zoom = drive_zoom
+	camera_rig.set_mode(CameraRig.Mode.MICRO)
 	crew.visible = false
 	travel.start_edge(edge)
 	var target := trail_map.get_landmark(edge.to_id)
+	# the Macro key (C) now looks toward where the rover is heading
+	camera_rig.objectives = [terrain.map_to_world(target.map_position)]
 	hud.set_heading(target.display_name, edge.distance_km)
 	_rebuild_routes()
 
@@ -189,7 +209,7 @@ func _on_progressed(edge: TrailEdge, km_done: float) -> void:
 
 func _on_arrived(landmark_id: StringName) -> void:
 	GameState.current_landmark_id = landmark_id
-	view.zoom = 1
+	camera_rig.micro_zoom = 1
 	_place_crew()
 	GameState.visited.append(landmark_id)
 	EventBus.landmark_reached.emit(landmark_id)
@@ -347,9 +367,14 @@ func build_default_nodes() -> void:
 		var n := Node3D.new()
 		n.name = holder
 		w.add_child(n)
+	var rig := CameraRig.new()
+	rig.name = "CameraRig"
+	rig.view = v
+	w.add_child(rig)
 	var r := PropFactory.rover()
 	r.name = "Rover"
 	w.add_child(r)
+	rig.follow = r
 	var c := Node3D.new()
 	c.name = "Crew"
 	w.add_child(c)

@@ -1,9 +1,13 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://world/render/pixel_world_view.gd" id="1_ry6ef"]
-[ext_resource type="Shader" path="res://assets/shaders/outline_material.gdshader" id="2_7b8j6"]
+[ext_resource type="Shader" path="res://world/render/texel_shift.gdshader" id="1_7b8j6"]
+[ext_resource type="Script" path="res://world/render/pixel_world_view.gd" id="2_10hdh"]
+[ext_resource type="Shader" path="res://assets/shaders/outline_material.gdshader" id="3_ldyqv"]
 
-[sub_resource type="Environment" id="Environment_10hdh"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_2do0b"]
+shader = ExtResource("1_7b8j6")
+
+[sub_resource type="Environment" id="Environment_f24f8"]
 background_mode = 1
 background_color = Color(0.043137256, 0.07058824, 0.1254902, 1)
 ambient_light_source = 2
@@ -12,31 +16,32 @@ ambient_light_energy = 0.35
 tonemap_mode = 2
 tonemap_exposure = 0.9
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_ldyqv"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_iub82"]
 render_priority = 0
-shader = ExtResource("2_7b8j6")
+shader = ExtResource("3_ldyqv")
 shader_parameter/shadow_strength = 0.5
 shader_parameter/highlight_strength = 0.2
 
-[sub_resource type="QuadMesh" id="QuadMesh_2do0b"]
+[sub_resource type="QuadMesh" id="QuadMesh_8jo77"]
 
-[node name="PixelWorldView" type="SubViewportContainer" unique_id=1810228848]
+[node name="PixelWorldView" type="SubViewportContainer" unique_id=1676239134]
 texture_filter = 1
+material = SubResource("ShaderMaterial_2do0b")
+clip_contents = true
 offset_right = 640.0
 offset_bottom = 360.0
-stretch = true
-script = ExtResource("1_ry6ef")
+script = ExtResource("2_10hdh")
 
-[node name="SubViewport" type="SubViewport" parent="." unique_id=673969190]
+[node name="SubViewport" type="SubViewport" parent="." unique_id=106958326]
 positional_shadow_atlas_size = 0
-size = Vector2i(640, 360)
+size = Vector2i(642, 362)
 
-[node name="World" type="Node3D" parent="SubViewport" unique_id=1603091872]
+[node name="World" type="Node3D" parent="SubViewport" unique_id=135449875]
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="SubViewport/World" unique_id=165986270]
-environment = SubResource("Environment_10hdh")
+[node name="WorldEnvironment" type="WorldEnvironment" parent="SubViewport/World" unique_id=296678189]
+environment = SubResource("Environment_f24f8")
 
-[node name="Sun" type="DirectionalLight3D" parent="SubViewport/World" unique_id=1160746191]
+[node name="Sun" type="DirectionalLight3D" parent="SubViewport/World" unique_id=1079057431]
 transform = Transform3D(0.8660254, 0.38302222, -0.32139382, 0, 0.64278764, 0.76604444, 0.5, -0.66341394, 0.5566704, 0, 0, 0)
 light_color = Color(1, 0.95, 0.85, 1)
 light_energy = 2.2
@@ -44,16 +49,16 @@ shadow_enabled = true
 directional_shadow_mode = 0
 directional_shadow_max_distance = 120.0
 
-[node name="Camera3D" type="Camera3D" parent="SubViewport/World" unique_id=502941962]
+[node name="Camera3D" type="Camera3D" parent="SubViewport/World" unique_id=1680594022]
 transform = Transform3D(0.70710677, -0.35355338, 0.6123724, 0, 0.8660254, 0.5, -0.70710677, -0.35355338, 0.6123724, 0, 0, 0)
 projection = 1
 size = 7.5
 near = 0.5
 far = 8000.0
 
-[node name="Outline" type="MeshInstance3D" parent="SubViewport/World/Camera3D" unique_id=726544091]
+[node name="Outline" type="MeshInstance3D" parent="SubViewport/World/Camera3D" unique_id=2087368266]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
-material_override = SubResource("ShaderMaterial_ldyqv")
+material_override = SubResource("ShaderMaterial_iub82")
 cast_shadow = 0
 extra_cull_margin = 16384.0
-mesh = SubResource("QuadMesh_2do0b")
+mesh = SubResource("QuadMesh_8jo77")
