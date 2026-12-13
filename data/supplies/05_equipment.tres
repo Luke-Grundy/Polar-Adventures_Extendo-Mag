@@ -8,4 +8,5 @@ id = &"equipment"
 display_name = "Equipment"
 description = "Spare parts and repair tools."
 price = 15.0
-color = Color(0.43529412, 0.7490196, 0.4509804, 1)
+color = Color(0.419608, 0.443137, 0.501961, 1)
+bulk = 2.0

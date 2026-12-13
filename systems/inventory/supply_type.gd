@@ -12,3 +12,6 @@ extends Resource
 ## Crate colour used by placeholder art and UI (matches the five Level 1 supply crates).
 @export var color: Color = Color.WHITE
 @export var icon: Texture2D
+## Cargo space one unit takes in the rover's bays (CargoBay.capacity is in the same units).
+## Light, dense supplies (rations, water) are small; spare parts are bulky.
+@export var bulk: float = 1.0

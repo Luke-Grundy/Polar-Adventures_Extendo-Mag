@@ -8,6 +8,12 @@ func _initialize() -> void:
 
 
 func _go() -> void:
+	var diag := Control.new()
+	diag.name = "RoverDiagnostics"
+	diag.set_script(load("res://ui/rover_diagnostics/rover_diagnostics.gd"))
+	diag.build_default_nodes()
+	_save(diag, "res://ui/rover_diagnostics/rover_diagnostics.tscn")
+
 	var view = load("res://world/render/pixel_world_view.gd").new()
 	view.name = "PixelWorldView"
 	view.build_default_nodes()

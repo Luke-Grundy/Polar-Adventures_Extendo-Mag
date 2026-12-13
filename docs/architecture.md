@@ -34,6 +34,40 @@ Submitting fills `GameState`, zooms the screen to full view and loads the region
 - `GameState` holds the current run (crew, role, season, inventory, planet, region, current landmark, visited). `SaveSystem` writes it to `user://save.json`.
 - `EventBus` carries game-wide signals: `planet_selected`, `region_entered`, `landmark_reached`, `travel_event`, `journey_finished`.
 
+## Rover inventory and diagnostics
+
+The crew's supplies live in the rover. `GameState.inventory` is a `RoverCargo` (`systems/rover/`),
+which extends `Inventory`, so everything that used the totals (events, quiz, saves, HUD) still works.
+It also knows which cabin bay holds each unit:
+
+- `data/rovers/expedition_8x8.tres` (`RoverSpec`): the blue 8-wheel truck. Its `bays` are `CargoBay`
+  sub-resources (galley, water tank, O2 rack, port and starboard fuel tanks, equipment bay, roof
+  rack) with a capacity in cargo space, the supplies they take (empty = anything) and a fill
+  priority. It also holds the capabilities: speed, fuel per km, crew seats, daily rations, battery,
+  heater, radio, and how worn parts can start.
+- `SupplyType.bulk`: cargo space per unit (food and water 0.25, fuel 0.5, oxygen 1, equipment 2).
+  Supply colours are Art & Design's crate colours (`ArtPalette.CRATES`).
+- Totals going up fill bays in priority order; going down empties the roof rack first. With
+  `enforce_capacity` on, a full rover turns supplies away and `EventBus.cargo_overflowed` fires
+  (the HUD shows "Rover full: ...").
+- `RoverCondition.roll(spec, seed)`: wheel, hull and battery wear plus the call sign, rolled from the
+  run seed (`GameState.rover_condition()`), so saves only need the seed.
+
+`ui/rover_diagnostics/rover_diagnostics.tscn` is the diagnostics screen (Tab or I on the trail, or
+the expedition menu). Left: `RoverBlueprint`, a top-down x-ray of the truck drawn in lines, with a
+`CargoBaySlot` per bay (Blueprint/Bays, positioned in the editor, matched by `bay_id`). Right: one
+page per tab: CARGO (selected bay, manifest), DRIVE (wheel wear, range), LIFE SUPPORT (days of food,
+water and oxygen), POWER (battery, heater reserve, radio, hull). It sits in a `CanvasGroup` with the
+hologram shader. Opened on its own (F6) or in the editor it previews the Scientist's loadout.
+
+### Hooks for the bidding stage (replaces the shop; not built yet)
+
+- `cargo.space_for(supply_id)`: units of a supply that still fit.
+- `cargo.fits(lot)` / `cargo.lot_overflow(lot)`: check a lot (`{supply_id: amount}`) before bidding.
+- `cargo.stow_lot(lot, preferred_bay)`: load a won lot; returns what didn't fit.
+- `cargo.value_of(lot)`: list value from `SupplyType.price`; `CrewRole.starting_funds` is the purse.
+- `cargo.bay_changed` / `EventBus.cargo_overflowed` for UI.
+
 ## Polar trail loop (the assignment's stage B)
 
 `polar_trail.gd` asks `TrailMap` for trails out of the current place. One trail: drive it. Several: `TrailHud` asks the player. `RoverTravel` moves along the edge, rolls the region's `EventDeck` once per km, and emits `arrived`. The HUD shows the landmark text, and the loop repeats until the goal.

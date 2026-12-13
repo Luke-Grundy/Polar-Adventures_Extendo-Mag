@@ -1,0 +1,81 @@
+[gd_resource type="Resource" script_class="RoverSpec" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://systems/rover/rover_spec.gd" id="1_spec"]
+[ext_resource type="Script" path="res://systems/rover/cargo_bay.gd" id="2_bay"]
+
+[sub_resource type="Resource" id="bay_galley"]
+script = ExtResource("2_bay")
+id = &"galley"
+display_name = "Galley"
+short_name = "GALLEY"
+description = "Ration lockers and a two-ring stove behind the cab. Food only."
+capacity = 56.0
+accepts = Array[StringName]([&"food"])
+fill_priority = 0
+
+[sub_resource type="Resource" id="bay_water_tank"]
+script = ExtResource("2_bay")
+id = &"water_tank"
+display_name = "Water tank"
+short_name = "WATER"
+description = "Insulated, heated tank so the water never freezes. Water only."
+capacity = 44.0
+accepts = Array[StringName]([&"water"])
+fill_priority = 0
+
+[sub_resource type="Resource" id="bay_oxygen_rack"]
+script = ExtResource("2_bay")
+id = &"oxygen_rack"
+display_name = "Oxygen rack"
+short_name = "O2 RACK"
+description = "Strapped cylinders for the cabin scrubber and medical use. Oxygen only."
+capacity = 24.0
+accepts = Array[StringName]([&"oxygen"])
+fill_priority = 0
+
+[sub_resource type="Resource" id="bay_fuel_left"]
+script = ExtResource("2_bay")
+id = &"fuel_left"
+display_name = "Port fuel tank"
+short_name = "FUEL L"
+description = "Range-extender fuel, port side under the floor. Fuel only."
+capacity = 10.0
+accepts = Array[StringName]([&"fuel"])
+fill_priority = 0
+
+[sub_resource type="Resource" id="bay_fuel_right"]
+script = ExtResource("2_bay")
+id = &"fuel_right"
+display_name = "Starboard fuel tank"
+short_name = "FUEL R"
+description = "Range-extender fuel, starboard side under the floor. Fuel only."
+capacity = 10.0
+accepts = Array[StringName]([&"fuel"])
+fill_priority = 1
+
+[sub_resource type="Resource" id="bay_equipment_bay"]
+script = ExtResource("2_bay")
+id = &"equipment_bay"
+display_name = "Equipment bay"
+short_name = "EQUIP"
+description = "Rear workshop: spare parts, tools, sledges. Equipment only."
+capacity = 26.0
+accepts = Array[StringName]([&"equipment"])
+fill_priority = 0
+
+[sub_resource type="Resource" id="bay_roof_rack"]
+script = ExtResource("2_bay")
+id = &"roof_rack"
+display_name = "Roof rack"
+short_name = "ROOF"
+description = "Open rack on the roof. Takes anything once the proper bay is full."
+capacity = 30.0
+accepts = Array[StringName]([])
+fill_priority = 10
+
+[resource]
+script = ExtResource("1_spec")
+id = &"expedition_8x8"
+display_name = "Expedition 8x8"
+description = "The blue eight-wheel arctic truck the crew drives up the trail. Cab up front, galley and tanks in the body, workshop at the back, rack on the roof."
+bays = Array[ExtResource("2_bay")]([SubResource("bay_galley"), SubResource("bay_water_tank"), SubResource("bay_oxygen_rack"), SubResource("bay_fuel_left"), SubResource("bay_fuel_right"), SubResource("bay_equipment_bay"), SubResource("bay_roof_rack")])

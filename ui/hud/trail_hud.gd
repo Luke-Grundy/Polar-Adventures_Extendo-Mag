@@ -13,6 +13,7 @@ signal quiz_finished(correct: int, asked: int)
 
 ## Top of the HUD band: the 3D world view is 640x360 above it.
 const BAND_TOP := 360.0
+const DIAGNOSTICS_SCENE := preload("res://ui/rover_diagnostics/rover_diagnostics.tscn")
 
 # --- tuning (edit in the Inspector on the TrailHud node) -----------------------------------------
 
@@ -43,6 +44,8 @@ var _modal_open := false
 var _quiz: Array[QuizQuestion] = []
 var _quiz_index := 0
 var _quiz_correct := 0
+## The open rover diagnostics screen, if any.
+var _diagnostics: Control
 
 # --- nodes (saved in trail_hud.tscn; built in code only when the script is used without it) ------
 
@@ -69,12 +72,22 @@ func _ready() -> void:
 		var panel_style: StyleBoxFlat = _panel.get_theme_stylebox("panel").duplicate()
 		panel_style.bg_color = panel_bg_color
 		_panel.add_theme_stylebox_override("panel", panel_style)
+	EventBus.cargo_overflowed.connect(func(supply_id: StringName, amount: int):
+		var t = DataRegistry.get_supply(supply_id)
+		flash_event("Rover full: %d %s left behind." % [amount, t.display_name.to_lower() if t else supply_id]))
 
 
 func _process(delta: float) -> void:
 	if _event_timer > 0.0:
 		_event_timer -= delta
 		_event.visible = _event_timer > 0.0
+
+
+func _input(event: InputEvent) -> void:
+	# Tab / I opens the rover diagnostics (in _input because Tab is also focus navigation)
+	if event.is_action_pressed("rover_diagnostics") and not _modal_open and _diagnostics == null:
+		get_viewport().set_input_as_handled()
+		open_diagnostics()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -119,7 +132,7 @@ func build_default_nodes() -> void:
 
 	var hint := Label.new()
 	hint.name = "Hint"
-	hint.text = "Esc / Space: expedition menu    F3: debug"
+	hint.text = "Esc / Space: expedition menu    Tab: rover diagnostics    F3: debug"
 	hint.position = Vector2(8, 462)
 	hint.add_theme_font_size_override("font_size", 9)
 	hint.modulate.a = 0.6
@@ -169,6 +182,25 @@ func show_supplies(inventory: Inventory) -> void:
 	_supplies.text = "   ".join(parts)
 
 
+## Opens ui/rover_diagnostics over everything and holds the rover while it's up. Returns to the
+## expedition menu if that's where it was opened from.
+func open_diagnostics() -> void:
+	if _diagnostics:
+		return
+	var from_pause := _pause_open
+	_panel.visible = false
+	_diagnostics = DIAGNOSTICS_SCENE.instantiate()
+	$Root.add_child(_diagnostics)
+	if not from_pause:
+		pause_toggled.emit(true)
+	_diagnostics.closed.connect(func():
+		_diagnostics = null
+		if from_pause:
+			_open_pause()
+		else:
+			pause_toggled.emit(false))
+
+
 # --- panels -----------------------------------------------------------------------------------
 
 func ask_route(place: String, options: PackedStringArray) -> void:
@@ -202,6 +234,7 @@ func _open_pause() -> void:
 	_open_panel("EXPEDITION MENU", "", false)
 	_add_button("Continue the journey", _close_pause)
 	_add_button("Take the field quiz (earn supplies)", _start_quiz)
+	_add_button("Rover diagnostics (Tab)", open_diagnostics)
 	_add_button("Save", func(): SaveSystem.save_game(); flash_event("Expedition saved."))
 	_add_button("End the expedition", func(): _close_pause(); end_requested.emit())
 

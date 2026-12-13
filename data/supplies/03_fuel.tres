@@ -8,4 +8,5 @@ id = &"fuel"
 display_name = "Fuel"
 description = "Put this in the rover's engine to start moving. The ship's fuel is waiting at the North Pole."
 price = 40.0
-color = Color(0.8509804, 0.3254902, 0.30980393, 1)
+color = Color(0.768627, 0.278431, 0.184314, 1)
+bulk = 0.5
