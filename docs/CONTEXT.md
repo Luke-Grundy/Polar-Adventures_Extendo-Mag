@@ -30,6 +30,7 @@ One universal world seed (`WorldSeed` autoload) builds everything deterministica
 | Shaders | `assets/shaders/` (Luke's toon/outline/water), `world/solar_system/shaders/` | only via `PixelMaterials` |
 | Fonts | `assets/fonts/`, `ui/theme/pixel_text_theme.tres` | Silkscreen 8 body (theme default), Press Start 2P 8 headings via type variations `Heading` / `HeadingButton`; native 8 px, no size overrides |
 | Tests | `tests/run_checks.gd` (must pass), `tests/qa_matrix.gd`, `world/solar_system/tests/solar_system_check.gd`, `tests/camera_check.gd` (Vulkan) | |
+| Profiling | `tools/perf_probe.gd` | frame/script/GPU ms per stage, see `docs/departments/performance/` |
 | Repo docs | `README.md` (public face), `docs/README.md` (docs index), `docs/media/` (README images, `.gdignore`) | `tools/readme_shots.gd` re-renders them (Vulkan, see Cloud setup) |
 
 ## Teams and what they own
@@ -45,6 +46,7 @@ Each team is a Claude thread; restart one by opening a thread that follows its g
 | Art & Design | `art_design/` | `assets/concepts/`, `docs/design/`, `ui/theme/`, `world/props/art_*`, palette |
 | Narrative & Science | `narrative_science/` | text fields in `data/narrative/`, `data/landmark_templates/`, `data/crew_roles/`, events, quiz |
 | Rover & Inventory | `rover_inventory/` | `systems/rover/`, `data/rovers/`, `data/supplies/` numbers, `ui/rover_diagnostics/` |
+| Performance | `performance/` | `tools/perf_probe.gd`, frame budget; perf fixes in others' files via reviewed PRs |
 | QA & Playtest | `qa_playtest/` | `tests/qa_playtest.gd`, `tests/qa_matrix.gd`, build smoke tests |
 
 Shared by all: `assets/shaders/`, `docs/architecture.md`. Cross-team asks go in

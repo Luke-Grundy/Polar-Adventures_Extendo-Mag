@@ -114,15 +114,26 @@ static func _arctic_slots(g: Dictionary, px_m: float, noise_seed: int) -> void:
 # --- public API -----------------------------------------------------------------------------
 
 static var _cache := {}
+## Builds running on the WorkerThreadPool (key -> task id), started by prewarm().
+static var _tasks := {}
+static var _mutex := Mutex.new()
+
+
+## Performance: builds both wall-screen maps on worker threads so the REGION and SITE stages
+## open without a hitch (each map takes 0.25-0.8 s on the main thread). MapScreen calls this as
+## soon as the seed is known; the SYSTEM/ORBIT/PLANET fly-ins give the workers seconds to finish.
+## Safe to call often: cached or running maps are skipped.
+static func prewarm(planet: PlanetInfo, region: RegionInfo, polar_size: int, site_size: Vector2i) -> void:
+	_start(_key("polar", planet, region, Vector2i(polar_size, polar_size)),
+			_build_polar.bind(planet, region, polar_size))
+	_start(_key("site", planet, region, site_size), _build_site.bind(planet, region, site_size))
 
 
 ## Top-down polar map ([param size] x [param size]), drop-in for PolarTerrain.image_for at the
 ## REGION stage. Draw it unscaled at POLAR_ORIGIN when size is 288.
 static func polar_image(planet: PlanetInfo, region: RegionInfo, size := 288) -> Image:
-	var key := _key("polar", planet, region, Vector2i(size, size))
-	if not _cache.has(key):
-		_cache[key] = _build_polar(planet, region, size)
-	return _cache[key].image
+	return _get(_key("polar", planet, region, Vector2i(size, size)),
+			_build_polar.bind(planet, region, size)).image
 
 
 ## The trail area at trail-map resolution: pixel (x, y) is trail-map point (x, y).
@@ -133,10 +144,47 @@ static func site_image(planet: PlanetInfo, region: RegionInfo, size := Vector2i(
 ## Site map plus its data: {image, slots (TerrainStyle.Tex per pixel), metres (height per pixel),
 ## biomes, w, h}. Row-major, index = y * w + x.
 static func site_data(planet: PlanetInfo, region: RegionInfo, size := Vector2i(640, 400)) -> Dictionary:
-	var key := _key("site", planet, region, size)
-	if not _cache.has(key):
-		_cache[key] = _build_site(planet, region, size)
-	return _cache[key]
+	return _get(_key("site", planet, region, size), _build_site.bind(planet, region, size))
+
+
+## Cached map for [param key]: waits for a prewarm() build if one is running, else builds now.
+static func _get(key: String, build: Callable) -> Dictionary:
+	_mutex.lock()
+	var task: int = _tasks.get(key, -1)
+	_tasks.erase(key)
+	_mutex.unlock()
+	if task != -1:
+		WorkerThreadPool.wait_for_task_completion(task)
+	_mutex.lock()
+	var done: Dictionary = _cache.get(key, {})
+	_mutex.unlock()
+	if done.is_empty():
+		done = build.call()
+		_mutex.lock()
+		_cache[key] = done
+		_mutex.unlock()
+	return done
+
+
+static func _start(key: String, build: Callable) -> void:
+	_mutex.lock()
+	# reap finished builds nobody asked for (e.g. a seed the player typed over)
+	for old in _tasks.keys():
+		if WorkerThreadPool.is_task_completed(_tasks[old]):
+			WorkerThreadPool.wait_for_task_completion(_tasks[old])
+			_tasks.erase(old)
+	var skip := _cache.has(key) or _tasks.has(key)
+	_mutex.unlock()
+	if skip:
+		return
+	var task := WorkerThreadPool.add_task(func():
+		var done: Dictionary = build.call()
+		_mutex.lock()
+		_cache[key] = done
+		_mutex.unlock(), false, "RegionMap " + key)
+	_mutex.lock()
+	_tasks[key] = task
+	_mutex.unlock()
 
 
 ## Where to draw landmark icons on the site map (positions in trail-map px).
@@ -158,7 +206,15 @@ static func texture(img: Image) -> ImageTexture:
 
 
 static func clear_cache() -> void:
+	_mutex.lock()
+	var running := _tasks.values()
+	_tasks.clear()
+	_mutex.unlock()
+	for task in running:   # a pool task must be waited on once; finish them before clearing
+		WorkerThreadPool.wait_for_task_completion(task)
+	_mutex.lock()
 	_cache.clear()
+	_mutex.unlock()
 
 
 static func _key(kind: String, planet: PlanetInfo, region: RegionInfo, size: Vector2i) -> String:

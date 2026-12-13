@@ -174,6 +174,7 @@ func reroll() -> void:
 	map_seed = WorldSeed.sub_seed("trail_map")
 	trail_map = region.make_trail_map(planet, map_seed) if region else null
 	selected_site = null
+	_prewarm_maps()
 	if stage == Stage.SITE:
 		_show_stage(Stage.SITE)
 
@@ -305,6 +306,17 @@ func _build_planet() -> void:
 		"planet": planet.display_name, "scan_note": planet.scan_note, "coords": _lonlat_text(region.lon, region.lat)}))
 
 
+## Performance: start building the REGION and SITE map images on worker threads now, so the
+## stage changes later don't stall the screen (see RegionMap.prewarm).
+func _prewarm_maps() -> void:
+	if planet and region:
+		RegionMap.prewarm(planet, region, int(PolarTerrain.IMAGE_SIZE * POLAR_SCALE), _site_px())
+
+
+func _site_px() -> Vector2i:
+	return Vector2i(roundi(TrailGenerator.MAP_SIZE.x * SITE_SCALE), roundi(TrailGenerator.MAP_SIZE.y * SITE_SCALE))
+
+
 func _build_region() -> void:
 	_set_grid(64.0 * POLAR_SCALE, POLAR_ORIGIN, map_grid_opacity)
 	var map := Sprite2D.new()
@@ -322,8 +334,7 @@ func _build_site() -> void:
 	map.centered = false
 	# sampled at screen resolution (one texel per screen pixel, never scaled) from the same
 	# generator data the 3D ground uses
-	var site_px := Vector2i(roundi(TrailGenerator.MAP_SIZE.x * SITE_SCALE), roundi(TrailGenerator.MAP_SIZE.y * SITE_SCALE))
-	map.texture = RegionMap.texture(RegionMap.site_image(planet, region, site_px))
+	map.texture = RegionMap.texture(RegionMap.site_image(planet, region, _site_px()))
 	map.modulate = site_terrain_tint
 	map.position = SITE_ORIGIN
 	_content.add_child(map)

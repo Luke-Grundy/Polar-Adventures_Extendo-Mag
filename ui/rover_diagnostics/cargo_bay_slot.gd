@@ -119,8 +119,3 @@ func _draw() -> void:
 	var w := font.get_string_size(pct, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x
 	draw_string(font, Vector2(size.x - w - 3, strip.position.y - 2), pct, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size, edge)
 
-
-## Text with a dark 1 px outline so it reads over the crate-colour gauge.
-func _outlined(font: Font, at: Vector2, s: String, color: Color) -> void:
-	draw_string_outline(font, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size, 2, Color(0.02, 0.06, 0.12, 0.85))
-	draw_string(font, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size, color)

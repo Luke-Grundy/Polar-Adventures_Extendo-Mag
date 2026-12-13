@@ -81,6 +81,9 @@ func _process(_delta: float) -> void:
 		if not _centres.has(ring_name) or (_centres[ring_name] as Vector2).distance_to(focus) > radius * 0.25:
 			_centres[ring_name] = focus
 			_rebuild(ring_name, focus)
+			# Performance: one ring per frame. A camera cut moves every ring at once, and three
+			# rebuilds in one frame made a 15 ms hitch on Luke's PC; the rest follow next frames.
+			return
 
 
 ## The ground point at the centre of the camera's view (the terrain works it out).
