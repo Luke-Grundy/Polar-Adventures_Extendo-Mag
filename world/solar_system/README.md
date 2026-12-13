@@ -30,7 +30,7 @@ The system's planets are `world/planets/*/planet.tres`, written by `tools/build_
 
 ## Terrain3D region ground (Planets and Terrain team)
 
-`world/planet_terrain_3d.gd` (`PlanetTerrain3D`) builds a region as real Terrain3D ground (addon in `addons/terrain_3d/`, 1.0.2, MIT), sampled from the planet's `TerrainGenerator` through `PolarTerrain.region_sampler`, so it matches the pixel planet and polar map. Same API as `RegionTerrain3D`: `build(sampler)`, `height_at(map_pos)`, `map_to_world(map_pos)`.
+`world/planet_terrain_3d.gd` (`PlanetTerrain3D`) builds a region as real Terrain3D ground (addon in `addons/terrain_3d/`, 1.1.0, MIT), sampled from the planet's `TerrainGenerator` through `PolarTerrain.region_sampler`, so it matches the pixel planet and polar map. Same API as `RegionTerrain3D`: `build(sampler)`, `height_at(map_pos)`, `map_to_world(map_pos)`.
 
 ```gdscript
 var terrain := PlanetTerrain3D.create_for(planet, region, view.world, view.camera)

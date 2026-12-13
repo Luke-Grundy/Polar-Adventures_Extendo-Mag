@@ -403,16 +403,17 @@ func _create_terrain() -> void:
 	terrain.mesh_size = 48
 	terrain.mesh_lods = 5   # 7 crashes Vulkan on llvmpipe
 	terrain.collision_mode = 0   # height_at() reads Terrain3D's data directly
+	terrain.free_editor_textures = false   # assets are made at runtime, not saved (set before add_child)
 	add_child(terrain)
 	terrain.material.world_background = Terrain3DMaterial.NONE
 	terrain.material.texture_filtering = 1   # nearest
-	terrain.material.auto_shader = false
+	terrain.material.auto_shader_enabled = false
 	terrain.assets = Terrain3DAssets.new()
 	for slot in TerrainStyle.TEX_NAMES.size():
 		var tex := TerrainStyle.make_texture_asset(slot, _seed)
 		tex.uv_scale = texels_per_m / 32.0
 		tex.detiling_rotation = 0.0   # rotated texels break the pixel grid
-		terrain.assets.set_texture(slot, tex)
+		terrain.assets.set_texture_asset(slot, tex)
 	var start: Vector2 = _images[2]
 	terrain.data.import_images([_images[0], _images[1], null], Vector3(start.x, 0, start.y), 0.0, 1.0)
 	_images.clear()
@@ -427,7 +428,7 @@ func _slope_at(gx: int, gy: int) -> float:
 
 
 ## Heights + control map as images, padded so the import starts on a region corner
-## (Terrain3D 1.0.2 only fills every region when it does). Returns [height, control, start xz].
+## (Terrain3D 1.0.2 only filled every region when it did; kept for 1.1.0). Returns [height, control, start xz].
 func _padded_images() -> Array:
 	var nslots := TerrainStyle.TEX_NAMES.size()
 	var table := PackedFloat32Array()   # pre-encoded control value per texture slot
