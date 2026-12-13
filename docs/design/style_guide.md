@@ -28,12 +28,12 @@ A cold, quiet, sunlit-or-aurora-lit Arctic where the only warm colours are peopl
 
 **Direction (Luke, Dec 13): the whole game world is 3D with an isometric camera, rendered as 3D pixel art.** Low-poly meshes with small hand-made textures, rendered at low resolution with no filtering, plus an outline shader. References: David Holland's 3D pixel art rendering article (Godot) and the "3D models, then 32x32 textures, then 360p + outline" breakdown.
 
-**GUESS until Luke picks on the decision card:** 76 px crew at a 960x540 render.
+**Luke (Dec 13): render at 640x360.** Crew stays 76 px (his density sheet) unless he says otherwise: **GUESS**, confirm.
 
 | Setting | Value |
 |---|---|
-| Render | SubViewport 960x540, nearest upscale x2 to 1920x1080 (integer only) |
-| Camera | Camera3D orthographic, pitch -30 deg, yaw 45 deg (matches the crew pipeline's 30 deg renders), size 11.25 m (= 540 px / 48 px per m) |
+| Render | SubViewport 640x360, nearest upscale x3 to 1920x1080 (integer only) |
+| Camera | Camera3D orthographic, pitch -30 deg, yaw 45 deg (matches the crew pipeline's 30 deg renders), size 7.5 m (= 360 px / 48 px per m); about 13 m visible across |
 | Pixel snap | Snap the camera to the texel grid, then shift the output back by the snap error in screen space (no shimmering) |
 | Density | 1 m = 48 screen px; crew 1.8 m = 76 px tall on screen |
 | Texel density | **48 texels per metre** on all surfaces, so 1 texel is about 1 screen pixel. Never mix densities. |
@@ -64,9 +64,13 @@ The low-res render hides detail, so keep silhouettes strong and polygons few. Be
 - Texture PNGs at 48 texels per metre, indexed to the palette.
 - A test render through the pixel camera, next to the 76 px crew, for the handoff checklist.
 
+### 2D sprites still needed
+
+Map work, the planet/landing zoom, UI and icons stay 2D sprites, rendered or drawn at the 640-wide resolution: map icons 16x16, landmark icons 32 to 64 px, iso map tiles 32x16. Where possible, render them from the same 3D models through the pixel camera so they match.
+
 ### Scale cheats
 
-Buildings are slightly compressed (doors 2.0 m = 96 px, storeys 2.6 m) so a three-storey station is not taller than the screen. Map view (planet zoom) keeps the 32x32 iso tile grid as coordinates; the same 3D world is shown from further away.
+At 640x360 an 8 m rover is about 60% of the screen width, so the camera may need integer zoom steps (x1 close, x2 for driving, by halving texel density in the render or a second camera size). Buildings are slightly compressed (doors 2.0 m = 96 px, storeys 2.6 m) so a three-storey station is not taller than the screen. Map view (planet zoom) keeps the 32x32 iso tile grid as coordinates; the same 3D world is shown from further away.
 
 Sheet: `assets/concepts/style/density.png` (2D scale lineup; the concept sheets are 2D mood paintings, not model sheets).
 
