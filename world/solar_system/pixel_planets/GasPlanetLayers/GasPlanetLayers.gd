@@ -51,7 +51,7 @@ func set_colors(colors):
 	set_colors_on_shader($Ring.material, cols2, "dark_colors")
 
 func randomize_colors():
-	var seed_colors = _generate_new_colorscheme(6 + randi() % 4, randf_range(0.3,0.55), 1.4)
+	var seed_colors = _generate_new_colorscheme(6 + rng.randi() % 4, rng.randf_range(0.3,0.55), 1.4)
 	var cols = []
 	for i in 6:
 		var new_col = seed_colors[i].darkened(i/7.0)

@@ -1,6 +1,6 @@
 # Deep-Fold Pixel Planets (vendored)
 
-Shaders, scenes and scripts from [Deep-Fold/PixelPlanets](https://github.com/Deep-Fold/PixelPlanets) (MIT, see LICENSE.txt), copied 2026-12-13 from the Godot 4 version (commit of 2024-03-29). Only the paths were changed (`res://Planets/` -> this folder) and scene uids removed.
+Shaders, scenes and scripts from [Deep-Fold/PixelPlanets](https://github.com/Deep-Fold/PixelPlanets) (MIT, see LICENSE.txt), copied 2026-12-13 from the Godot 4 version (commit of 2024-03-29). Changes from the original: paths (`res://Planets/` -> this folder), scene uids removed, and every `randf()/randi()/randf_range()` now goes through `Planet.gd`'s `rng` so `randomize_colors()` is repeatable from the world seed.
 
 Used by `PlanetSprite` for every planet that isn't Earth-like (Terra keeps `pixel_planet.gdshader`, which draws the real terrain map):
 

@@ -50,7 +50,7 @@ func set_colors(colors):
 	set_colors_on_shader($Clouds.material, colors.slice(6, 10))
 
 func randomize_colors():
-	var seed_colors = _generate_new_colorscheme(randi()%2+3, randf_range(0.7, 1.0), randf_range(0.45, 0.55))
+	var seed_colors = _generate_new_colorscheme(rng.randi()%2+3, rng.randf_range(0.7, 1.0), rng.randf_range(0.45, 0.55))
 	var land_colors = []
 	var lake_colors = []
 	var cloud_colors = []

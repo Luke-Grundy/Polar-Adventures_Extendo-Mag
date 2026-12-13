@@ -33,6 +33,8 @@ const SITE_ORIGIN := Vector2(0, 25)
 @export var star_seed := 1405
 ## Vertical squash of the orbit ellipses (1 = circles).
 @export_range(0.1, 1.0) var orbit_squash := 0.42
+## Star size on the system view (px across). Planets are 10-42 px.
+@export var star_diameter := 64
 @export_range(0.0, 1.0) var orbit_alpha := 0.18
 ## Tint on the terrain map at the site stage, so the icons on top stay readable.
 @export var site_terrain_tint := Color(0.5, 0.5, 0.55)
@@ -58,6 +60,10 @@ var selected_site: Landmark
 ## The generated map for this report (rebuilt when the survey is rerolled).
 var trail_map: TrailMap
 var map_seed: int = 0
+## Seed for which planets are in the system (SolarSystemGen). Same seed, same system.
+var system_seed: int = 0
+## The planets in this system, inner to outer (generated from system_seed).
+var system_planets: Array[PlanetInfo] = []
 var _planet_sprites: Array[PlanetSprite] = []
 var _big_planet: PlanetGlobe   # 3D layered planet: surface, atmosphere, lon/lat grid
 var _stars := PackedVector2Array()
@@ -83,6 +89,10 @@ func _ready() -> void:
 	for p in DataRegistry.planets:
 		if p.is_landable() and planet == null:
 			planet = p
+	_pick_system()
+	var world_seed := get_node_or_null("/root/WorldSeed")
+	if world_seed:
+		world_seed.seed_changed.connect(_on_seed_changed)
 	region = planet.regions[0] if planet else null
 	if not has_node("Content"):
 		build_default_nodes()
@@ -99,6 +109,8 @@ func _process(delta: float) -> void:
 	if stage == Stage.SYSTEM:
 		for sprite in _planet_sprites:
 			sprite.position = _orbit_position(sprite.planet)
+			# depth: the orbits are tilted, so lower on screen = nearer the viewer = drawn on top
+			sprite.z_index = int(round((sprite.position.y - CENTER.y) * 4.0))
 			# light each planet from the star's side
 			var to_star := (CENTER - sprite.position).normalized()
 			sprite.set_light_dir(to_star)
@@ -120,12 +132,24 @@ func _draw() -> void:
 	for s in _stars:
 		draw_rect(Rect2(s, Vector2.ONE), star_color)
 	if stage == Stage.SYSTEM:
-		for p in DataRegistry.planets:
+		for p in system_planets:
 			var pts := PackedVector2Array()
 			for i in 65:
 				var a := TAU * i / 64.0
 				pts.append(CENTER + Vector2(cos(a), sin(a) * orbit_squash) * p.orbit_radius)
 			draw_polyline(pts, Color(LIGHT, orbit_alpha), 1.0)
+
+## Which planets are in the system: SolarSystemGen from the world seed's "solar_system" stream.
+func _pick_system() -> void:
+	var world_seed := get_node_or_null("/root/WorldSeed")
+	system_seed = world_seed.sub_seed("solar_system") if world_seed else GameState.world_seed
+	system_planets = SolarSystemGen.planets_for(system_seed, planet)
+
+
+func _on_seed_changed(_new_seed: int) -> void:
+	_pick_system()
+	if stage == Stage.SYSTEM:
+		_show_stage(Stage.SYSTEM)
 
 # --- public API (the incident report's console buttons) -----------------------------------------
 
@@ -145,7 +169,7 @@ func refine() -> void:
 	match stage:
 		Stage.SYSTEM:
 			for sprite in _planet_sprites:
-				if sprite.planet == planet:
+				if sprite.planet.id == planet.id:
 					_zoom_into(sprite.position, Stage.PLANET)
 		Stage.PLANET:
 			_zoom_into(CENTER, Stage.REGION)
@@ -206,10 +230,11 @@ func _show_stage(next: Stage) -> void:
 func _build_system() -> void:
 	_overlay.set_grid(space_grid_cell, Vector2.ZERO, space_grid_opacity)
 	var star := StarSprite.new()
-	star.setup(30, 7)
+	star.setup(star_diameter, system_seed)
+	star.z_index = 0   # planets in front of the star get z > 0, behind it z < 0
 	star.position = CENTER
 	_content.add_child(star)
-	for p in DataRegistry.planets:
+	for p in system_planets:
 		var sprite := PlanetSprite.new()
 		sprite.setup(p, p.size_px)
 		sprite.position = _orbit_position(p)
