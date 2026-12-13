@@ -8,4 +8,5 @@ id = &"food"
 display_name = "Food"
 description = "Rations to keep the crew fed. Your body burns a lot more energy in the cold."
 price = 5.0
-color = Color(0.8509804, 0.6431373, 0.25490198, 1)
+color = Color(1, 0.772549, 0.419608, 1)
+bulk = 0.25

@@ -92,6 +92,46 @@ func _initialize() -> void:
 	_check(again.landmarks.size() == first.landmarks.size() and again.edges.size() == first.edges.size() \
 		and again.landmarks[3].map_position == first.landmarks[3].map_position, "same seed, same map")
 
+	# Rover cargo: every role's starting supplies fit, bays fill in order, the roof rack overflows,
+	# totals and bays stay in step, and the bidding hooks answer sensibly.
+	var rover: RoverSpec = registry.get_rover(&"expedition_8x8")
+	_check(rover != null and rover.bays.size() >= 6, "expedition rover with its cabin bays")
+	for role in registry.crew_roles:
+		var c := RoverCargo.new(rover, registry.supplies)
+		c.apply_effects(role.starting_supplies)
+		var ok := true
+		for id in role.starting_supplies:
+			ok = ok and c.get_amount(StringName(id)) == int(role.starting_supplies[id])
+		_check(ok and c.bay_contents(&"roof_rack").is_empty(), "%s's supplies fit their own bays" % role.display_name)
+	var cargo := RoverCargo.new(rover, registry.supplies)
+	cargo.add(&"fuel", 30)
+	_check(cargo.bay_contents(&"fuel_left").get(&"fuel", 0) == 20 and cargo.bay_contents(&"fuel_right").get(&"fuel", 0) == 10, "fuel fills port tank first")
+	cargo.add(&"food", 250)
+	_check(cargo.bay_contents(&"galley").get(&"food", 0) == 224 and cargo.bay_contents(&"roof_rack").get(&"food", 0) == 26, "food past the galley goes on the roof rack")
+	cargo.remove(&"food", 30)
+	_check(cargo.bay_contents(&"roof_rack").is_empty() and cargo.bay_contents(&"galley").get(&"food", 0) == 220, "food comes off the roof rack first")
+	var space_before := cargo.space_for(&"equipment")
+	_check(space_before == 13 + 15, "equipment room = equipment bay + roof rack (%d)" % space_before)
+	_check(not cargo.fits({"equipment": 30}) and cargo.lot_overflow({"equipment": 30}) == {&"equipment": 2}, "lot_overflow predicts what won't fit")
+	_check(cargo.get_amount(&"equipment") == 0, "lot_overflow doesn't change the cargo")
+	var left := cargo.stow_lot({"equipment": 30})
+	_check(left == {&"equipment": 2} and cargo.get_amount(&"equipment") == 28, "stow_lot loads what fits and returns the rest")
+	var saved := cargo.to_dict()
+	var reloaded := RoverCargo.new(rover, registry.supplies)
+	reloaded.from_dict(saved)
+	_check(reloaded.to_dict() == saved and reloaded.bay_contents(&"roof_rack") == cargo.bay_contents(&"roof_rack"), "save round trip keeps totals and bays")
+	_check(is_equal_approx(cargo.value_of({"fuel": 2}), 80.0), "value_of uses SupplyType.price")
+	var wear_a := RoverCondition.roll(rover, 1405)
+	var wear_b := RoverCondition.roll(rover, 1405)
+	var wear_c := RoverCondition.roll(rover, 7)
+	_check(wear_a.wheels == wear_b.wheels and wear_a.call_sign == wear_b.call_sign and wear_a.wheels.size() == 8, "same seed, same rover wear")
+	_check(wear_a.wheels != wear_c.wheels, "different seed, different rover wear")
+	var diag = load("res://ui/rover_diagnostics/rover_diagnostics.tscn").instantiate()
+	root.add_child(diag)
+	await process_frame
+	_check(diag.get_node("Hologram/Blueprint/Bays").get_child_count() == rover.bays.size(), "a blueprint slot for every bay")
+	diag.queue_free()
+
 	# Drive the real scene end to end with the rover sped up (classic hand-made map).
 	state.new_run(registry.crew_roles[0], PackedStringArray(["A", "B", "C", "D", "E"]), &"spring", &"mountain_pass", region.trail_map)
 	var scene: Node = load(region.scene_path).instantiate()
@@ -144,6 +184,14 @@ func _initialize() -> void:
 				hud._close_panel()
 				hud.landmark_closed.emit()
 	_check(finished[0], "generated map run reaches the depot " + str(state.visited))
+	_check(state.inventory is RoverCargo, "the run's inventory is the rover's cargo")
+	hud._close_panel()
+	hud.open_diagnostics()
+	await process_frame
+	_check(hud._diagnostics != null and hud._diagnostics.spec == state.rover_spec(), "diagnostics open from the HUD on the run's rover")
+	hud._diagnostics.close()
+	await process_frame
+	_check(hud._diagnostics == null, "diagnostics close")
 	_finish()
 
 

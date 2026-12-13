@@ -11,5 +11,6 @@
 1. Supply use while driving (fuel per km, food per day) with a fail state.
 2. Season effects: polar night / midnight sun lighting and event odds.
 3. Crew specialties: Scientist documents wildlife, Historian documents fossils, Engineer repairs; feeds a journal.
-4. Bring back the store using `SupplyType.price` and `CrewRole.starting_funds`.
+4. Bidding stage (replaces the store): bid on supply lots with `CrewRole.starting_funds`, priced from `SupplyType.price`, loaded through `RoverCargo.stow_lot` (see architecture.md, "Hooks for the bidding stage").
 5. Planet view: list a planet's regions and enter one (needs the solar system generator merged).
+6. Rover wear: use `RoverCondition` (wheels, hull, battery) in travel, e.g. worn wheels slow the rover, Engineer repairs.

@@ -4,10 +4,12 @@ extends Node
 
 const SUPPLIES_DIR := "res://data/supplies"
 const CREW_ROLES_DIR := "res://data/crew_roles"
+const ROVERS_DIR := "res://data/rovers"
 const PLANETS_DIR := "res://world/planets"
 
 var supplies: Array[SupplyType] = []
 var crew_roles: Array[CrewRole] = []
+var rovers: Array[RoverSpec] = []
 var planets: Array[PlanetInfo] = []
 
 
@@ -18,6 +20,7 @@ func _ready() -> void:
 func reload() -> void:
 	supplies.assign(_load_dir(SUPPLIES_DIR))
 	crew_roles.assign(_load_dir(CREW_ROLES_DIR))
+	rovers.assign(_load_dir(ROVERS_DIR))
 	planets.clear()
 	for dir_name in DirAccess.get_directories_at(PLANETS_DIR):
 		var path := PLANETS_DIR.path_join(dir_name).path_join("planet.tres")
@@ -32,6 +35,10 @@ func get_supply(id: StringName) -> SupplyType:
 
 func get_crew_role(id: StringName) -> CrewRole:
 	return _find(crew_roles, id)
+
+
+func get_rover(id: StringName) -> RoverSpec:
+	return _find(rovers, id)
 
 
 func get_planet(id: StringName) -> PlanetInfo:

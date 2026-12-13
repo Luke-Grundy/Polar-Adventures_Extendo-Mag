@@ -1,0 +1,615 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/rover_diagnostics/rover_diagnostics.gd" id="1_32hkh"]
+[ext_resource type="Shader" path="res://ui/screen/hologram_group.gdshader" id="2_qerxt"]
+[ext_resource type="Script" path="res://ui/rover_diagnostics/rover_blueprint.gd" id="3_xu4po"]
+[ext_resource type="Script" path="res://ui/rover_diagnostics/cargo_bay_slot.gd" id="4_ujtfy"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_72tbo"]
+shader = ExtResource("2_qerxt")
+shader_parameter/tint_mix = 0.3
+shader_parameter/min_alpha = 0.55
+
+[sub_resource type="ButtonGroup" id="ButtonGroup_65ydn"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_v47er"]
+bg_color = Color(0.05, 0.2, 0.35, 0.35)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.45, 0.85, 1, 0.6)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dfic7"]
+bg_color = Color(0.45, 0.85, 1, 0.75)
+border_color = Color(0, 0, 0, 0)
+
+[node name="RoverDiagnostics" type="Control" unique_id=1298084080]
+layout_mode = 3
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_32hkh")
+
+[node name="Backdrop" type="ColorRect" parent="." unique_id=2001413324]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.01, 0.02, 0.05, 0.92)
+
+[node name="Hologram" type="CanvasGroup" parent="." unique_id=1241854060]
+material = SubResource("ShaderMaterial_72tbo")
+
+[node name="Frame" type="PanelContainer" parent="Hologram" unique_id=1316180468]
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 632.0
+offset_bottom = 472.0
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Hologram" unique_id=2063539204]
+offset_left = 18.0
+offset_top = 14.0
+offset_right = 18.0
+offset_bottom = 14.0
+theme_override_font_sizes/font_size = 14
+text = "ROVER DIAGNOSTICS"
+
+[node name="Subtitle" type="Label" parent="Hologram" unique_id=745003897]
+unique_name_in_owner = true
+offset_left = 250.0
+offset_top = 17.0
+offset_right = 622.0
+offset_bottom = 34.0
+theme_override_font_sizes/font_size = 8
+horizontal_alignment = 2
+
+[node name="Tabs" type="HBoxContainer" parent="Hologram" unique_id=378328211]
+offset_left = 18.0
+offset_top = 36.0
+offset_right = 18.0
+offset_bottom = 36.0
+theme_override_constants/separation = 4
+
+[node name="CargoTab" type="Button" parent="Hologram/Tabs" unique_id=514035306]
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+toggle_mode = true
+button_group = SubResource("ButtonGroup_65ydn")
+text = "CARGO"
+
+[node name="DriveTab" type="Button" parent="Hologram/Tabs" unique_id=799555023]
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+toggle_mode = true
+button_group = SubResource("ButtonGroup_65ydn")
+text = "DRIVE"
+
+[node name="LifeTab" type="Button" parent="Hologram/Tabs" unique_id=33257031]
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+toggle_mode = true
+button_group = SubResource("ButtonGroup_65ydn")
+text = "LIFE SUPPORT"
+
+[node name="PowerTab" type="Button" parent="Hologram/Tabs" unique_id=659517467]
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+toggle_mode = true
+button_group = SubResource("ButtonGroup_65ydn")
+text = "POWER"
+
+[node name="Blueprint" type="Control" parent="Hologram" unique_id=449181898]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 16.0
+offset_top = 62.0
+offset_right = 312.0
+offset_bottom = 446.0
+mouse_filter = 2
+script = ExtResource("3_xu4po")
+
+[node name="Bays" type="Control" parent="Hologram/Blueprint" unique_id=744699249]
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Galley" type="Control" parent="Hologram/Blueprint/Bays" unique_id=1535500412]
+anchors_preset = 0
+offset_left = 65.0
+offset_top = 120.0
+offset_right = 121.0
+offset_bottom = 169.0
+script = ExtResource("4_ujtfy")
+bay_id = &"galley"
+
+[node name="WaterTank" type="Control" parent="Hologram/Blueprint/Bays" unique_id=1459437615]
+anchors_preset = 0
+offset_left = 126.0
+offset_top = 120.0
+offset_right = 182.0
+offset_bottom = 169.0
+script = ExtResource("4_ujtfy")
+bay_id = &"water_tank"
+
+[node name="OxygenRack" type="Control" parent="Hologram/Blueprint/Bays" unique_id=33762361]
+anchors_preset = 0
+offset_left = 65.0
+offset_top = 172.0
+offset_right = 121.0
+offset_bottom = 217.0
+script = ExtResource("4_ujtfy")
+bay_id = &"oxygen_rack"
+
+[node name="FuelLeft" type="Control" parent="Hologram/Blueprint/Bays" unique_id=2045732053]
+anchors_preset = 0
+offset_left = 65.0
+offset_top = 222.0
+offset_right = 121.0
+offset_bottom = 268.0
+script = ExtResource("4_ujtfy")
+bay_id = &"fuel_left"
+
+[node name="FuelRight" type="Control" parent="Hologram/Blueprint/Bays" unique_id=207234862]
+anchors_preset = 0
+offset_left = 126.0
+offset_top = 222.0
+offset_right = 182.0
+offset_bottom = 268.0
+script = ExtResource("4_ujtfy")
+bay_id = &"fuel_right"
+
+[node name="EquipmentBay" type="Control" parent="Hologram/Blueprint/Bays" unique_id=789719261]
+anchors_preset = 0
+offset_left = 65.0
+offset_top = 274.0
+offset_right = 182.0
+offset_bottom = 341.0
+script = ExtResource("4_ujtfy")
+bay_id = &"equipment_bay"
+
+[node name="RoofRack" type="Control" parent="Hologram/Blueprint/Bays" unique_id=1563965209]
+anchors_preset = 0
+offset_left = 227.0
+offset_top = 215.0
+offset_right = 290.0
+offset_bottom = 298.0
+script = ExtResource("4_ujtfy")
+bay_id = &"roof_rack"
+
+[node name="Highlights" type="Control" parent="Hologram/Blueprint" unique_id=1411413282]
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Pages" type="Control" parent="Hologram" unique_id=1388456392]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 322.0
+offset_top = 62.0
+offset_right = 622.0
+offset_bottom = 446.0
+mouse_filter = 2
+
+[node name="Cargo" type="VBoxContainer" parent="Hologram/Pages" unique_id=514886474]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="BayTitle" type="Label" parent="Hologram/Pages/Cargo" unique_id=1049786925]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+
+[node name="BayText" type="Label" parent="Hologram/Pages/Cargo" unique_id=1515971234]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(296, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+autowrap_mode = 3
+
+[node name="BayGauge" type="ProgressBar" parent="Hologram/Pages/Cargo" unique_id=1610650172]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(296, 6)
+layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_v47er")
+theme_override_styles/fill = SubResource("StyleBoxFlat_dfic7")
+show_percentage = false
+
+[node name="BayContents" type="Label" parent="Hologram/Pages/Cargo" unique_id=1479717132]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+
+[node name="@HSeparator@3" type="HSeparator" parent="Hologram/Pages/Cargo" unique_id=664172455]
+layout_mode = 2
+
+[node name="ManifestTitle" type="Label" parent="Hologram/Pages/Cargo" unique_id=2064534834]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "MANIFEST"
+
+[node name="Manifest" type="GridContainer" parent="Hologram/Pages/Cargo" unique_id=649607752]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(296, 0)
+layout_mode = 2
+theme_override_constants/h_separation = 8
+columns = 4
+
+[node name="HeaderSwatch" type="Label" parent="Hologram/Pages/Cargo/Manifest" unique_id=47759758]
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+
+[node name="HeaderSupply" type="Label" parent="Hologram/Pages/Cargo/Manifest" unique_id=971565516]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 8
+text = "SUPPLY"
+
+[node name="HeaderAboard" type="Label" parent="Hologram/Pages/Cargo/Manifest" unique_id=491598695]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 8
+text = "ABOARD"
+horizontal_alignment = 2
+
+[node name="HeaderRoomFor" type="Label" parent="Hologram/Pages/Cargo/Manifest" unique_id=471270498]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 8
+text = "ROOM FOR"
+horizontal_alignment = 2
+
+[node name="ManifestNote" type="Label" parent="Hologram/Pages/Cargo" unique_id=382076556]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(296, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+autowrap_mode = 3
+
+[node name="Drive" type="VBoxContainer" parent="Hologram/Pages" unique_id=445439073]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="Heading" type="Label" parent="Hologram/Pages/Drive" unique_id=1563994554]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "DRIVE SYSTEMS"
+
+[node name="Stats" type="GridContainer" parent="Hologram/Pages/Drive" unique_id=802247081]
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="TopSpeedCaption" type="Label" parent="Hologram/Pages/Drive/Stats" unique_id=325733128]
+modulate = Color(1, 1, 1, 0.75)
+custom_minimum_size = Vector2(86, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+text = "TOP SPEED"
+
+[node name="TopSpeed" type="Label" parent="Hologram/Pages/Drive/Stats" unique_id=2104198540]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "-"
+autowrap_mode = 3
+
+[node name="DrivetrainCaption" type="Label" parent="Hologram/Pages/Drive/Stats" unique_id=1503704931]
+modulate = Color(1, 1, 1, 0.75)
+custom_minimum_size = Vector2(86, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+text = "DRIVETRAIN"
+
+[node name="Drivetrain" type="Label" parent="Hologram/Pages/Drive/Stats" unique_id=1639291147]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "-"
+autowrap_mode = 3
+
+[node name="FuelUseCaption" type="Label" parent="Hologram/Pages/Drive/Stats" unique_id=1435601303]
+modulate = Color(1, 1, 1, 0.75)
+custom_minimum_size = Vector2(86, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+text = "FUEL USE"
+
+[node name="FuelUse" type="Label" parent="Hologram/Pages/Drive/Stats" unique_id=1752293328]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "-"
+autowrap_mode = 3
+
+[node name="RangeCaption" type="Label" parent="Hologram/Pages/Drive/Stats" unique_id=330421660]
+modulate = Color(1, 1, 1, 0.75)
+custom_minimum_size = Vector2(86, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+text = "RANGE"
+
+[node name="Range" type="Label" parent="Hologram/Pages/Drive/Stats" unique_id=901720342]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "-"
+autowrap_mode = 3
+
+[node name="WheelsCaption" type="Label" parent="Hologram/Pages/Drive/Stats" unique_id=1679091810]
+modulate = Color(1, 1, 1, 0.75)
+custom_minimum_size = Vector2(86, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+text = "WHEELS"
+
+[node name="Wheels" type="Label" parent="Hologram/Pages/Drive/Stats" unique_id=1223548947]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "-"
+autowrap_mode = 3
+
+[node name="WorstWheelCaption" type="Label" parent="Hologram/Pages/Drive/Stats" unique_id=1235125770]
+modulate = Color(1, 1, 1, 0.75)
+custom_minimum_size = Vector2(86, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+text = "MOST WORN"
+
+[node name="WorstWheel" type="Label" parent="Hologram/Pages/Drive/Stats" unique_id=82029524]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "-"
+autowrap_mode = 3
+
+[node name="Note" type="Label" parent="Hologram/Pages/Drive" unique_id=1104398584]
+modulate = Color(1, 1, 1, 0.7)
+custom_minimum_size = Vector2(296, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+text = "Wheel wear is rolled from the run seed. Orange wheels are under 80%."
+autowrap_mode = 3
+
+[node name="Life" type="VBoxContainer" parent="Hologram/Pages" unique_id=1966169527]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="Heading" type="Label" parent="Hologram/Pages/Life" unique_id=494519161]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "LIFE SUPPORT"
+
+[node name="Stats" type="GridContainer" parent="Hologram/Pages/Life" unique_id=1106441019]
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="CrewCaption" type="Label" parent="Hologram/Pages/Life/Stats" unique_id=227672649]
+modulate = Color(1, 1, 1, 0.75)
+custom_minimum_size = Vector2(86, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+text = "CREW ABOARD"
+
+[node name="Crew" type="Label" parent="Hologram/Pages/Life/Stats" unique_id=1425951304]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "-"
+autowrap_mode = 3
+
+[node name="FoodDaysCaption" type="Label" parent="Hologram/Pages/Life/Stats" unique_id=1446920099]
+modulate = Color(1, 1, 1, 0.75)
+custom_minimum_size = Vector2(86, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+text = "FOOD"
+
+[node name="FoodDays" type="Label" parent="Hologram/Pages/Life/Stats" unique_id=1505471930]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "-"
+autowrap_mode = 3
+
+[node name="WaterDaysCaption" type="Label" parent="Hologram/Pages/Life/Stats" unique_id=936254267]
+modulate = Color(1, 1, 1, 0.75)
+custom_minimum_size = Vector2(86, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+text = "WATER"
+
+[node name="WaterDays" type="Label" parent="Hologram/Pages/Life/Stats" unique_id=384017254]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "-"
+autowrap_mode = 3
+
+[node name="OxygenDaysCaption" type="Label" parent="Hologram/Pages/Life/Stats" unique_id=1286056659]
+modulate = Color(1, 1, 1, 0.75)
+custom_minimum_size = Vector2(86, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+text = "OXYGEN"
+
+[node name="OxygenDays" type="Label" parent="Hologram/Pages/Life/Stats" unique_id=518926854]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "-"
+autowrap_mode = 3
+
+[node name="HeaterCaption" type="Label" parent="Hologram/Pages/Life/Stats" unique_id=1850369941]
+modulate = Color(1, 1, 1, 0.75)
+custom_minimum_size = Vector2(86, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+text = "HEATING"
+
+[node name="Heater" type="Label" parent="Hologram/Pages/Life/Stats" unique_id=273909441]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "-"
+autowrap_mode = 3
+
+[node name="HullSealCaption" type="Label" parent="Hologram/Pages/Life/Stats" unique_id=2071912542]
+modulate = Color(1, 1, 1, 0.75)
+custom_minimum_size = Vector2(86, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+text = "CABIN SEAL"
+
+[node name="HullSeal" type="Label" parent="Hologram/Pages/Life/Stats" unique_id=1997369073]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "-"
+autowrap_mode = 3
+
+[node name="Note" type="Label" parent="Hologram/Pages/Life" unique_id=1179924685]
+modulate = Color(1, 1, 1, 0.7)
+custom_minimum_size = Vector2(296, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+text = "Days at the rover's daily ration per crew member (RoverSpec, Life support)."
+autowrap_mode = 3
+
+[node name="Power" type="VBoxContainer" parent="Hologram/Pages" unique_id=994644072]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="Heading" type="Label" parent="Hologram/Pages/Power" unique_id=1860177817]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "POWER AND COMMS"
+
+[node name="Stats" type="GridContainer" parent="Hologram/Pages/Power" unique_id=313483704]
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="BatteryCaption" type="Label" parent="Hologram/Pages/Power/Stats" unique_id=592550063]
+modulate = Color(1, 1, 1, 0.75)
+custom_minimum_size = Vector2(86, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+text = "BATTERY"
+
+[node name="Battery" type="Label" parent="Hologram/Pages/Power/Stats" unique_id=1556481866]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "-"
+autowrap_mode = 3
+
+[node name="BatteryHealthCaption" type="Label" parent="Hologram/Pages/Power/Stats" unique_id=1430656176]
+modulate = Color(1, 1, 1, 0.75)
+custom_minimum_size = Vector2(86, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+text = "HEALTH"
+
+[node name="BatteryHealth" type="Label" parent="Hologram/Pages/Power/Stats" unique_id=265056182]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "-"
+autowrap_mode = 3
+
+[node name="HeaterTimeCaption" type="Label" parent="Hologram/Pages/Power/Stats" unique_id=1491251919]
+modulate = Color(1, 1, 1, 0.75)
+custom_minimum_size = Vector2(86, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+text = "RESERVE"
+
+[node name="HeaterTime" type="Label" parent="Hologram/Pages/Power/Stats" unique_id=1461244833]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "-"
+autowrap_mode = 3
+
+[node name="RadioCaption" type="Label" parent="Hologram/Pages/Power/Stats" unique_id=500874012]
+modulate = Color(1, 1, 1, 0.75)
+custom_minimum_size = Vector2(86, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+text = "RADIO RANGE"
+
+[node name="Radio" type="Label" parent="Hologram/Pages/Power/Stats" unique_id=472961032]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "-"
+autowrap_mode = 3
+
+[node name="HullCaption" type="Label" parent="Hologram/Pages/Power/Stats" unique_id=1716004466]
+modulate = Color(1, 1, 1, 0.75)
+custom_minimum_size = Vector2(86, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+text = "HULL INTEGRITY"
+
+[node name="Hull" type="Label" parent="Hologram/Pages/Power/Stats" unique_id=1473691789]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "-"
+autowrap_mode = 3
+
+[node name="Note" type="Label" parent="Hologram/Pages/Power" unique_id=1149627679]
+modulate = Color(1, 1, 1, 0.7)
+custom_minimum_size = Vector2(296, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+text = "Reserve: hours the battery alone keeps the cabin heater running."
+autowrap_mode = 3
+
+[node name="Footer" type="Label" parent="Hologram" unique_id=274924936]
+modulate = Color(1, 1, 1, 0.7)
+offset_left = 18.0
+offset_top = 452.0
+offset_right = 18.0
+offset_bottom = 452.0
+theme_override_font_sizes/font_size = 8
+text = "Tab / Esc: close    Left / Right: switch screen    Click a bay for details"

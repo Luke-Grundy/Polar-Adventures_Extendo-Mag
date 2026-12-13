@@ -6,3 +6,5 @@ signal region_entered(region_id: StringName)
 signal landmark_reached(landmark_id: StringName)
 signal travel_event(text: String)
 signal journey_finished(reached_goal: bool)
+## Supplies were turned away because the rover's bays that take them are full.
+signal cargo_overflowed(supply_id: StringName, amount: int)
