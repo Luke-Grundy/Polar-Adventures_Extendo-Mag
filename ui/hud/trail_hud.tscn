@@ -2,17 +2,17 @@
 
 [ext_resource type="Script" path="res://ui/hud/trail_hud.gd" id="1_llkvv"]
 
-[node name="TrailHud" type="CanvasLayer" unique_id=649330453]
+[node name="TrailHud" type="CanvasLayer" unique_id=1425372209]
 script = ExtResource("1_llkvv")
 
-[node name="Root" type="Control" parent="." unique_id=1704422371]
+[node name="Root" type="Control" parent="." unique_id=467659243]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="Band" type="ColorRect" parent="Root" unique_id=722141179]
+[node name="Band" type="ColorRect" parent="Root" unique_id=1419131643]
 layout_mode = 0
 offset_top = 360.0
 offset_right = 640.0
@@ -20,14 +20,14 @@ offset_bottom = 480.0
 mouse_filter = 2
 color = Color(0.02, 0.04, 0.08, 0.9)
 
-[node name="Heading" type="Label" parent="Root" unique_id=877674861]
+[node name="Heading" type="Label" parent="Root" unique_id=1356205019]
 layout_mode = 0
 offset_left = 8.0
 offset_top = 368.0
 offset_right = 632.0
 offset_bottom = 386.0
 
-[node name="Supplies" type="Label" parent="Root" unique_id=1369936368]
+[node name="Supplies" type="Label" parent="Root" unique_id=1213190766]
 layout_mode = 0
 offset_left = 8.0
 offset_top = 390.0
@@ -35,7 +35,7 @@ offset_right = 632.0
 offset_bottom = 408.0
 theme_override_font_sizes/font_size = 10
 
-[node name="Hint" type="Label" parent="Root" unique_id=601641207]
+[node name="Hint" type="Label" parent="Root" unique_id=1870983312]
 modulate = Color(1, 1, 1, 0.6)
 layout_mode = 0
 offset_left = 8.0
@@ -45,7 +45,7 @@ offset_bottom = 462.0
 theme_override_font_sizes/font_size = 9
 text = "Esc / Space: expedition menu    F3: debug"
 
-[node name="Event" type="Label" parent="Root" unique_id=1068787216]
+[node name="Event" type="Label" parent="Root" unique_id=373630326]
 layout_mode = 0
 offset_left = 8.0
 offset_top = 416.0
@@ -54,7 +54,7 @@ offset_bottom = 433.0
 theme_override_colors/font_color = Color(0.9490196, 0.81960785, 0.41960785, 1)
 theme_override_font_sizes/font_size = 10
 
-[node name="Panel" type="PanelContainer" parent="Root" unique_id=1445244373]
+[node name="Panel" type="PanelContainer" parent="Root" unique_id=617916362]
 visible = false
 custom_minimum_size = Vector2(480, 0)
 layout_mode = 0
@@ -63,6 +63,6 @@ offset_top = 40.0
 offset_right = 80.0
 offset_bottom = 40.0
 
-[node name="PanelBox" type="VBoxContainer" parent="Root/Panel" unique_id=960772]
+[node name="PanelBox" type="VBoxContainer" parent="Root/Panel" unique_id=1303043710]
 layout_mode = 2
 theme_override_constants/separation = 6

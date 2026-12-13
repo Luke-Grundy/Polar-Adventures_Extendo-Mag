@@ -164,6 +164,7 @@ func _on_arrived(landmark_id: StringName) -> void:
 	EventBus.landmark_reached.emit(landmark_id)
 	_rebuild_routes()
 	var landmark := trail_map.get_landmark(landmark_id)
+	hud.set_location(landmark.display_name)
 	# let the crew climb out and walk before the panel covers the view
 	await get_tree().create_timer(arrival_panel_delay).timeout
 	while hud.mode != &"":  # the player opened the menu or quiz during the walk-out: wait

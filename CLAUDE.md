@@ -20,3 +20,7 @@ Scripts run with `-s` compile before autoloads are registered, so in tests don't
 Screenshots without the Godot MCP: write a throwaway `-s` script that saves `root.get_texture().get_image()` and run it with `xvfb-run godot --rendering-driver vulkan --resolution 640x480 -s <script>`. The project uses Forward+ (the outline shader needs the normal-roughness buffer); in a cloud container install `mesa-vulkan-drivers` first so Vulkan runs on llvmpipe.
 
 3D materials come from `PixelMaterials` (world/render/pixel_materials.gd), which wraps the shared shaders in `assets/shaders/`. Don't add StandardMaterial3D or new toon/outline shaders for world content.
+
+## Scenes
+
+Main scenes are saved node trees you can edit in Godot: `ui/incident_report/incident_report.tscn` (control room, wall screen with `map_screen.tscn`, console, report form; key nodes are `%UniqueNames`), `world/planets/terra/regions/polar_trail/trail_world_3d.tscn` (View = `world/render/pixel_world_view.tscn` with editable children: camera, sun, environment, outline, plus Terrain, Landmarks, Rover, Crew, Routes), and `ui/hud/trail_hud.tscn`. Scripts look up these nodes by name and only build them when a script is used without its scene. Game-data content (terrain, landmark props, planets on the wall screen) is still created at runtime under the saved holder nodes. `tools/bake_scenes.gd` regenerates the scenes from each script's `build_default_nodes()`; it overwrites hand edits, so after editing a scene in Godot, change the build function too or stop baking that scene.

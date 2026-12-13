@@ -1,12 +1,316 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3]
 
-[ext_resource type="Script" path="res://ui/incident_report/incident_report.gd" id="1"]
+[ext_resource type="Script" path="res://ui/incident_report/incident_report.gd" id="1_67ewb"]
+[ext_resource type="Script" path="res://ui/incident_report/control_room_backdrop.gd" id="2_q4hs8"]
+[ext_resource type="Shader" path="res://ui/screen/hologram_texture.gdshader" id="3_ffqtv"]
+[ext_resource type="PackedScene" path="res://ui/incident_report/map_screen.tscn" id="4_bqn0b"]
+[ext_resource type="Script" path="res://ui/incident_report/map_screen.gd" id="5_3ndun"]
 
-[node name="IncidentReport" type="Control"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_j0rkd"]
+shader = ExtResource("3_ffqtv")
+shader_parameter/size_px = Vector2(400, 300)
+
+[node name="IncidentReport" type="Control" unique_id=1196016794]
 layout_mode = 3
-anchors_preset = 15
+anchors_preset = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("1")
+script = ExtResource("1_67ewb")
+
+[node name="ControlRoom" type="Control" parent="." unique_id=1058051486]
+anchors_preset = 0
+script = ExtResource("2_q4hs8")
+
+[node name="ScreenBox" type="SubViewportContainer" parent="." unique_id=2071125853]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_j0rkd")
+layout_mode = 0
+offset_left = 12.0
+offset_top = 12.0
+offset_right = 412.0
+offset_bottom = 312.0
+stretch = true
+
+[node name="ScreenViewport" type="SubViewport" parent="ScreenBox" unique_id=1835632476]
+unique_name_in_owner = true
+transparent_bg = true
+handle_input_locally = false
+canvas_item_default_texture_filter = 0
+size = Vector2i(400, 300)
+
+[node name="MapScreen" type="Node2D" parent="ScreenBox/ScreenViewport" unique_id=1062617093 instance=ExtResource("4_bqn0b")]
+unique_name_in_owner = true
+script = ExtResource("5_3ndun")
+
+[node name="Prompt" type="Label" parent="." unique_id=114289369]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 12.0
+offset_top = 318.0
+offset_right = 312.0
+offset_bottom = 376.0
+theme_override_colors/font_color = Color(0.55, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 9
+autowrap_mode = 3
+
+[node name="ConsoleButtons" type="VBoxContainer" parent="." unique_id=1225010261]
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 0
+offset_left = 322.0
+offset_top = 320.0
+offset_right = 322.0
+offset_bottom = 320.0
+
+[node name="Refine" type="Button" parent="ConsoleButtons" unique_id=1004379018]
+unique_name_in_owner = true
+layout_mode = 2
+text = "REFINE"
+
+[node name="Back" type="Button" parent="ConsoleButtons" unique_id=301787927]
+unique_name_in_owner = true
+layout_mode = 2
+text = "BACK"
+
+[node name="Rescan" type="Button" parent="ConsoleButtons" unique_id=1191346100]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Generate a new survey of crash sites and points of interest"
+text = "RESCAN"
+
+[node name="ReportForm" type="PanelContainer" parent="." unique_id=982251343]
+layout_mode = 0
+offset_left = 424.0
+offset_top = 12.0
+offset_right = 628.0
+offset_bottom = 468.0
+
+[node name="Fields" type="VBoxContainer" parent="ReportForm" unique_id=1240557307]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="FormTitle" type="Label" parent="ReportForm/Fields" unique_id=1156962191]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "INCIDENT REPORT"
+
+[node name="FormCode" type="Label" parent="ReportForm/Fields" unique_id=1632884625]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0.75)
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+text = "Form PA-6"
+autowrap_mode = 3
+
+[node name="IncidentLine" type="Label" parent="ReportForm/Fields" unique_id=1155583844]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0.75)
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+text = "Incident:"
+autowrap_mode = 3
+
+[node name="ReportingOfficerHeader" type="Label" parent="ReportForm/Fields" unique_id=1577486873]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9490196, 0.81960785, 0.41960785, 1)
+theme_override_font_sizes/font_size = 9
+text = "REPORTING OFFICER"
+
+[node name="NameRow" type="HBoxContainer" parent="ReportForm/Fields" unique_id=216687957]
+layout_mode = 2
+
+[node name="Caption" type="Label" parent="ReportForm/Fields/NameRow" unique_id=433092891]
+custom_minimum_size = Vector2(70, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "Name"
+
+[node name="Leader" type="LineEdit" parent="ReportForm/Fields/NameRow" unique_id=1171288174]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Rowan"
+placeholder_text = "Your name"
+
+[node name="RoleRow" type="HBoxContainer" parent="ReportForm/Fields" unique_id=177039758]
+layout_mode = 2
+
+[node name="Caption" type="Label" parent="ReportForm/Fields/RoleRow" unique_id=2045892976]
+custom_minimum_size = Vector2(70, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "Role"
+
+[node name="Role" type="OptionButton" parent="ReportForm/Fields/RoleRow" unique_id=217113184]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="SeasonRow" type="HBoxContainer" parent="ReportForm/Fields" unique_id=1148006139]
+layout_mode = 2
+
+[node name="Caption" type="Label" parent="ReportForm/Fields/SeasonRow" unique_id=1552367838]
+custom_minimum_size = Vector2(70, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "Season"
+
+[node name="Season" type="OptionButton" parent="ReportForm/Fields/SeasonRow" unique_id=1871316587]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+selected = 0
+item_count = 4
+popup/item_0/text = "Spring"
+popup/item_0/id = 0
+popup/item_1/text = "Summer"
+popup/item_1/id = 1
+popup/item_2/text = "Fall"
+popup/item_2/id = 2
+popup/item_3/text = "Winter"
+popup/item_3/id = 3
+
+[node name="CrewHeader" type="Label" parent="ReportForm/Fields" unique_id=1924136]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9490196, 0.81960785, 0.41960785, 1)
+theme_override_font_sizes/font_size = 9
+text = "CREW"
+
+[node name="CrewGrid" type="GridContainer" parent="ReportForm/Fields" unique_id=815797709]
+layout_mode = 2
+columns = 2
+
+[node name="Crew1" type="LineEdit" parent="ReportForm/Fields/CrewGrid" unique_id=327995697]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(92, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "Ada"
+
+[node name="Crew2" type="LineEdit" parent="ReportForm/Fields/CrewGrid" unique_id=450032910]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(92, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "Tomas"
+
+[node name="Crew3" type="LineEdit" parent="ReportForm/Fields/CrewGrid" unique_id=495002408]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(92, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "Ines"
+
+[node name="Crew4" type="LineEdit" parent="ReportForm/Fields/CrewGrid" unique_id=1697719923]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(92, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "Kit"
+
+[node name="LocationHeader" type="Label" parent="ReportForm/Fields" unique_id=1298398656]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9490196, 0.81960785, 0.41960785, 1)
+theme_override_font_sizes/font_size = 9
+text = "LOCATION"
+
+[node name="SystemRow" type="HBoxContainer" parent="ReportForm/Fields" unique_id=1388610418]
+layout_mode = 2
+
+[node name="Caption" type="Label" parent="ReportForm/Fields/SystemRow" unique_id=2128404631]
+custom_minimum_size = Vector2(70, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "System"
+
+[node name="LocSystem" type="Label" parent="ReportForm/Fields/SystemRow" unique_id=485091532]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 10
+text = "-"
+clip_text = true
+
+[node name="PlanetRow" type="HBoxContainer" parent="ReportForm/Fields" unique_id=199866642]
+layout_mode = 2
+
+[node name="Caption" type="Label" parent="ReportForm/Fields/PlanetRow" unique_id=1201051517]
+custom_minimum_size = Vector2(70, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "Planet"
+
+[node name="LocPlanet" type="Label" parent="ReportForm/Fields/PlanetRow" unique_id=1893538642]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 10
+text = "-"
+clip_text = true
+
+[node name="RegionRow" type="HBoxContainer" parent="ReportForm/Fields" unique_id=1953965748]
+layout_mode = 2
+
+[node name="Caption" type="Label" parent="ReportForm/Fields/RegionRow" unique_id=922730563]
+custom_minimum_size = Vector2(70, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "Region"
+
+[node name="LocRegion" type="Label" parent="ReportForm/Fields/RegionRow" unique_id=1687318187]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 10
+text = "-"
+clip_text = true
+
+[node name="CrashsiteRow" type="HBoxContainer" parent="ReportForm/Fields" unique_id=616099699]
+layout_mode = 2
+
+[node name="Caption" type="Label" parent="ReportForm/Fields/CrashsiteRow" unique_id=382021820]
+custom_minimum_size = Vector2(70, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "Crash site"
+
+[node name="LocCrashsite" type="Label" parent="ReportForm/Fields/CrashsiteRow" unique_id=1378323630]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 10
+text = "-"
+clip_text = true
+
+[node name="GridrefRow" type="HBoxContainer" parent="ReportForm/Fields" unique_id=779592596]
+layout_mode = 2
+
+[node name="Caption" type="Label" parent="ReportForm/Fields/GridrefRow" unique_id=1125978987]
+custom_minimum_size = Vector2(70, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "Grid ref"
+
+[node name="LocGridref" type="Label" parent="ReportForm/Fields/GridrefRow" unique_id=862742133]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 10
+text = "-"
+clip_text = true
+
+[node name="Spacer" type="Control" parent="ReportForm/Fields" unique_id=22906229]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Submit" type="Button" parent="ReportForm/Fields" unique_id=166463583]
+unique_name_in_owner = true
+layout_mode = 2
+disabled = true
+text = "SUBMIT REPORT"

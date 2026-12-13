@@ -30,9 +30,10 @@ var selected_site: Landmark
 var trail_map: TrailMap
 var map_seed: int = 0
 
-var _content := Node2D.new()
-var _labels := Node2D.new()
-var _overlay := CrtOverlay.new()
+# saved in map_screen.tscn: Content (planets, maps; rebuilt per stage), Labels, CrtOverlay
+var _content: Node2D
+var _labels: Node2D
+var _overlay: CrtOverlay
 var _planet_sprites: Array[PlanetSprite] = []
 var _big_planet: PlanetSprite
 var _stars := PackedVector2Array()
@@ -51,12 +52,25 @@ func _ready() -> void:
 		if p.is_landable() and planet == null:
 			planet = p
 	region = planet.regions[0] if planet else null
+	if not has_node("Content"):
+		build_default_nodes()
+	_content = $Content
+	_labels = $Labels
+	_overlay = $CrtOverlay
 	reroll()
-	add_child(_content)
-	add_child(_labels)
 	_labels.draw.connect(_draw_labels)
-	add_child(_overlay)
 	_show_stage(Stage.SYSTEM)
+
+
+## Builds the default node tree (tools/bake_scenes.gd saves it as map_screen.tscn).
+func build_default_nodes() -> void:
+	for holder in ["Content", "Labels"]:
+		var n := Node2D.new()
+		n.name = holder
+		add_child(n)
+	var overlay := CrtOverlay.new()
+	overlay.name = "CrtOverlay"
+	add_child(overlay)
 
 
 func _process(delta: float) -> void:

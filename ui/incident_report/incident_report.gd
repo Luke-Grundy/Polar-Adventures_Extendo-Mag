@@ -9,135 +9,201 @@ const FORM_RECT := Rect2(424, 12, 204, 456)
 const AMBER := Color("f2d16b")
 const HOLO := Color(0.55, 0.9, 1.0)
 
-var _screen_box := SubViewportContainer.new()
-var _viewport := SubViewport.new()
-var _map := MapScreen.new()
-var _prompt := Label.new()
-var _back := Button.new()
-var _refine := Button.new()
-var _rescan := Button.new()
-
-var _leader := LineEdit.new()
-var _role := OptionButton.new()
-var _season := OptionButton.new()
+# Saved in incident_report.tscn (built in code only when the script is used without the scene).
+var _screen_box: SubViewportContainer
+var _viewport: SubViewport
+var _map: MapScreen
+var _prompt: Label
+var _back: Button
+var _refine: Button
+var _rescan: Button
+var _leader: LineEdit
+var _role: OptionButton
+var _season: OptionButton
+var _submit: Button
 var _crew: Array[LineEdit] = []
 var _loc := {}  # field name -> Label
-var _submit := Button.new()
 var _site: Landmark
+
+const LOCATION_FIELDS := ["System", "Planet", "Region", "Crash site", "Grid ref"]
+
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-	var backdrop := preload("res://ui/incident_report/control_room_backdrop.gd").new()
-	add_child(backdrop)
-	_build_screen()
-	_build_console()
-	_build_form()
+	if not has_node("%ScreenBox"):
+		build_default_nodes()
+		_own_all(self)
+	_screen_box = %ScreenBox
+	_viewport = %ScreenViewport
+	_map = %MapScreen
+	_prompt = %Prompt
+	_back = %Back
+	_refine = %Refine
+	_rescan = %Rescan
+	_leader = %Leader
+	_role = %Role
+	_season = %Season
+	_submit = %Submit
+	for i in range(1, GameState.DEFAULT_CREW.size()):
+		_crew.append(get_node("%%Crew%d" % i))
+	for key in LOCATION_FIELDS:
+		_loc[key] = get_node("%Loc" + key.replace(" ", ""))
+	_fill_from_data()
+	_refine.pressed.connect(_map.refine)
+	_back.pressed.connect(_map.back)
+	_rescan.pressed.connect(func(): _map.reroll(); _set_site(null))
+	_role.item_selected.connect(_on_role_selected)
+	_submit.pressed.connect(_on_submit)
 	_map.stage_changed.connect(_on_stage_changed)
 	_map.status.connect(func(text: String): _prompt.text = "> " + text)
 	_map.site_selected.connect(_on_site_selected)
 	_on_stage_changed(_map.stage)
 
 
+## Text and options that come from game data (narrative copy, crew roles).
+func _fill_from_data() -> void:
+	var copy := NarrativeFill.copy()
+	%FormTitle.text = copy.form_title
+	%FormCode.text = NarrativeFill.fill(copy.form_code, {"number": "%04d" % (randi() % 10000)})
+	%IncidentLine.text = copy.incident_line
+	_submit.text = copy.submit_label
+	_role.clear()
+	for role in DataRegistry.crew_roles:
+		_role.add_item(role.display_name)
+	var holo: ShaderMaterial = _screen_box.material
+	if holo:
+		holo.set_shader_parameter("size_px", SCREEN_RECT.size)
+
+
+func _own_all(node: Node) -> void:
+	for child in node.get_children():
+		if child.owner == null:
+			child.owner = self
+		_own_all(child)
+
+
+## Builds the default node tree (tools/bake_scenes.gd saves it as incident_report.tscn).
+## Key nodes are unique names (%Name), so they can be moved around in the editor.
+func build_default_nodes() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	var backdrop: Control = preload("res://ui/incident_report/control_room_backdrop.gd").new()
+	backdrop.name = "ControlRoom"
+	add_child(backdrop)
+	_build_screen()
+	_build_console()
+	_build_form()
+
+
+func _unique(node: Node, node_name: String) -> Node:
+	node.name = node_name
+	node.unique_name_in_owner = true
+	return node
+
+
 func _build_screen() -> void:
-	_screen_box.position = SCREEN_RECT.position
-	_screen_box.size = SCREEN_RECT.size
-	_screen_box.stretch = true
-	_viewport.size = Vector2i(SCREEN_RECT.size)
-	_viewport.transparent_bg = true
+	var box: SubViewportContainer = _unique(SubViewportContainer.new(), "ScreenBox")
+	box.position = SCREEN_RECT.position
+	box.size = SCREEN_RECT.size
+	box.stretch = true
 	var holo := ShaderMaterial.new()
 	holo.shader = preload("res://ui/screen/hologram_texture.gdshader")
 	holo.set_shader_parameter("size_px", SCREEN_RECT.size)
-	_screen_box.material = holo
-	_viewport.handle_input_locally = false
-	_viewport.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
-	_screen_box.add_child(_viewport)
-	_viewport.add_child(_map)
-	add_child(_screen_box)
+	box.material = holo
+	var vp: SubViewport = _unique(SubViewport.new(), "ScreenViewport")
+	vp.size = Vector2i(SCREEN_RECT.size)
+	vp.transparent_bg = true
+	vp.handle_input_locally = false
+	vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	box.add_child(vp)
+	var map: Node = (load("res://ui/incident_report/map_screen.tscn") as PackedScene).instantiate()
+	vp.add_child(_unique(map, "MapScreen"))
+	add_child(box)
 
 
 func _build_console() -> void:
-	_prompt.position = Vector2(12, 318)
-	_prompt.size = Vector2(300, 58)
-	_prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_prompt.add_theme_font_size_override("font_size", 9)
-	_prompt.add_theme_color_override("font_color", HOLO)
-	add_child(_prompt)
+	var prompt: Label = _unique(Label.new(), "Prompt")
+	prompt.position = Vector2(12, 318)
+	prompt.size = Vector2(300, 58)
+	prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	prompt.add_theme_font_size_override("font_size", 9)
+	prompt.add_theme_color_override("font_color", HOLO)
+	add_child(prompt)
 	var buttons := VBoxContainer.new()
+	buttons.name = "ConsoleButtons"
 	buttons.position = Vector2(322, 320)
 	buttons.custom_minimum_size = Vector2(90, 0)
-	_refine.text = "REFINE"
-	_refine.pressed.connect(_map.refine)
-	_back.text = "BACK"
-	_back.pressed.connect(_map.back)
-	_rescan.text = "RESCAN"
-	_rescan.tooltip_text = "Generate a new survey of crash sites and points of interest"
-	_rescan.pressed.connect(func(): _map.reroll(); _set_site(null))
-	buttons.add_child(_refine)
-	buttons.add_child(_back)
-	buttons.add_child(_rescan)
+	var refine: Button = _unique(Button.new(), "Refine")
+	refine.text = "REFINE"
+	var back: Button = _unique(Button.new(), "Back")
+	back.text = "BACK"
+	var rescan: Button = _unique(Button.new(), "Rescan")
+	rescan.text = "RESCAN"
+	rescan.tooltip_text = "Generate a new survey of crash sites and points of interest"
+	buttons.add_child(refine)
+	buttons.add_child(back)
+	buttons.add_child(rescan)
 	add_child(buttons)
 
 
 func _build_form() -> void:
 	var panel := PanelContainer.new()
+	panel.name = "ReportForm"
 	panel.position = FORM_RECT.position
 	panel.size = FORM_RECT.size
 	add_child(panel)
 	var box := VBoxContainer.new()
+	box.name = "Fields"
 	box.add_theme_constant_override("separation", 3)
 	panel.add_child(box)
 
-	var title := Label.new()
-	var copy := NarrativeFill.copy()
-	title.text = copy.form_title
+	var title: Label = _unique(Label.new(), "FormTitle")
+	title.text = "INCIDENT REPORT"
 	title.add_theme_font_size_override("font_size", 14)
 	title.add_theme_color_override("font_color", HOLO)
 	box.add_child(title)
-	box.add_child(_small(NarrativeFill.fill(copy.form_code, {"number": "%04d" % (randi() % 10000)})))
-	box.add_child(_small(copy.incident_line))
+	box.add_child(_unique(_small("Form PA-6"), "FormCode"))
+	box.add_child(_unique(_small("Incident:"), "IncidentLine"))
 
 	box.add_child(_section("REPORTING OFFICER"))
-	_leader.text = GameState.DEFAULT_CREW[0]
-	_leader.placeholder_text = "Your name"
-	box.add_child(_field("Name", _leader))
-	for role in DataRegistry.crew_roles:
-		_role.add_item(role.display_name)
-	_role.item_selected.connect(_on_role_selected)
-	box.add_child(_field("Role", _role))
-	for season in SEASONS:
-		_season.add_item(season.capitalize())
-	box.add_child(_field("Season", _season))
+	var leader: LineEdit = _unique(LineEdit.new(), "Leader")
+	leader.text = GameState.DEFAULT_CREW[0]
+	leader.placeholder_text = "Your name"
+	box.add_child(_field("Name", leader))
+	box.add_child(_field("Role", _unique(OptionButton.new(), "Role")))
+	var season: OptionButton = _unique(OptionButton.new(), "Season")
+	for s in SEASONS:
+		season.add_item(s.capitalize())
+	box.add_child(_field("Season", season))
 
 	box.add_child(_section("CREW"))
 	var grid := GridContainer.new()
+	grid.name = "CrewGrid"
 	grid.columns = 2
 	for i in range(1, GameState.DEFAULT_CREW.size()):
-		var edit := LineEdit.new()
+		var edit: LineEdit = _unique(LineEdit.new(), "Crew%d" % i)
 		edit.text = GameState.DEFAULT_CREW[i]
 		edit.custom_minimum_size = Vector2(92, 0)
 		edit.add_theme_font_size_override("font_size", 10)
 		grid.add_child(edit)
-		_crew.append(edit)
 	box.add_child(grid)
 
 	box.add_child(_section("LOCATION"))
-	for key in ["System", "Planet", "Region", "Crash site", "Grid ref"]:
-		var value := Label.new()
+	for key in LOCATION_FIELDS:
+		var value: Label = _unique(Label.new(), "Loc" + key.replace(" ", ""))
 		value.text = "-"
 		value.add_theme_font_size_override("font_size", 10)
 		value.clip_text = true
 		value.custom_minimum_size.x = 120
-		_loc[key] = value
 		box.add_child(_field(key, value))
 
 	var spacer := Control.new()
+	spacer.name = "Spacer"
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(spacer)
-	_submit.text = copy.submit_label
-	_submit.disabled = true
-	_submit.pressed.connect(_on_submit)
-	box.add_child(_submit)
+	var submit: Button = _unique(Button.new(), "Submit")
+	submit.text = "SUBMIT REPORT"
+	submit.disabled = true
+	box.add_child(submit)
 
 
 func _small(text: String) -> Label:
@@ -151,6 +217,7 @@ func _small(text: String) -> Label:
 
 func _section(text: String) -> Label:
 	var label := Label.new()
+	label.name = text.capitalize().replace(" ", "") + "Header"
 	label.text = text
 	label.add_theme_font_size_override("font_size", 9)
 	label.add_theme_color_override("font_color", AMBER)
@@ -159,7 +226,9 @@ func _section(text: String) -> Label:
 
 func _field(caption: String, control: Control) -> HBoxContainer:
 	var row := HBoxContainer.new()
+	row.name = caption.replace(" ", "") + "Row"
 	var label := Label.new()
+	label.name = "Caption"
 	label.text = caption
 	label.custom_minimum_size.x = 70
 	label.add_theme_font_size_override("font_size", 10)

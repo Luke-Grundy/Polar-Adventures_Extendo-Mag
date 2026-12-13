@@ -13,6 +13,18 @@ func _go() -> void:
 	view.build_default_nodes()
 	_save(view, "res://world/render/pixel_world_view.tscn")
 
+	var map := Node2D.new()
+	map.name = "MapScreen"
+	map.set_script(load("res://ui/incident_report/map_screen.gd"))
+	map.build_default_nodes()
+	_save(map, "res://ui/incident_report/map_screen.tscn")
+
+	var report := Control.new()
+	report.name = "IncidentReport"
+	report.set_script(load("res://ui/incident_report/incident_report.gd"))
+	report.build_default_nodes()
+	_save(report, "res://ui/incident_report/incident_report.tscn")
+
 	var hud := CanvasLayer.new()
 	hud.name = "TrailHud"
 	hud.set_script(load("res://ui/hud/trail_hud.gd"))
