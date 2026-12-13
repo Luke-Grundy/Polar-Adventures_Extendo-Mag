@@ -1,0 +1,25 @@
+# Character pipeline (Modelling)
+
+Crew are live 3D models in the isometric pixel world (640x360, 1 m = 48 px, crew ~1.8 m = ~76 px).
+Blender 5.2 scripts; they also run with `pip install bpy==5.2.5` (`python script.py ...`).
+
+## Crew models
+`build_crew.py --role scientist|historian|engineer --quat "<Universal Base Characters[Standard]>" --mixamo source_art/animation/mixamo_base.glb --out source_art/crew/<role>.blend --glb assets/models/crew/<role>.glb`
+
+- Body + hair: Quaternius Universal Base Characters, Standard pack (CC0). Not committed (130 MB zip); download it free from quaternius.itch.io/universal-base-characters and unzip anywhere. Standard only has the Superhero Male/Female bodies.
+- Outfits are shells of the body pushed out along the normal, so they keep its skin weights. Role props are boxes weighted to one bone.
+- Cut to about 2,000 triangles, skin texture 256 px, nearest filter (Mega Man Legends-style detail).
+- Animations: every clip in `source_art/animation/mixamo_base.glb` (Mixamo, private repo only) is retargeted onto the Quaternius skeleton and baked: `idle`, `walk`, `run`, `kick`, `get_up`, `knock_down`.
+- Material names are palette keys (`skin`, `hair`, `coat`, `parka`, `suit`, `boot`, `glove`...) from `palettes.json`.
+- `engineer` is saved as `ship_engineer` in the repo to match the crew role id.
+
+## 2D sprites (map work, icons, 64x64 course renders)
+`render_pixel.py --blend <file.blend> --role <role> --outdir <dir> [--preset game|course] [--actions walk:8,idle:4] [--dirs S,E,N,W]`
+Renders per-frame PNGs and sheets (rows = 8 directions) with 3 light bands, palette snap and a 1 px outline.
+`--mode albedo` keeps a model's own textures (used for the crew); `--mode palette` uses palettes.json ramps (stub models).
+
+## Other scripts
+- `build_stub.py`: the v1 procedural stub crew (no third-party assets).
+- `import_base.py`: import any rigged glTF/FBX, add a PS1 tri budget decimate, rescale.
+- `mixamo_lowpoly.py`: cut a Mixamo character down for testing.
+- `glb_info.py`, `preview.py`: inspect a glb; upscale a sprite for viewing.

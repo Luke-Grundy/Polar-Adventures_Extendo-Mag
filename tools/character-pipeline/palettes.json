@@ -1,0 +1,36 @@
+{
+  "_doc": "Each key is a material palette key from build_stub.py: [shadow, mid, light] hex. 'outline' is drawn around the silhouette and on depth breaks. Colours are original to this project (NES-like limited ramps).",
+  "outline": "#22140e",
+  "bands": [0.34, 0.68],
+  "shared": {
+    "skin":    ["#8a4a2e", "#c87a50", "#eeb088"],
+    "eye":     ["#22140e", "#22140e", "#3a2618"],
+    "hair":    ["#2e1a10", "#5a3420", "#8a5630"],
+    "glove":   ["#22140e", "#3e2e28", "#5e4a40"],
+    "boot":    ["#22140e", "#4a3024", "#76503a"],
+    "pants":   ["#1e2238", "#36406a", "#5a6aa0"]
+  },
+  "scientist": {
+    "parka":   ["#5e6e86", "#a8b8cc", "#eef4fa"],
+    "fur":     ["#6a4e32", "#a6845a", "#dcc49c"],
+    "goggle":  ["#7a3808", "#e08a18", "#ffd060"],
+    "accent":  ["#0e5a5a", "#1ea0a0", "#70e0d0"],
+    "case":    ["#6e1a1a", "#c43a2a", "#f07a5a"]
+  },
+  "historian": {
+    "coat":    ["#3e2414", "#704626", "#a87444"],
+    "scarf":   ["#5e0e1e", "#a8203a", "#e05a6a"],
+    "hat":     ["#24160e", "#4a3022", "#7a5a40"],
+    "strap":   ["#22140e", "#4e2e16", "#7a4a24"],
+    "satchel": ["#4e2e16", "#8a5a2a", "#c08a48"],
+    "book":    ["#143e1e", "#2a7a3a", "#5ab86a"]
+  },
+  "engineer": {
+    "suit":    ["#7a2c0c", "#d8641c", "#ffa850"],
+    "hardhat": ["#86640a", "#e4bc22", "#fff07a"],
+    "belt":    ["#22140e", "#3a2a22", "#5a463a"],
+    "tools":   ["#3a4048", "#7a8490", "#c0c8d0"],
+    "reflect": ["#8a9494", "#d4dcdc", "#ffffff"],
+    "wrench":  ["#3a4048", "#8a949e", "#d0d8e0"]
+  }
+}
