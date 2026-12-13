@@ -6,8 +6,8 @@ extends RefCounted
 ##
 ## Image pixel (x, y) -> distance r from the centre (the pole) -> colatitude r * span_deg.
 ## The image is turned so that longitude [param bearing] points straight down the screen. A region
-## sits along its bearing, so its trail map reads "up = toward the pole", and its top-centre
-## (RegionInfo.polar_anchor) sits on the pole.
+## is centred on the pole (RegionInfo.polar_anchor, the fuel depot); the map is turned so its
+## bearing points down the screen.
 
 const IMAGE_SIZE := 512
 
