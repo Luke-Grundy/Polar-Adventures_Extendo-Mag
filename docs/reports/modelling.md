@@ -58,7 +58,8 @@ State at tag `prototype-v2` (7d64300). All models are original or come from lice
 
 **How it's tested.**
 - `run_checks.gd` drives the trail scene with the rover.
-- Renders confirmed the cabin is visible from `Cam_Interior` at a 62° lens with the shell hidden: `rover_exterior_x2.png`, `rover_cabin_x2.png` and `rover_cutaway_x2.png`.
+- First renders showed the cabin from `Cam_Interior` at a 62° lens with the shell hidden: `rover_exterior_x2.png`, `rover_cabin_x2.png` and `rover_cutaway_x2.png`.
+- Dec 13 fix: the first `Cam_Interior` spot sat inside the ASH ceiling pipe (Luke's grey-wall cabin shot). Moved to Godot rover space (1.9, 5.0, 2.6), between `Rib_0` and `Rib_1` with a free 1 m column above for the roof drop, looking at `Cam_Interior_Target` (-0.9, 3.8, 5.6): the same spots as `CameraRig.cabin_eye` / `cabin_look`. Check render at 76°: `modelling/cabin_from_marker_x2.png` in project files.
 
 **Open.**
 - The cabin screens are flat colour. The wall screen and diagnostics UI could be projected onto `Screen_Wall` and `Screen_Diag`.

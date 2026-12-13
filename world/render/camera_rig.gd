@@ -11,12 +11,12 @@ extends Node3D
 ##          heading) and at forks (objectives = the route choices).
 ##
 ##   CABIN  close third-person view inside the rover's cabin, used at stops. The camera stands at
-##          cabin_eye (rover-local metres, high in the back corner behind the copilot seat) and looks
-##          at cabin_look (the front console). It flies in by dropping through the open roof: the
-##          cab roof, "Exterior_CabShell", hides first, then the camera comes down between the
-##          ceiling ribs. Set use_rover_markers to place it from the rover model's "Cam_Interior" /
-##          "Cam_Interior_Target" nodes instead (off: in the current model that spot is inside a
-##          ceiling pipe). Rovers without a cabin get a spot guessed from their size.
+##          the rover model's "Cam_Interior" node (high in the back corner behind the copilot seat)
+##          and looks at "Cam_Interior_Target" (the front console): drag those in the rover scene
+##          to move the shot. It flies in by dropping through the open roof: the cab roof,
+##          "Exterior_CabShell", hides first, then the camera comes down between the ceiling ribs.
+##          Turn use_rover_markers off to use this rig's cabin_eye / cabin_look instead. Rovers
+##          without a cabin get a spot guessed from their size.
 ##
 ## Switch with set_mode(Mode.MACRO / MICRO / CABIN), toggle(), or the "camera_view" key.
 ##
@@ -74,15 +74,16 @@ signal mode_changed(mode: Mode)
 @export_group("Cabin (inside the rover)")
 ## Vertical field of view inside the cabin (degrees). Wide, so the cramped cabin fits the frame.
 @export_range(30.0, 100.0, 1.0) var cabin_fov := 76.0
-## Camera spot in the rover's own space (metres; x across, y up from the ground, +z = front).
-## Default: back corner of Modelling's haul-truck cabin, beside the ceiling pipes, in the gap
+## Camera spot in the rover's own space when use_rover_markers is off or the rover has no
+## Cam_Interior (metres; x across, y up from the ground, +z = front). Default: back corner of Modelling's haul-truck cabin, beside the ceiling pipes, in the gap
 ## between the first two ceiling ribs, so the drop through the roof touches nothing.
 @export var cabin_eye := Vector3(1.9, 5.0, 2.6)
-## Point the cabin camera looks at, in the rover's own space (default: the left of the front
+## Point the cabin camera looks at, in the rover's own space, when not using the markers (default: the left of the front
 ## console, so the seats, nav table, CRTs and windscreen are all in frame).
 @export var cabin_look := Vector3(-0.9, 3.8, 5.6)
-## Place the camera from the rover model's marker nodes (below) instead of cabin_eye/cabin_look.
-@export var use_rover_markers := false
+## Place the camera from the rover model's marker nodes (below), so moving Cam_Interior /
+## Cam_Interior_Target in the rover scene moves the shot. Off: use cabin_eye / cabin_look.
+@export var use_rover_markers := true
 ## Node in the rover model that places the cabin camera (when use_rover_markers is on).
 @export var cabin_marker_name := &"Cam_Interior"
 ## Node in the rover model the cabin camera looks at (when use_rover_markers is on).

@@ -109,15 +109,21 @@ func _initialize() -> void:
 	_check(view.camera.projection == Camera3D.PROJECTION_PERSPECTIVE and is_equal_approx(view.camera.fov, rig.cabin_fov),
 		"Cabin uses the cabin lens")
 	_check(scene.stop_camera == CameraRig.Mode.CABIN, "stops use the Cabin camera")
+	var marker: Node3D = scene.rover.find_child(String(rig.cabin_marker_name), true, false)
+	_check(rig.use_rover_markers and marker != null and view.camera.global_position.distance_to(marker.global_position) < 0.01,
+		"Cabin camera stands on the rover's Cam_Interior marker")
 	# the cabin is cramped: the eye must stand in free air (not inside a pipe, rib or console),
 	# the view to the console must be clear, and the drop in through the roof must touch nothing
 	var parts := _cabin_parts(scene.rover)
 	_check(parts.size() > 20, "rover has a cabin interior to test against (%d parts)" % parts.size())
 	_check(_hit_part(parts, Vector3(-2.4, 5.35, 2.1)) != "", "the old Cam_Interior spot counts as blocked (it is inside a pipe)")
 	_check(_hit_part(parts, cam_local) == "", "Cabin camera stands in free air (inside: %s)" % _hit_part(parts, cam_local))
+	var rover_inv: Transform3D = scene.rover.global_transform.affine_inverse()
+	var shot: Array = rig._cabin_shot()
+	var look_local: Vector3 = rover_inv * (shot[1] as Vector3)
 	var blocked := ""
 	for i in 20:
-		var p: Vector3 = rig.cabin_eye.lerp(rig.cabin_look, i / 20.0 * 0.7)
+		var p: Vector3 = cam_local.lerp(look_local, i / 20.0 * 0.7)
 		if blocked == "":
 			blocked = _hit_part(parts, p)
 	_check(blocked == "", "Cabin camera sees the console (blocked by: %s)" % blocked)
