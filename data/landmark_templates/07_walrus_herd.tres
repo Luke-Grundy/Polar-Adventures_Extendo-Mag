@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="LandmarkTemplate" format=3]
+
+[ext_resource type="Script" path="res://systems/travel/landmark_template.gd" id="1_lbbx7"]
+
+[resource]
+script = ExtResource("1_lbbx7")
+id = &"walrus_herd"
+display_name = "Walrus herd"
+icon = &"herd"
+biomes = PackedStringArray("Sea ice", "Beach", "Tundra")
+needs_coast = true
+weight = 1.2
+description = "You hear the walruses before you see them: grunts and bellows from a crowd of brown bodies packed along the shore. Some sleep, some shove their way to the water. Walruses find clams on the dark seafloor by touch, using hundreds of stiff whiskers on their snouts. Keep the rover well back. A spooked herd stampedes for the water and can crush anything in the way."
+role_notes = {
+"wildlife": "{crew} counts the herd through binoculars and notes calves among the adults. A good sign for the colony.",
+"fossils": "A worn tusk lies on the gravel, far older than this herd. {crew} bags it for the collection.",
+"repairs": "Salt spray is crusting the rover's joints. {leader} wipes them down before it can freeze them solid."
+}

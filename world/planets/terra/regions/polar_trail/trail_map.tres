@@ -1,0 +1,225 @@
+[gd_resource type="Resource" script_class="TrailMap" format=3]
+
+[ext_resource type="Script" path="res://systems/travel/trail_edge.gd" id="1_brwu5"]
+[ext_resource type="Script" path="res://systems/travel/landmark.gd" id="2_8kj8s"]
+[ext_resource type="Script" path="res://systems/travel/trail_map.gd" id="3_2k8en"]
+
+[sub_resource type="Resource" id="Resource_yaajf"]
+script = ExtResource("1_brwu5")
+from_id = &"mountain_pass"
+to_id = &"ice_shelf_edge"
+distance_km = 120
+
+[sub_resource type="Resource" id="Resource_n6vpq"]
+script = ExtResource("1_brwu5")
+from_id = &"frozen_sea"
+to_id = &"ice_shelf_edge"
+distance_km = 180
+
+[sub_resource type="Resource" id="Resource_23lyb"]
+script = ExtResource("1_brwu5")
+from_id = &"frozen_sea"
+to_id = &"walrus_herd"
+distance_km = 210
+
+[sub_resource type="Resource" id="Resource_gx4bh"]
+script = ExtResource("1_brwu5")
+from_id = &"glacier_field"
+to_id = &"walrus_herd"
+distance_km = 250
+
+[sub_resource type="Resource" id="Resource_kg1uh"]
+script = ExtResource("1_brwu5")
+from_id = &"glacier_field"
+to_id = &"caribou_herd"
+distance_km = 230
+
+[sub_resource type="Resource" id="Resource_b6bw6"]
+script = ExtResource("1_brwu5")
+from_id = &"tundra_valley"
+to_id = &"caribou_herd"
+distance_km = 320
+
+[sub_resource type="Resource" id="Resource_bc4o5"]
+script = ExtResource("1_brwu5")
+from_id = &"ice_shelf_edge"
+to_id = &"cliff_face"
+distance_km = 150
+
+[sub_resource type="Resource" id="Resource_4jukt"]
+script = ExtResource("1_brwu5")
+from_id = &"ice_shelf_edge"
+to_id = &"research_station"
+distance_km = 200
+
+[sub_resource type="Resource" id="Resource_ywtts"]
+script = ExtResource("1_brwu5")
+from_id = &"walrus_herd"
+to_id = &"research_station"
+distance_km = 130
+
+[sub_resource type="Resource" id="Resource_ckohs"]
+script = ExtResource("1_brwu5")
+from_id = &"caribou_herd"
+to_id = &"valley"
+distance_km = 140
+
+[sub_resource type="Resource" id="Resource_6b8u4"]
+script = ExtResource("1_brwu5")
+from_id = &"caribou_herd"
+to_id = &"ravine"
+distance_km = 170
+
+[sub_resource type="Resource" id="Resource_66ucw"]
+script = ExtResource("1_brwu5")
+from_id = &"caribou_herd"
+to_id = &"walrus_herd"
+distance_km = 190
+
+[sub_resource type="Resource" id="Resource_qc8tj"]
+script = ExtResource("1_brwu5")
+from_id = &"research_station"
+to_id = &"north_pole_fuel_depot"
+distance_km = 240
+
+[sub_resource type="Resource" id="Resource_6c5tt"]
+script = ExtResource("1_brwu5")
+from_id = &"valley"
+to_id = &"research_station"
+distance_km = 160
+
+[sub_resource type="Resource" id="Resource_gxir5"]
+script = ExtResource("1_brwu5")
+from_id = &"cliff_face"
+to_id = &"north_pole_fuel_depot"
+distance_km = 260
+
+[sub_resource type="Resource" id="Resource_tftvb"]
+script = ExtResource("1_brwu5")
+from_id = &"ravine"
+to_id = &"research_station"
+distance_km = 220
+
+[sub_resource type="Resource" id="Resource_0h5xl"]
+script = ExtResource("1_brwu5")
+from_id = &"ravine"
+to_id = &"north_pole_fuel_depot"
+distance_km = 300
+
+[sub_resource type="Resource" id="Resource_i8b5q"]
+script = ExtResource("2_8kj8s")
+id = &"mountain_pass"
+display_name = "Mountain Pass"
+kind = 0
+biome = &"mountains"
+icon = &"crash"
+map_position = Vector2(80, 366)
+landing_blurb = "The shortest trip, but the slopes are steep and storms roll in fast. Very little lives up here except lichens growing on the rocks."
+
+[sub_resource type="Resource" id="Resource_ayv4o"]
+script = ExtResource("2_8kj8s")
+id = &"frozen_sea"
+display_name = "Frozen Sea"
+kind = 0
+biome = &"sea_ice"
+icon = &"crash"
+map_position = Vector2(236, 366)
+landing_blurb = "Flat sea ice makes for fast driving, but cracks in the ice can open into freezing water. Seals live under the ice and polar bears hunt them on top."
+
+[sub_resource type="Resource" id="Resource_1ggj1"]
+script = ExtResource("2_8kj8s")
+id = &"glacier_field"
+display_name = "Glacier Field"
+kind = 0
+biome = &"glacier"
+icon = &"crash"
+map_position = Vector2(404, 366)
+landing_blurb = "A thick sheet of ice hiding deep crevasses. Almost nothing lives on the surface, but fossils and artifacts are frozen inside the ice."
+
+[sub_resource type="Resource" id="Resource_xybnr"]
+script = ExtResource("2_8kj8s")
+id = &"tundra_valley"
+display_name = "Tundra Valley"
+kind = 0
+biome = &"tundra"
+icon = &"crash"
+map_position = Vector2(560, 363)
+landing_blurb = "The same plants and animals you would find in the Arctic today, like caribou, muskox, Arctic foxes and lemmings. The longest journey, but the most time to prepare."
+
+[sub_resource type="Resource" id="Resource_yutog"]
+script = ExtResource("2_8kj8s")
+id = &"ice_shelf_edge"
+display_name = "Ice shelf edge"
+biome = &"sea_ice"
+icon = &"ice_shelf"
+map_position = Vector2(88, 254)
+description = "The rover grinds to a halt where the frozen ocean meets a towering wall of ancient ice. Deep blue layers stretch above you, streaked with trapped air bubbles and dark sediment. Beyond the edge, the sea ice creaks and shifts with the distant groan of moving water. Look closely, and you may spot seals resting near cracks in the ice. Beneath the surface, microscopic algae grow on the underside of sea ice, forming the foundation of a food web that supports tiny organisms, Arctic cod, seals, and polar bears. Two routes lie ahead. The Cliff Face offers the more direct approach toward the fuel depot, while the Research station provides an opportunity to gather information and examine previous discoveries. The ice shelf is unstable, so choose carefully."
+
+[sub_resource type="Resource" id="Resource_au443"]
+script = ExtResource("2_8kj8s")
+id = &"walrus_herd"
+display_name = "Walrus herd"
+biome = &"sea_ice"
+icon = &"herd"
+map_position = Vector2(318, 261)
+description = "A deep chorus of grunts and bellows echoes across the frozen shoreline as your rover approaches an enormous gathering of walruses. Their bulky bodies crowd together on the ice, their long ivory tusks catching the pale Arctic light. Some rest while others haul themselves toward the water. Walruses use their sensitive whiskers to locate clams and other shellfish buried in seafloor sediment, sweeping the ocean floor in search of food. Your research crew has a rare opportunity to observe their behaviour and document the herd without disturbing it. Keep your distance, as a startled herd can become dangerous when the animals move together. Beyond the gathering, the trail leads toward the Research station. The rover's tracks disappear behind you as the expedition continues inland."
+
+[sub_resource type="Resource" id="Resource_hj1ik"]
+script = ExtResource("2_8kj8s")
+id = &"caribou_herd"
+display_name = "Caribou herd"
+biome = &"tundra"
+icon = &"herd"
+map_position = Vector2(556, 261)
+description = "A moving sea of antlers stretches across the tundra as hundreds of caribou travel over the snowy plain. Their hooves crunch against the frozen ground, uncovering patches of vegetation beneath the snow. Caribou are specially adapted to Arctic life: their broad hooves help distribute their weight on soft snow and provide traction on slippery surfaces. During winter, they dig through snow in search of lichens, an important food source. Your research crew has a rare opportunity to observe their migration and document their behaviour. Three routes branch away from the herd. The Ravine offers the most direct route toward the fuel depot, although its steep terrain presents serious risks. The Valley provides a gentler approach toward the Research station, while the trail toward the Walrus herd leads back across the frozen landscape. Choose carefully, as there will be no opportunity to return and explore the other routes."
+
+[sub_resource type="Resource" id="Resource_148k5"]
+script = ExtResource("2_8kj8s")
+id = &"research_station"
+display_name = "Research station"
+biome = &"tundra"
+icon = &"station"
+map_position = Vector2(263, 174)
+description = "A battered research station emerges from the drifting snow, its metal walls rattling in the wind. Abandoned equipment lies scattered around the entrance, and a weathered antenna leans against the building. Inside, you discover notebooks, specimen containers, and geological maps left behind by earlier researchers. One notebook describes Arctic permafrost, ground that remains frozen for at least two consecutive years. Permafrost can preserve ancient organic material, including plants and animal remains, sometimes providing scientists with remarkable glimpses of past ecosystems. Your crew carefully examines the records, hoping to find useful information about the surrounding terrain. There may even be fossil evidence worth documenting. The station also provides an opportunity to review your supplies before the final leg. The North Pole Fuel Depot lies ahead, but the journey is not yet over."
+
+[sub_resource type="Resource" id="Resource_skail"]
+script = ExtResource("2_8kj8s")
+id = &"valley"
+display_name = "Valley"
+biome = &"tundra"
+icon = &"valley"
+map_position = Vector2(455, 180)
+description = "The rover descends into a wide, snow-covered valley surrounded by distant ridges. The wind weakens here, allowing you to hear the faint rustling of dry vegetation beneath the snow. Small shrubs, mosses, and lichens cling to the frozen ground, surviving conditions that would destroy most plants. These low-growing species are well adapted to the tundra, where short summers and nutrient-poor soils limit plant growth. Lemmings leave delicate tracks between sheltered patches of vegetation, while an Arctic fox searches the snow for signs of movement. Your researchers pause to photograph the vegetation and record observations of the local food web. A trail leads onward to the Research station, where the route to the fuel depot continues. The valley offers relatively sheltered terrain, but watch for hidden patches of thin ice beneath the snow."
+
+[sub_resource type="Resource" id="Resource_d8u2j"]
+script = ExtResource("2_8kj8s")
+id = &"cliff_face"
+display_name = "Cliff Face"
+biome = &"mountains"
+icon = &"cliff"
+map_position = Vector2(131, 115)
+description = "A colossal rock wall rises ahead, its dark surface exposed where wind has stripped away the snow. The rover follows a narrow trail beneath the towering stone, while loose fragments occasionally tumble from the frozen ledges above. Layers of exposed rock reveal a geological record stretching back millions of years. Your research crew notices unusual impressions embedded in the stone. Some may be fossilized remains of ancient marine organisms, evidence that parts of the Arctic were once covered by warmer seas. Such discoveries could help scientists reconstruct how the region's climate and ecosystems have changed over geological time. There is little room to manoeuvre here, and a blizzard could make the trail impossible to navigate. Despite the danger, this route leads directly toward the North Pole Fuel Depot and avoids the longer detour through the Research station. Keep the rover moving carefully and watch for falling debris."
+
+[sub_resource type="Resource" id="Resource_kyofj"]
+script = ExtResource("2_8kj8s")
+id = &"ravine"
+display_name = "Ravine"
+biome = &"tundra"
+icon = &"ravine"
+map_position = Vector2(537, 106)
+description = "The tundra suddenly breaks apart into a deep ravine, its steep walls disappearing into shadow. Snow has drifted across parts of the opening, disguising the dangerous drop beneath. The rover's instruments detect uneven ground, and the crew must carefully assess the terrain before proceeding. Frozen landscapes are constantly changing, and temperature fluctuations can weaken ice and create hidden hazards beneath apparently solid surfaces. Along the exposed rock walls, your researchers discover layers of sediment containing ancient plant impressions. These fossils may reveal what vegetation once grew here under very different Arctic conditions. Two possible routes lie ahead. A longer trail leads toward the Research station, offering access to its records and equipment before continuing to the depot. A narrower passage heads directly toward the North Pole Fuel Depot, saving considerable distance but carrying greater risk. One mistake could leave the expedition stranded."
+
+[sub_resource type="Resource" id="Resource_natr5"]
+script = ExtResource("2_8kj8s")
+id = &"north_pole_fuel_depot"
+display_name = "North Pole Fuel Depot"
+kind = 2
+biome = &"polar"
+icon = &"depot"
+map_position = Vector2(322, 56)
+description = "At last, the North Pole Fuel Depot rises from the endless white horizon. Its weather-beaten structures stand against the Arctic wind, their faded markings barely visible beneath layers of frost. After days of dangerous travel, the sight of the depot brings renewed hope to the exhausted crew. This remote facility was established to store fuel for expeditions operating in the polar region. Its supplies could finally bring your stranded ship back to life. As the crew approaches, your researchers notice unusual tracks and scattered fragments of old equipment near the entrance. These artifacts may offer clues about previous expeditions and the people who once travelled through this unforgiving landscape. The journey to the depot is complete, but the mission is not finished. Secure the fuel, document anything of scientific importance, and prepare for the return to the ship."
+
+[resource]
+script = ExtResource("3_2k8en")
+landmarks = Array[ExtResource("2_8kj8s")]([SubResource("Resource_i8b5q"), SubResource("Resource_ayv4o"), SubResource("Resource_1ggj1"), SubResource("Resource_xybnr"), SubResource("Resource_yutog"), SubResource("Resource_au443"), SubResource("Resource_hj1ik"), SubResource("Resource_148k5"), SubResource("Resource_skail"), SubResource("Resource_d8u2j"), SubResource("Resource_kyofj"), SubResource("Resource_natr5")])
+edges = Array[ExtResource("1_brwu5")]([SubResource("Resource_yaajf"), SubResource("Resource_n6vpq"), SubResource("Resource_23lyb"), SubResource("Resource_gx4bh"), SubResource("Resource_kg1uh"), SubResource("Resource_b6bw6"), SubResource("Resource_bc4o5"), SubResource("Resource_4jukt"), SubResource("Resource_ywtts"), SubResource("Resource_ckohs"), SubResource("Resource_6b8u4"), SubResource("Resource_66ucw"), SubResource("Resource_qc8tj"), SubResource("Resource_6c5tt"), SubResource("Resource_gxir5"), SubResource("Resource_tftvb"), SubResource("Resource_0h5xl")])

@@ -1,0 +1,187 @@
+[gd_resource type="Resource" script_class="QuestionBank" format=3]
+
+[ext_resource type="Script" path="res://systems/quiz/quiz_question.gd" id="1_pg3u3"]
+[ext_resource type="Script" path="res://systems/quiz/question_bank.gd" id="2_4st7c"]
+
+[sub_resource type="Resource" id="Resource_kghha"]
+script = ExtResource("1_pg3u3")
+prompt = "Which animal is particularly well adapted to swimming in Arctic waters?"
+choices = PackedStringArray("Polar bear", "Arctic fox", "Snowy owl", "Lemming")
+
+[sub_resource type="Resource" id="Resource_25h4s"]
+script = ExtResource("1_pg3u3")
+prompt = "What is the main food source for Arctic cod in many parts of the Arctic marine ecosystem?"
+choices = PackedStringArray("Seaweed", "Small planktonic organisms", "Mosses", "Tree roots")
+answer_index = 1
+
+[sub_resource type="Resource" id="Resource_5ihmo"]
+script = ExtResource("1_pg3u3")
+prompt = "Which animal grows a thick layer of insulating fur to help survive Arctic winters?"
+choices = PackedStringArray("Arctic fox", "Atlantic salmon", "Puffin", "Beaver")
+
+[sub_resource type="Resource" id="Resource_mt731"]
+script = ExtResource("1_pg3u3")
+prompt = "What is the name for the treeless biome found across much of the Arctic?"
+choices = PackedStringArray("Rainforest", "Savanna", "Tundra", "Temperate woodland")
+answer_index = 2
+
+[sub_resource type="Resource" id="Resource_n1lu6"]
+script = ExtResource("1_pg3u3")
+prompt = "Which organism is an important primary producer in Arctic sea ice ecosystems?"
+choices = PackedStringArray("Polar bear", "Ice algae", "Arctic fox", "Seal")
+answer_index = 1
+
+[sub_resource type="Resource" id="Resource_fil6o"]
+script = ExtResource("1_pg3u3")
+prompt = "What do lichens consist of living together?"
+choices = PackedStringArray("A moss and a fern", "A fungus and a photosynthetic partner", "Two types of insects", "A plant and a small fish")
+answer_index = 1
+
+[sub_resource type="Resource" id="Resource_lnd1a"]
+script = ExtResource("1_pg3u3")
+prompt = "Which Arctic animal is known for having large antlers that are shed and regrown?"
+choices = PackedStringArray("Arctic hare", "Caribou", "Snowy owl", "Walrus")
+answer_index = 1
+
+[sub_resource type="Resource" id="Resource_2lkk0"]
+script = ExtResource("1_pg3u3")
+prompt = "What is the main purpose of a polar bear's thick layer of body fat?"
+choices = PackedStringArray("To store water", "To help it climb trees", "To provide insulation and stored energy", "To help it fly")
+answer_index = 2
+
+[sub_resource type="Resource" id="Resource_5xxnc"]
+script = ExtResource("1_pg3u3")
+prompt = "Which animal is especially well adapted to hunting lemmings on the Arctic tundra?"
+choices = PackedStringArray("Snowy owl", "Walrus", "Bowhead whale", "Arctic cod")
+
+[sub_resource type="Resource" id="Resource_hvni4"]
+script = ExtResource("1_pg3u3")
+prompt = "What is a food web?"
+choices = PackedStringArray("A map showing animal migration routes", "A network of interconnected food chains", "A list of Arctic weather conditions", "A record of snowfall")
+answer_index = 1
+
+[sub_resource type="Resource" id="Resource_kujso"]
+script = ExtResource("1_pg3u3")
+prompt = "Which Arctic mammal uses long tusks for activities such as helping itself move onto ice?"
+choices = PackedStringArray("Arctic fox", "Caribou", "Walrus", "Lemming")
+answer_index = 2
+
+[sub_resource type="Resource" id="Resource_dpave"]
+script = ExtResource("1_pg3u3")
+prompt = "What is the term for an animal that eats both plants and animals?"
+choices = PackedStringArray("Herbivore", "Carnivore", "Omnivore", "Decomposer")
+answer_index = 2
+
+[sub_resource type="Resource" id="Resource_3hk5i"]
+script = ExtResource("1_pg3u3")
+prompt = "Which of these is a common food source for Arctic foxes?"
+choices = PackedStringArray("Lemmings", "Ice algae only", "Sea ice crystals", "Moss spores only")
+
+[sub_resource type="Resource" id="Resource_vjl3e"]
+script = ExtResource("1_pg3u3")
+prompt = "Why do many Arctic animals have compact ears and body shapes?"
+choices = PackedStringArray("To make them faster swimmers", "To reduce heat loss", "To help them grow taller", "To improve their eyesight")
+answer_index = 1
+
+[sub_resource type="Resource" id="Resource_xoy5l"]
+script = ExtResource("1_pg3u3")
+prompt = "What is permafrost?"
+choices = PackedStringArray("Permanently frozen ground that remains frozen for at least two consecutive years", "A type of Arctic seaweed", "A layer of floating ocean water", "A seasonal snowstorm")
+
+[sub_resource type="Resource" id="Resource_g2v2o"]
+script = ExtResource("1_pg3u3")
+prompt = "Which animal is a large herbivore found on the Arctic tundra?"
+choices = PackedStringArray("Muskox", "Polar bear", "Arctic cod", "Snowy owl")
+
+[sub_resource type="Resource" id="Resource_g10wm"]
+script = ExtResource("1_pg3u3")
+prompt = "What is the role of decomposers in an ecosystem?"
+choices = PackedStringArray("They create sunlight", "They break down dead organic material and recycle nutrients", "They stop predators from hunting", "They produce ocean currents")
+answer_index = 1
+
+[sub_resource type="Resource" id="Resource_2ytjk"]
+script = ExtResource("1_pg3u3")
+prompt = "Which Arctic animal has a thick coat and forms groups for protection against harsh weather?"
+choices = PackedStringArray("Muskox", "Walrus", "Snowy owl", "Arctic cod")
+
+[sub_resource type="Resource" id="Resource_pdopg"]
+script = ExtResource("1_pg3u3")
+prompt = "What is the name for the period when the Sun does not rise above the horizon for an extended time in polar regions?"
+choices = PackedStringArray("Midnight sun", "Polar night", "Spring equinox", "Solar noon")
+answer_index = 1
+
+[sub_resource type="Resource" id="Resource_dkls4"]
+script = ExtResource("1_pg3u3")
+prompt = "Which organism is at the base of many Arctic marine food webs?"
+choices = PackedStringArray("Polar bear", "Seal", "Phytoplankton", "Walrus")
+answer_index = 2
+
+[sub_resource type="Resource" id="Resource_a3gca"]
+script = ExtResource("1_pg3u3")
+prompt = "What do seals provide for polar bears as prey?"
+choices = PackedStringArray("Nesting material", "A source of energy and fat", "Freshwater plants", "Building materials")
+answer_index = 1
+
+[sub_resource type="Resource" id="Resource_ek76s"]
+script = ExtResource("1_pg3u3")
+prompt = "Which adaptation helps snowy owls hunt in snowy Arctic environments?"
+choices = PackedStringArray("Bright blue feathers", "Excellent hearing and vision", "Gills for underwater breathing", "Webbed antlers")
+answer_index = 1
+
+[sub_resource type="Resource" id="Resource_01hgs"]
+script = ExtResource("1_pg3u3")
+prompt = "What is an ecosystem?"
+choices = PackedStringArray("A collection of unrelated rocks", "Living organisms interacting with each other and their environment", "Only the animals in a region", "A type of frozen lake")
+answer_index = 1
+
+[sub_resource type="Resource" id="Resource_1pefs"]
+script = ExtResource("1_pg3u3")
+prompt = "Which animal is known to migrate long distances between Arctic breeding grounds and other regions?"
+choices = PackedStringArray("Arctic tern", "Muskox", "Lemming", "Walrus")
+
+[sub_resource type="Resource" id="Resource_4pa1u"]
+script = ExtResource("1_pg3u3")
+prompt = "Why is sea ice important to many Arctic animals?"
+choices = PackedStringArray("It provides habitat and hunting platforms", "It creates forests", "It prevents all ocean movement", "It replaces the need for food")
+
+[sub_resource type="Resource" id="Resource_n875w"]
+script = ExtResource("1_pg3u3")
+prompt = "Which animal is a small rodent that is an important prey species in the tundra food web?"
+choices = PackedStringArray("Lemming", "Polar bear", "Walrus", "Muskox")
+
+[sub_resource type="Resource" id="Resource_upqh8"]
+script = ExtResource("1_pg3u3")
+prompt = "What is a fossil?"
+choices = PackedStringArray("A recently fallen snowflake", "Preserved evidence of ancient life", "A modern animal footprint in fresh snow", "A piece of sea ice")
+answer_index = 1
+
+[sub_resource type="Resource" id="Resource_vmu2w"]
+script = ExtResource("1_pg3u3")
+prompt = "Which of these animals is a marine mammal that uses echolocation to navigate and find prey?"
+choices = PackedStringArray("Beluga whale", "Caribou", "Arctic hare", "Snowy owl")
+
+[sub_resource type="Resource" id="Resource_0f3f6"]
+script = ExtResource("1_pg3u3")
+prompt = "What happens to many Arctic animals during the summer when food becomes more available?"
+choices = PackedStringArray("They may feed heavily to build energy reserves", "They stop eating permanently", "They all migrate to forests", "They lose their ability to move")
+
+[sub_resource type="Resource" id="Resource_nk2ny"]
+script = ExtResource("1_pg3u3")
+prompt = "Which term describes an animal that hunts and eats other animals?"
+choices = PackedStringArray("Producer", "Predator", "Decomposer", "Pollinator")
+answer_index = 1
+
+[sub_resource type="Resource" id="Resource_ta12c"]
+script = ExtResource("1_pg3u3")
+prompt = "Why can a blizzard be especially dangerous to an Arctic expedition?"
+choices = PackedStringArray("It makes the ground warmer", "It can reduce visibility and make travel difficult", "It causes animals to become invisible", "It removes all oxygen from the air")
+answer_index = 1
+
+[sub_resource type="Resource" id="Resource_hwc2e"]
+script = ExtResource("1_pg3u3")
+prompt = "Which of these is an example of a biological interaction between two Arctic species?"
+choices = PackedStringArray("A seal eating an Arctic cod", "Snow falling on the tundra", "Ice forming on a lake", "A rock being buried by snow")
+
+[resource]
+script = ExtResource("2_4st7c")
+questions = Array[ExtResource("1_pg3u3")]([SubResource("Resource_kghha"), SubResource("Resource_25h4s"), SubResource("Resource_5ihmo"), SubResource("Resource_mt731"), SubResource("Resource_n1lu6"), SubResource("Resource_fil6o"), SubResource("Resource_lnd1a"), SubResource("Resource_2lkk0"), SubResource("Resource_5xxnc"), SubResource("Resource_hvni4"), SubResource("Resource_kujso"), SubResource("Resource_dpave"), SubResource("Resource_3hk5i"), SubResource("Resource_vjl3e"), SubResource("Resource_xoy5l"), SubResource("Resource_g2v2o"), SubResource("Resource_g10wm"), SubResource("Resource_2ytjk"), SubResource("Resource_pdopg"), SubResource("Resource_dkls4"), SubResource("Resource_a3gca"), SubResource("Resource_ek76s"), SubResource("Resource_01hgs"), SubResource("Resource_1pefs"), SubResource("Resource_4pa1u"), SubResource("Resource_n875w"), SubResource("Resource_upqh8"), SubResource("Resource_vmu2w"), SubResource("Resource_0f3f6"), SubResource("Resource_nk2ny"), SubResource("Resource_ta12c"), SubResource("Resource_hwc2e")])

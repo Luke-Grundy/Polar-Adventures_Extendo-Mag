@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="SupplyType" format=3]
+
+[ext_resource type="Script" path="res://systems/inventory/supply_type.gd" id="1_x48g8"]
+
+[resource]
+script = ExtResource("1_x48g8")
+id = &"equipment"
+display_name = "Equipment"
+description = "Spare parts and repair tools."
+price = 15.0
+color = Color(0.419608, 0.443137, 0.501961, 1)
+bulk = 2.0

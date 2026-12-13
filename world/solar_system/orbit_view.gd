@@ -1,0 +1,469 @@
+class_name OrbitView
+extends Node2D
+## The wall screen's space renderer for the SYSTEM and ORBIT stages (Planets team). One scene,
+## one camera: the SYSTEM stage is this view held at the overview pose (looking down on the
+## whole system), and REFINE flies the same camera down to "lock onto" the landable planet's
+## orbit: the planet turns in front of us, the star sits behind it off to one side, and the
+## other planets drift by in the background, all from the real orbits. Nothing is swapped
+## between the two stages, so they always look the same.
+##
+## One camera, real distances: the system is flat 3D (orbit plane = x/z, up = y) in system-map
+## units (PlanetInfo.orbit_radius, size_px). Every body has a true diameter in those units
+## (planets: size_px, star: star_world_diameter) and a measurable distance from the camera
+## (camera_distance()). Its on-screen size is always
+##     diameter_px = focal_px * true_diameter / distance
+## and it is redrawn at that size with set_diameter(), never scaled. So every pixel on the screen
+## is the same size, whatever is near or far, and sizes change smoothly as the camera moves.
+##
+## Camera poses (camera position, look-at point, focal length):
+##   overview - far above the star, matching the system map (1 unit = 1 px at the star)
+##   lock     - just outside the home orbit, close to the planet, wide lens
+##   approach - straight at the planet until it is approach_diameter px across (hands over to
+##              the PLANET stage's globe at exactly that size)
+## setup(..., start_pose) picks where it starts. fly_in() goes overview -> lock,
+## fly_to_planet() goes lock -> approach. Both end with flight_finished.
+##
+## Depth: every body's z_index comes from its distance (nearer = drawn on top), all above 0 so
+## nothing ever slips behind the screen's backing. The star hides the far side of the home
+## orbit by draw order: dots further than the star go in OrbitPathBack (under it), nearer ones
+## in OrbitPathFront (over it).
+##
+## Tree after setup():
+##   OrbitView
+##     OrbitPathBack  (OrbitPathDraw: orbit dots further away than the star, under it)
+##     Star           (StarSprite)
+##     OrbitPathFront (OrbitPathDraw: near orbit dots, over the star)
+##     Trail          (OrbitTrailDraw: calm pixel streak behind the home planet)
+##     Planet_<id> (PlanetSprite for each other planet)
+##     Home        (PlanetGlobe: the landable planet in 3D layers, spinning)
+##     Asteroids   (AsteroidDrift: seeded rocks drifting across the screen edges)
+##     LensFlare   (LensFlareDraw: soft glow and ghosts from the star, additive)
+
+signal flight_finished
+
+## Draw order (z_index): further = lower. Kept above 0 so nothing slips behind the screen's
+## backing, which the parent draws at z 0.
+const Z_FAR := 2000
+const Z_PATH_BACK := 1
+const Z_FLARE := 3500
+
+## Kilometres per system-map unit: Terra is 22 units across and Earth-sized (12,742 km).
+const KM_PER_UNIT := 12742.0 / 22.0
+
+@export_group("Lock camera")
+## Where the camera sits relative to the home planet: out from the star, along the orbit, and
+## above the orbit plane (system-map units).
+@export var camera_out := 15.0
+@export var camera_along := -11.0
+@export var camera_up := 12.5
+## What the camera looks at: 0 = the home planet, 1 = the star.
+@export_range(0.0, 1.0) var look_toward_star := 0.22
+## Focal length in screen px at the lock. Smaller = wider lens: the far star and planets shrink
+## compared to the near home planet.
+@export var lock_focal_px := 110.0
+
+@export_group("Overview camera")
+## Distance from the star at the overview (SYSTEM stage). Further = flatter perspective, so the
+## near side of the orbits is not much bigger than the far side.
+@export var overview_distance := 2500.0
+## Scale at the overview: 1 = one system unit per screen px at the star. Below 1 zooms out so
+## the outer planets stay on the 400 px screen.
+@export_range(0.5, 1.5) var overview_zoom := 0.9
+## How flat the system map draws its orbits (MapScreen.orbit_squash): sets the view angle.
+@export_range(0.1, 1.0) var orbit_squash := 0.42
+## Orbit speed at the overview (1 = the system's real periods). Blends to time_scale as the
+## camera locks on.
+@export var overview_time_scale := 1.0
+## Dotted orbits of the other planets: same dots as the home orbit at this opacity (0..1),
+## shown at the overview and faded out on the way to the lock.
+@export_range(0.0, 1.0) var other_orbit_alpha := 0.6
+
+@export_group("Approach")
+## The home planet's size (px) when fly_to_planet() ends; the PLANET stage's globe uses it.
+@export var approach_diameter := 210
+
+@export_group("Bodies")
+## The star's true diameter in system-map units (the system map draws it at this many px).
+@export var star_world_diameter := 48.0
+## Orbits run this much slower here than on the system map, so the scene feels calm.
+@export var time_scale := 0.25
+## Light direction depth for the home planet: < 0 lit from behind (crescent), 0 = from the side.
+@export var home_light_depth := 0.05
+
+@export_group("Orbit path")
+## Dotted orbit lines. Dots are fixed in space round the star (they never slide along the
+## orbit), so they only move on screen when the camera moves: at the orbit lock the camera
+## rides with the planet, and the dots stream past at the planet's own orbital speed.
+@export var path_color := Color(0.62, 0.8, 1.0, 0.7)
+## Distance between dots along an orbit (system units). Same spacing on every orbit.
+@export var path_dot_spacing := 5.0
+## A dot's true size in system units; drawn 1-3 px depending on distance.
+@export var path_dot_size := 1.0
+## Dots fade with their distance round the orbit from their planet: full at the planet, this
+## much (0..1) on the far side.
+@export_range(0.0, 1.0) var path_far_alpha := 0.1
+## Angle from the planet (radians) at which the dots reach path_far_alpha (PI = far side).
+@export_range(0.1, 3.15) var path_fade_angle := 2.6
+## Dots behind the star vanish within this many star radii of its centre (covers the corona
+## and glow, so no dots show through the sun).
+@export var path_sun_clear := 1.8
+
+@export_group("Trail")
+## A calm streak along the orbit behind the home planet (OrbitTrailDraw), a little thicker
+## than the path dots. Head = at the planet, tail = the end.
+@export var trail_head_color := Color(0.78, 0.9, 1.0, 0.75)
+@export var trail_tail_color := Color(0.45, 0.62, 0.95, 0.35)
+## How much of the orbit the trail covers behind the planet (radians).
+@export var trail_arc := 0.45
+## Trail width compared to a path dot at the same distance (1 = same as the dots).
+@export_range(1.0, 4.0) var trail_thickness := 2.0
+## Widest the trail may draw (px).
+@export var trail_max_px := 6.0
+## Brightness steps (pixel-art banding) and lanes that gust independently.
+@export_range(2, 8) var trail_levels := 3
+@export_range(1, 6) var trail_lanes := 1
+## Wind: gust speed down the trail (px/s), gust length (px), sideways sway at the tail (0..1).
+@export var trail_gust_speed := 10.0
+@export var trail_gust_length := 26.0
+@export_range(0.0, 1.0) var trail_sway := 0.15
+## Keeps the trail's centre lit while it gusts, so it reads as one streak (0..1).
+@export_range(0.0, 1.0) var trail_core := 0.85
+## Trail redraws per second (stepped like hand animation; lower is cheaper).
+@export var trail_fps := 12.0
+
+@export_group("Lens flare")
+@export var flare_strength := 0.7
+@export var flare_color := Color(1.0, 0.82, 0.5)
+@export_group("")
+
+var screen_center := Vector2(200, 150)
+## The light direction last given to the home planet (the PLANET stage starts from it).
+var home_light := Vector2(-0.6, -0.4)
+
+var _planets: Array[PlanetInfo] = []
+var _home: PlanetInfo
+var _home_globe: PlanetGlobe
+var _star: StarSprite
+var _others := {}          # PlanetInfo -> PlanetSprite
+var _distances := {}       # StringName id (or &"star") -> distance from the camera
+var _time := 0.0
+var _path_back: OrbitPathDraw
+var _path_front: OrbitPathDraw
+var _trail: OrbitTrailDraw
+var _screen := {}          # PlanetInfo -> Vector3(screen x, screen y, radius px), visible bodies
+var _asteroids: AsteroidDrift
+var _flare: LensFlareDraw
+# camera flight: blend from one pose to another (poses are recomputed every frame, because the
+# planet keeps moving)
+var _pose_from := &"lock"
+var _pose_to := &"lock"
+var _blend := 1.0
+var _flight_seconds := 1.0
+
+
+## [param planets]: the system (SolarSystemGen.planets_for). [param home_id]: the landable one.
+## [param start_pose]: &"overview" (SYSTEM stage) or &"lock" (ORBIT stage).
+func setup(planets: Array[PlanetInfo], home_id: StringName, star_seed: int, start_time: float,
+		start_pose: StringName = &"lock") -> void:
+	_planets = planets
+	_time = start_time
+	_pose_from = start_pose
+	_pose_to = start_pose
+	for p in planets:
+		if p.id == home_id:
+			_home = p
+	_path_back = OrbitPathDraw.new()
+	_path_back.name = "OrbitPathBack"
+	_path_back.z_index = Z_PATH_BACK
+	add_child(_path_back)
+	_star = StarSprite.new()
+	_star.name = "Star"
+	_star.setup(int(star_world_diameter), star_seed)
+	add_child(_star)
+	_path_front = OrbitPathDraw.new()
+	_path_front.name = "OrbitPathFront"
+	add_child(_path_front)
+	_trail = OrbitTrailDraw.new()
+	_trail.name = "Trail"
+	add_child(_trail)
+	for p in planets:
+		if p == _home:
+			continue
+		var s := PlanetSprite.new()
+		s.name = "Planet_%s" % p.id
+		s.setup(p, maxi(3, p.size_px))
+		add_child(s)
+		_others[p] = s
+	_home_globe = PlanetGlobe.new()
+	_home_globe.name = "Home"
+	_home_globe.setup(_home, maxi(8, _home.size_px))
+	add_child(_home_globe)
+	_asteroids = AsteroidDrift.new()
+	_asteroids.name = "Asteroids"
+	_asteroids.z_index = Z_FLARE - 1
+	_asteroids.set_screen(Rect2(Vector2.ZERO, screen_center * 2.0))
+	add_child(_asteroids)
+	_flare = LensFlareDraw.new()
+	_flare.name = "LensFlare"
+	_flare.z_index = Z_FLARE
+	add_child(_flare)
+	_update()
+
+
+# --- public API ---------------------------------------------------------------------------------
+
+## Fly from the system-map view down to the orbit lock.
+func fly_in(seconds := 2.4) -> void:
+	_fly(&"overview", &"lock", seconds)
+
+
+## Fly from the orbit lock straight at the home planet until it is approach_diameter px across.
+func fly_to_planet(seconds := 1.6) -> void:
+	_fly(&"lock", &"approach", seconds)
+
+
+func is_flying() -> bool:
+	return _blend < 1.0
+
+
+## Distance from the camera to a planet (by id) or to the star (&"star"), in system-map units.
+func camera_distance(id: StringName) -> float:
+	return _distances.get(id, -1.0)
+
+
+## The home planet's distance from the camera in km (for the range readout).
+func home_range_km() -> float:
+	return camera_distance(_home.id) * KM_PER_UNIT
+
+
+## Where the home planet is on screen.
+func home_position() -> Vector2:
+	return _home_globe.position
+
+
+func home_radius() -> float:
+	return _home_globe.diameter * 0.5
+
+
+## Where a body is on screen and how big: Vector3(x, y, radius px), or radius -1 when hidden.
+func body_screen(p: PlanetInfo) -> Vector3:
+	return _screen.get(p, Vector3(0, 0, -1))
+
+
+## The planet under a screen point (system view clicks and hover), or null.
+func body_at(pos: Vector2) -> PlanetInfo:
+	var best: PlanetInfo = null
+	var best_z := -1
+	for p: PlanetInfo in _screen:
+		var b: Vector3 = _screen[p]
+		if pos.distance_to(Vector2(b.x, b.y)) < maxf(b.z, 6.0) + 3.0:
+			var z := _home_globe.z_index if p == _home else (_others[p] as Node2D).z_index
+			if z > best_z:
+				best = p
+				best_z = z
+	return best
+
+
+## 0 at the overview, 1 at the lock or approach (blended during a flight).
+func lock_amount() -> float:
+	var a := 0.0 if _pose_from == &"overview" else 1.0
+	var b := 0.0 if _pose_to == &"overview" else 1.0
+	return lerpf(a, b, smoothstep(0.0, 1.0, _blend))
+
+
+## Draw order from distance: nearer = higher z. Spread over 2..Z_FAR across the deepest the
+## overview can see, so depth sorting works at every pose.
+func _z_for(depth: float) -> int:
+	return clampi(Z_FAR - int(depth / (overview_distance * 1.3) * (Z_FAR - 2)), 2, Z_FAR)
+
+
+func _fly(from: StringName, to: StringName, seconds: float) -> void:
+	_pose_from = from
+	_pose_to = to
+	_flight_seconds = maxf(0.05, seconds)
+	_blend = 0.0
+	_update()
+
+
+func _process(delta: float) -> void:
+	_time += delta * lerpf(overview_time_scale, time_scale, lock_amount())
+	if _blend < 1.0:
+		_blend = minf(1.0, _blend + delta / _flight_seconds)
+		if _blend >= 1.0:
+			_pose_from = _pose_to
+			_update()
+			flight_finished.emit()
+			return
+	_update()
+
+
+# --- camera poses -------------------------------------------------------------------------------
+
+## Planet position in the orbit plane (x/z), same maths as the system map's orbits.
+func _world_pos(p: PlanetInfo) -> Vector3:
+	var a := p.orbit_phase + _time * TAU / p.orbit_period_s
+	return Vector3(cos(a), 0.0, sin(a)) * p.orbit_radius
+
+
+## A pose as [camera position, look-at point, focal length in px].
+func _pose(pose_name: StringName) -> Array:
+	var home := _world_pos(_home)
+	var out := home.normalized()
+	var along := Vector3.UP.cross(out).normalized()
+	var lock_cam := home + out * camera_out + along * camera_along + Vector3.UP * camera_up
+	match pose_name:
+		&"overview":
+			# looking down at the star from the side the system map is drawn from (+z is the
+			# bottom of the map), tilted so the orbits squash like the map's
+			var tilt := asin(orbit_squash)
+			return [Vector3(0.0, sin(tilt), cos(tilt)) * overview_distance, Vector3.ZERO, overview_distance * overview_zoom]
+		&"approach":
+			var dist := lock_focal_px * _home.size_px / float(approach_diameter)
+			return [home + (lock_cam - home).normalized() * dist, home, lock_focal_px]
+		_:
+			return [lock_cam, home.lerp(Vector3.ZERO, look_toward_star), lock_focal_px]
+
+
+## The camera for this frame: the flight blend between two poses, eased. The focal length is
+## zoom is blended in log space so it feels even and never pulls back.
+func _camera() -> Array:
+	var a := _pose(_pose_from)
+	if _blend >= 1.0:
+		return a
+	var b := _pose(_pose_to)
+	var t := smoothstep(0.0, 1.0, _blend)
+	var cam: Vector3 = (a[0] as Vector3).lerp(b[0], t)
+	var look: Vector3 = (a[1] as Vector3).lerp(b[1], t)
+	# Blend the zoom (focal / distance to the look point), not the focal length, in log space,
+	# so whatever we look at only ever grows during the flight: no pull-back before the swoop.
+	var zoom_a := float(a[2]) / maxf(0.01, (a[0] as Vector3).distance_to(a[1]))
+	var zoom_b := float(b[2]) / maxf(0.01, (b[0] as Vector3).distance_to(b[1]))
+	var zoom := exp(lerpf(log(zoom_a), log(zoom_b), t))
+	return [cam, look, zoom * cam.distance_to(look)]
+
+
+# --- projection ---------------------------------------------------------------------------------
+
+func _update() -> void:
+	if _home == null:
+		return
+	var camera := _camera()
+	var cam: Vector3 = camera[0]
+	var focal: float = camera[2]
+	var forward := ((camera[1] as Vector3) - cam).normalized()
+	var right := forward.cross(Vector3.UP).normalized()
+	var up := right.cross(forward)
+	# -> (screen x, screen y, depth along the view); depth <= 0 = behind the camera
+	var project := func(p: Vector3) -> Vector3:
+		var d := p - cam
+		var depth := d.dot(forward)
+		if depth <= 0.5:
+			return Vector3(0, 0, -1)
+		return Vector3(screen_center.x + d.dot(right) / depth * focal,
+				screen_center.y - d.dot(up) / depth * focal, depth)
+	# on-screen size from the true size and the measured distance
+	var size_px := func(true_diameter: float, world: Vector3, id: StringName) -> int:
+		var dist := world.distance_to(cam)
+		_distances[id] = dist
+		return roundi(focal * true_diameter / maxf(dist, 0.01))
+
+	_screen.clear()
+	var lock := lock_amount()
+	# star
+	var s: Vector3 = project.call(Vector3.ZERO)
+	_star.visible = s.z > 0
+	var star_px: int = size_px.call(star_world_diameter, Vector3.ZERO, &"star")
+	if _star.visible:
+		_star.position = Vector2(s.x, s.y).round()
+		_star.set_diameter(star_px)
+		_star.z_index = _z_for(s.z)
+	_path_front.z_index = _star.z_index + 1
+	_trail.z_index = _star.z_index + 1
+	# home planet, depth sorted like everything else (at the lock it is the nearest body)
+	var home := _world_pos(_home)
+	var h: Vector3 = project.call(home)
+	_home_globe.position = Vector2(h.x, h.y).round()
+	_home_globe.set_diameter(size_px.call(float(_home.size_px), home, _home.id))
+	_home_globe.z_index = _z_for(h.z) + 1
+	_screen[_home] = Vector3(_home_globe.position.x, _home_globe.position.y, home_radius())
+	if _star.visible:
+		home_light = (_star.position - _home_globe.position).normalized()
+		_home_globe.set_light_dir(home_light, home_light_depth)
+	# other planets, depth sorted
+	for p in _others:
+		var sprite: PlanetSprite = _others[p]
+		var world := _world_pos(p)
+		var q: Vector3 = project.call(world)
+		var px: int = size_px.call(float(p.size_px), world, p.id)
+		sprite.visible = q.z > 0 and px < 400
+		if not sprite.visible:
+			continue
+		sprite.position = Vector2(q.x, q.y).round()
+		sprite.set_diameter(maxi(2, px))
+		sprite.z_index = _z_for(q.z)
+		sprite.set_light_dir((_star.position - sprite.position).normalized())
+		_screen[p] = Vector3(sprite.position.x, sprite.position.y, maxi(2, px) * 0.5)
+
+	var a0 := _home.orbit_phase + _time * TAU / _home.orbit_period_s   # home planet's angle
+	var home_r := home_radius()
+	# orbit dots: home orbit always, other orbits at the overview (faded out as we lock on)
+	var back := PackedVector4Array()
+	var front := PackedVector4Array()
+	var sun := Vector2(s.x, s.y)
+	var sun_clear := star_px * 0.5 * path_sun_clear
+	var others_alpha := 1.0 - lock
+	for p in _planets:
+		var is_home := p == _home
+		if not is_home and others_alpha <= 0.01:
+			continue
+		var tint := 1.0 if is_home else others_alpha * other_orbit_alpha
+		var a_planet := p.orbit_phase + _time * TAU / p.orbit_period_s
+		var body := body_screen(p)
+		var n := maxi(8, roundi(TAU * p.orbit_radius / maxf(0.5, path_dot_spacing)))
+		for i in n:
+			var ang := TAU * i / n            # fixed in space: dots never slide along the orbit
+			var q: Vector3 = project.call(Vector3(cos(ang), 0.0, sin(ang)) * p.orbit_radius)
+			if q.z <= 0.0:
+				continue
+			var pos := Vector2(q.x, q.y)
+			if body.z > 0.0 and pos.distance_to(Vector2(body.x, body.y)) < body.z + 2.0:
+				continue      # under the planet itself
+			var behind_sun := q.z > s.z and s.z > 0.0
+			if behind_sun and pos.distance_to(sun) < sun_clear:
+				continue      # no dots through the sun
+			var from_planet := absf(wrapf(ang - a_planet, -PI, PI))   # 0 at the planet .. PI
+			var alpha := lerpf(1.0, path_far_alpha, smoothstep(0.0, path_fade_angle, from_planet)) * tint
+			var dot_px := clampf(roundf(focal * path_dot_size / q.z), 1.0, 3.0)
+			var dot := Vector4(pos.x, pos.y, dot_px, alpha)
+			if behind_sun:
+				back.append(dot)
+			else:
+				front.append(dot)
+	_path_back.show_dots(back, path_color)
+	_path_front.show_dots(front, path_color)
+
+	# trail: samples along the orbit behind the planet, width from the true size and distance
+	var trail := PackedVector4Array()
+	var m := 40
+	for i in m:
+		var u := float(i) / (m - 1)
+		var ang := a0 - trail_arc * u          # orbits run with increasing angle: trail is behind
+		var q: Vector3 = project.call(Vector3(cos(ang), 0.0, sin(ang)) * _home.orbit_radius)
+		var dot_px := clampf(focal * path_dot_size / q.z, 1.0, 3.0) if q.z > 0.0 else 0.0
+		var w := dot_px * trail_thickness if q.z > 0.0 else -1.0
+		trail.append(Vector4(q.x, q.y, w, u))
+	_trail.head_color = trail_head_color
+	_trail.tail_color = trail_tail_color
+	_trail.levels = trail_levels
+	_trail.lanes = trail_lanes
+	_trail.gust_speed = trail_gust_speed
+	_trail.gust_length = trail_gust_length
+	_trail.sway = trail_sway
+	_trail.core = trail_core
+	_trail.redraw_fps = trail_fps
+	_trail.max_width_px = trail_max_px
+	_trail.show_trail(trail, _home_globe.position, home_r)
+
+	_asteroids.star_position = _star.position
+	# lens flare from the star through the screen centre (only once we are down at the orbit)
+	_flare.show_flare(_star.visible, _star.position, screen_center, star_px, flare_color, flare_strength * lock)

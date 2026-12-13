@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="PlanetInfo" format=3]
+
+[ext_resource type="Script" path="res://systems/world/region_info.gd" id="1_csfwa"]
+[ext_resource type="Script" path="res://systems/world/planet_info.gd" id="2_ejrou"]
+
+[resource]
+script = ExtResource("2_ejrou")
+id = &"vesta_major"
+display_name = "Vesta Major"
+look = 2
+scan_note = "Gas giant with rings. No solid surface to land on. No signal."
+orbit_radius = 150.0
+orbit_period_s = 90.0
+orbit_phase = 5.4
+size_px = 40
+palette = PackedColorArray(0.47843137, 0.29411766, 0.22745098, 1, 0.6901961, 0.47843137, 0.32156864, 1, 0.8509804, 0.6901961, 0.4862745, 1, 0.9490196, 0.8627451, 0.6901961, 1)
+glow_color = Color(0.78431374, 0.33333334, 0.23921569, 1)
+atmosphere_color = Color(1, 0.8, 0.6, 0)
+has_ring = true

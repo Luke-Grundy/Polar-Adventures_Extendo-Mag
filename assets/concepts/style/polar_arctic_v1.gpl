@@ -1,0 +1,37 @@
+GIMP Palette
+Name: Polar Arctic v1
+Columns: 8
+#
+ 11  16  38	night/void
+ 20  29  63	night/abyss
+ 29  43  83	night/storm
+ 43  63 115	night/dusk
+ 61  90 153	night/slate
+ 74 111 165	snow/glacier
+108 147 196	snow/frost
+156 189 224	snow/powder
+201 222 240	snow/rime
+235 243 250	snow/white
+235 225 210	snow/light
+ 26  74 114	ice/trench
+ 46 134 171	ice/berg
+ 89 180 217	ice/melt
+163 225 240	ice/glint
+ 44  48  59	concrete/char
+ 71  77  91	concrete/basalt
+107 113 128	concrete/cement
+148 153 163	concrete/ash
+195 193 186	concrete/bone
+ 38  34  48	rock/coal
+ 67  58  74	rock/shale
+106  94 107	rock/flint
+196  71  47	accent/ember
+240 138  60	accent/signal
+255 197 107	accent/lamp
+255 233 176	accent/glow
+ 20 122  99	aurora/deepgreen
+ 47 209 138	aurora/aurora
+157 245 196	aurora/mint
+ 35  95 128	rover/rovernavy
+ 61 156 196	rover/rover
+143 208 232	rover/roversky

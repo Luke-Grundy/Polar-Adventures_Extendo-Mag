@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="LandmarkTemplate" format=3]
+
+[ext_resource type="Script" path="res://systems/travel/landmark_template.gd" id="1_ciajn"]
+
+[resource]
+script = ExtResource("1_ciajn")
+id = &"cliff_face"
+display_name = "Cliff Face"
+icon = &"cliff"
+biomes = PackedStringArray("Mountain", "Snow")
+description = "A dark rock wall rises over the trail where the wind has scoured off the snow. Loose stones clatter down now and then. The rock is stacked in layers, each one older than the one above it. Some layers hold shells and sea creatures turned to stone. Parts of the Arctic were once under warm, shallow seas. The trail under the cliff is narrow, so drive slowly and watch above you."
+role_notes = {
+"wildlife": "Ravens nest on a ledge high above. {crew} watches them ride the updraft along the cliff.",
+"fossils": "{leader} spots ridged shells in a fallen block: brachiopods, sea animals from hundreds of millions of years ago.",
+"repairs": "Falling grit has scratched the windscreen and clogged a vent. {crew} clears it before it overheats."
+}

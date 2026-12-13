@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="SupplyType" format=3]
+
+[ext_resource type="Script" path="res://systems/inventory/supply_type.gd" id="1_grurh"]
+
+[resource]
+script = ExtResource("1_grurh")
+id = &"water"
+display_name = "Water"
+description = "For drinking. Melting snow takes a lot of fuel, so it helps to bring some with you."
+price = 2.0
+color = Color(0.239216, 0.611765, 0.768627, 1)
+bulk = 0.25

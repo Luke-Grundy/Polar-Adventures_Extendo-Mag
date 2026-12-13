@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="LandmarkTemplate" format=3]
+
+[ext_resource type="Script" path="res://systems/travel/landmark_template.gd" id="1_i0vum"]
+
+[resource]
+script = ExtResource("1_i0vum")
+id = &"crash_glacier"
+display_name = "Crash site"
+kind = 0
+icon = &"crash"
+biomes = PackedStringArray("Ice cap")
+max_count = 9
+blurb = "A thick ice sheet hiding deep crevasses. Very little lives on the surface, but fossils and old artifacts are frozen inside it."

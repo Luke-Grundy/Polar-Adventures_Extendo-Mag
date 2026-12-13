@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="SupplyType" format=3]
+
+[ext_resource type="Script" path="res://systems/inventory/supply_type.gd" id="1_yvrbh"]
+
+[resource]
+script = ExtResource("1_yvrbh")
+id = &"food"
+display_name = "Food"
+description = "Rations to keep the crew fed. Your body burns a lot more energy in the cold."
+price = 5.0
+color = Color(1, 0.772549, 0.419608, 1)
+bulk = 0.25

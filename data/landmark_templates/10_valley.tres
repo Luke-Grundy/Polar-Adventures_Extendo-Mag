@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="LandmarkTemplate" format=3]
+
+[ext_resource type="Script" path="res://systems/travel/landmark_template.gd" id="1_k3ys6"]
+
+[resource]
+script = ExtResource("1_k3ys6")
+id = &"valley"
+display_name = "Valley"
+icon = &"valley"
+biomes = PackedStringArray("Tundra", "Taiga", "Forest", "Grassland")
+description = "The rover drops into a wide valley out of the wind. Low shrubs, moss and lichen poke through the snow. Tundra plants grow close to the ground, where the air is a little warmer and the wind can't tear at them. Small tracks run between the shrubs. An Arctic fox stands still, listening for lemmings moving under the snow, then pounces. The ground here looks firm, but snow can hide thin ice over meltwater."
+role_notes = {
+"wildlife": "{crew} presses a sprig of dwarf willow into the journal. A real willow, fully grown, and barely taller than your boot.",
+"fossils": "A stream bank has cut through old soil layers. {crew} finds seeds and twigs that are thousands of years old.",
+"repairs": "Sheltered ground, finally. {leader} uses the calm to tighten the rover's tracks."
+}

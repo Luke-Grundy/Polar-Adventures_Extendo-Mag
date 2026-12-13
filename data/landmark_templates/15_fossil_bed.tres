@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="LandmarkTemplate" format=3]
+
+[ext_resource type="Script" path="res://systems/travel/landmark_template.gd" id="1_lmtpl"]
+
+[resource]
+script = ExtResource("1_lmtpl")
+id = &"fossil_bed"
+display_name = "Fossil bed"
+icon = &"ravine"
+biomes = PackedStringArray("Tundra", "Taiga", "Grassland")
+max_count = 1
+weight = 0.6
+description = "Meltwater has cut through a frozen bank, and bones are sticking out of the mud. Ground that stays frozen for thousands of years can preserve whole animals from the last ice age, sometimes with hair and skin still on. These bones are huge. Whatever they belonged to was bigger than the rover. Look, photograph, and don't pull anything loose."
+role_notes = {
+"wildlife": "Fresh fox tracks lead straight to the bones. {crew} wonders how many animals have scavenged here over the years.",
+"fossils": "{leader} uncovers a curved tusk longer than an arm. A woolly mammoth. This find alone was worth the trip.",
+"repairs": "The mud is soft and deep. {crew} lays traction boards so the rover can get close without sinking."
+}

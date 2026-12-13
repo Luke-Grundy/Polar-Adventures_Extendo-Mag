@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="LandmarkTemplate" format=3]
+
+[ext_resource type="Script" path="res://systems/travel/landmark_template.gd" id="1_6iphf"]
+
+[resource]
+script = ExtResource("1_6iphf")
+id = &"depot"
+display_name = "North Pole Fuel Depot"
+kind = 2
+icon = &"depot"
+biomes = PackedStringArray()
+max_count = 1
+description = "The North Pole Fuel Depot comes out of the white, its tanks crusted with frost and its old markings half buried in drift. Whoever stocked it planned for crews like yours. Up here the sun rises once a year and sets once a year, so the depot spends half of every year in daylight and half in darkness. Fill the tanks, log what you found on the way, and get ready to head back to the ship."
+role_notes = {
+"wildlife": "Fox tracks circle the tanks. {crew} guesses something has been raiding the food store, and adds one last entry to your field journal.",
+"fossils": "Old crates by the door carry the stamps of three earlier expeditions. {leader} photographs every one for the museum record.",
+"repairs": "{leader} checks the fuel lines before anything else. Two valves are frozen shut, but a little heat and patience gets them open."
+}

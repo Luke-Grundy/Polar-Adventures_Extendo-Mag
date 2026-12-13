@@ -1,0 +1,243 @@
+extends SceneTree
+## Headless checks for data and the trail loop. Run from the project folder:
+##   godot --headless -s tests/run_checks.gd
+## Exit code 0 = all good.
+
+var _failures := PackedStringArray()
+
+
+func _initialize() -> void:
+	await process_frame
+	var registry = root.get_node("DataRegistry")
+	var state = root.get_node("GameState")
+
+	_check(registry.supplies.size() == 5, "5 supply types")
+	_check(registry.crew_roles.size() == 3, "3 crew roles")
+	var region: RegionInfo = registry.get_region(&"terra", &"polar_trail")
+	_check(region != null, "polar_trail region registered on terra")
+	if region == null:
+		return _finish()
+
+	var problems: PackedStringArray = region.trail_map.validate()
+	_check(problems.is_empty(), "trail map valid " + str(problems))
+	for landmark in region.trail_map.landmarks:
+		if landmark.kind != Landmark.Kind.LANDING_SITE:
+			_check(landmark.description != "", "description for " + landmark.display_name)
+	for q in region.question_bank.questions:
+		_check(q.choices.size() == 4 and q.answer_index >= 0 and q.answer_index < 4, "quiz answer valid: " + q.prompt.left(30))
+	_check(region.question_bank.reward_for(3, 3) == {"food": 30, "water": 15, "equipment": 1}, "quiz reward matches assignment")
+	_check(region.event_deck.events.size() >= 9, "at least 9 travel events")
+
+	# Solar system: one landable Earth-like planet, every other planet a distinct look.
+	_check(registry.planets.size() == 5, "5 planets in the system")
+	var looks := {}
+	var landable := 0
+	for p in registry.planets:
+		looks[p.look] = true
+		if p.is_landable():
+			landable += 1
+			_check(p.look == PlanetInfo.Look.EARTH_LIKE and p.terrain_seed != 0, "landable planet is Earth-like with a terrain seed")
+	_check(looks.size() == 5, "each planet has its own look")
+	_check(landable == 1, "exactly one landable planet (the beacon)")
+	var image_rect := Rect2(0, 0, PolarTerrain.IMAGE_SIZE, PolarTerrain.IMAGE_SIZE)
+	_check(image_rect.encloses(PolarTerrain.region_rect(region)), "trail region fits on the polar map")
+	_check(GridRef.label(Vector2(236, 366)) == "F10", "grid refs: Frozen Sea is F10")
+
+	# Every landing site must reach the depot by always taking the first trail.
+	for site in region.trail_map.landing_sites():
+		var here: StringName = site.id
+		var steps := 0
+		while not region.trail_map.is_goal(here) and steps < 20:
+			here = region.trail_map.edges_from(here)[0].to_id
+			steps += 1
+		_check(region.trail_map.is_goal(here), site.display_name + " reaches the depot")
+
+	# Generated maps: valid for many seeds, with crash sites, POIs and a single goal on the grid.
+	var planet: PlanetInfo = registry.get_planet(&"terra")
+	for seed_value in [1, 2, 3, 42, 1405, 99999, 123456, 7777777]:
+		var generated: TrailMap = region.make_trail_map(planet, seed_value)
+		var gp: PackedStringArray = generated.validate()
+		_check(gp.is_empty(), "generated map %d valid %s" % [seed_value, gp])
+		_check(generated.landing_sites().size() >= 3, "generated map %d has crash sites" % seed_value)
+		_check(generated.landmarks.size() >= 9, "generated map %d has points of interest" % seed_value)
+		var cells := {}
+		for landmark in generated.landmarks:
+			var c := GridRef.cell_of(landmark.map_position)
+			_check(not cells.has(c), "one place per grid cell (%d, %s)" % [seed_value, c])
+			cells[c] = true
+			_check(landmark.icon != &"", "icon for " + landmark.display_name)
+	# Narrative: arrival text on generated maps fills every token and names the real trails.
+	var copy: NarrativeText = NarrativeFill.copy()
+	_check(copy != null and copy.route_many != "" and copy.incident_line != "", "narrative copy loads")
+	for template in region.landmark_templates:
+		if template.kind == Landmark.Kind.LANDMARK:
+			for specialty in ["wildlife", "fossils", "repairs"]:
+				_check(template.role_notes.has(specialty), "%s has a %s note" % [template.id, specialty])
+	var names := PackedStringArray(["Lead", "B", "C", "D", "E"])
+	for seed_value in [1, 42, 1405]:
+		var narrated: TrailMap = region.make_trail_map(planet, seed_value)
+		for landmark in narrated.landmarks:
+			if landmark.kind == Landmark.Kind.LANDING_SITE:
+				continue
+			for role in registry.crew_roles:
+				var text: String = NarrativeFill.arrival_text(landmark, narrated, names, role)
+				_check(not text.contains("{") and not text.contains("}"), "tokens filled at %s: %s" % [landmark.id, text.left(60)])
+			for edge in narrated.edges_from(landmark.id):
+				var target_name: String = narrated.get_landmark(edge.to_id).display_name
+				_check(NarrativeFill.arrival_text(landmark, narrated, names, null).contains(target_name),
+					"arrival at %s names trail to %s" % [landmark.id, target_name])
+
+	var again: TrailMap = region.make_trail_map(planet, 42)
+	var first: TrailMap = region.make_trail_map(planet, 42)
+	_check(again.landmarks.size() == first.landmarks.size() and again.edges.size() == first.edges.size() \
+		and again.landmarks[3].map_position == first.landmarks[3].map_position, "same seed, same map")
+
+	# Universal world seed: every stream is derived from one number, deterministically.
+	_check(Seeds.derive(7, "trail_map") == Seeds.derive(7, "trail_map"), "derive is stable")
+	_check(Seeds.derive(7, "trail_map") != Seeds.derive(8, "trail_map"), "different world seeds, different streams")
+	_check(Seeds.derive(7, "trail_map") != Seeds.derive(7, "events"), "streams are independent")
+	_check(Seeds.parse("1405") == 1405 and Seeds.parse("Aurora") == Seeds.parse("aurora"), "typed seeds parse")
+	var seen := {}
+	for w in 2000:
+		seen[Seeds.derive(w, "trail_map")] = true
+	_check(seen.size() == 2000, "2000 world seeds give 2000 different map seeds")
+	var picks := []
+	for attempt in 2:
+		var events_rng := Seeds.rng(99, "events")
+		var quiz_rng := Seeds.rng(99, "quiz")
+		var log := []
+		for km in 400:
+			var ev = region.event_deck.roll(&"tundra", false, events_rng)
+			log.append(ev.text if ev else "")
+		for q in region.question_bank.pick(3, quiz_rng):
+			log.append(q.prompt if "prompt" in q else str(q))
+		picks.append(log)
+	_check(picks[0] == picks[1], "same world seed, same events and quiz")
+
+	# Rover cargo: every role's starting supplies fit, bays fill in order, the roof rack overflows,
+	# totals and bays stay in step, and the bidding hooks answer sensibly.
+	var rover: RoverSpec = registry.get_rover(&"expedition_8x8")
+	_check(rover != null and rover.bays.size() >= 6, "expedition rover with its cabin bays")
+	for role in registry.crew_roles:
+		var c := RoverCargo.new(rover, registry.supplies)
+		c.apply_effects(role.starting_supplies)
+		var ok := true
+		for id in role.starting_supplies:
+			ok = ok and c.get_amount(StringName(id)) == int(role.starting_supplies[id])
+		_check(ok and c.bay_contents(&"roof_rack").is_empty(), "%s's supplies fit their own bays" % role.display_name)
+	var cargo := RoverCargo.new(rover, registry.supplies)
+	cargo.add(&"fuel", 30)
+	_check(cargo.bay_contents(&"fuel_left").get(&"fuel", 0) == 20 and cargo.bay_contents(&"fuel_right").get(&"fuel", 0) == 10, "fuel fills port tank first")
+	cargo.add(&"food", 250)
+	_check(cargo.bay_contents(&"galley").get(&"food", 0) == 224 and cargo.bay_contents(&"roof_rack").get(&"food", 0) == 26, "food past the galley goes on the roof rack")
+	cargo.remove(&"food", 30)
+	_check(cargo.bay_contents(&"roof_rack").is_empty() and cargo.bay_contents(&"galley").get(&"food", 0) == 220, "food comes off the roof rack first")
+	var space_before := cargo.space_for(&"equipment")
+	_check(space_before == 13 + 15, "equipment room = equipment bay + roof rack (%d)" % space_before)
+	_check(not cargo.fits({"equipment": 30}) and cargo.lot_overflow({"equipment": 30}) == {&"equipment": 2}, "lot_overflow predicts what won't fit")
+	_check(cargo.get_amount(&"equipment") == 0, "lot_overflow doesn't change the cargo")
+	var left := cargo.stow_lot({"equipment": 30})
+	_check(left == {&"equipment": 2} and cargo.get_amount(&"equipment") == 28, "stow_lot loads what fits and returns the rest")
+	var saved := cargo.to_dict()
+	var reloaded := RoverCargo.new(rover, registry.supplies)
+	reloaded.from_dict(saved)
+	_check(reloaded.to_dict() == saved and reloaded.bay_contents(&"roof_rack") == cargo.bay_contents(&"roof_rack"), "save round trip keeps totals and bays")
+	_check(is_equal_approx(cargo.value_of({"fuel": 2}), 80.0), "value_of uses SupplyType.price")
+	var wear_a := RoverCondition.roll(rover, 1405)
+	var wear_b := RoverCondition.roll(rover, 1405)
+	var wear_c := RoverCondition.roll(rover, 7)
+	_check(wear_a.wheels == wear_b.wheels and wear_a.call_sign == wear_b.call_sign and wear_a.wheels.size() == 8, "same seed, same rover wear")
+	_check(wear_a.wheels != wear_c.wheels, "different seed, different rover wear")
+	var diag = load("res://ui/rover_diagnostics/rover_diagnostics.tscn").instantiate()
+	root.add_child(diag)
+	await process_frame
+	_check(diag.get_node("Hologram/Blueprint/Bays").get_child_count() == rover.bays.size(), "a blueprint slot for every bay")
+	diag.queue_free()
+
+	# Drive the real scene end to end with the rover sped up (classic hand-made map).
+	state.new_run(registry.crew_roles[0], PackedStringArray(["A", "B", "C", "D", "E"]), &"spring", &"mountain_pass", region.trail_map)
+	var scene: Node = load(region.scene_path).instantiate()
+	scene.km_per_second = 100000.0
+	scene.arrival_panel_delay = 0.0
+	root.add_child(scene)
+	await process_frame
+	await _wait_for_world(scene)
+	scene.travel.km_per_second = 100000.0
+	scene.arrival_panel_delay = 0.0
+	var hud = scene.hud  # untyped: classes that use autoloads can't be typed in -s scripts
+	var finished := [false]
+	root.get_node("EventBus").journey_finished.connect(func(ok): finished[0] = ok)
+	for i in 120:
+		await process_frame
+		if finished[0]:
+			break
+		match hud.mode:
+			&"route":
+				hud._close_panel()
+				hud.route_chosen.emit(0)
+			&"landmark":
+				hud._close_panel()
+				hud.landmark_closed.emit()
+	_check(finished[0], "Mountain Pass run reaches the depot")
+	_check(state.visited == [&"mountain_pass", &"ice_shelf_edge", &"cliff_face", &"north_pole_fuel_depot"], "visited path recorded " + str(state.visited))
+	scene.queue_free()
+	await process_frame
+
+	# And a generated map, from its first crash site.
+	var gen_map: TrailMap = region.make_trail_map(planet, Seeds.derive(1405, "trail_map"))
+	state.new_run(registry.crew_roles[1], PackedStringArray(["A", "B", "C", "D", "E"]), &"winter", gen_map.landing_sites()[0].id, gen_map, 1405)
+	scene = load(region.scene_path).instantiate()
+	scene.km_per_second = 100000.0
+	scene.arrival_panel_delay = 0.0
+	root.add_child(scene)
+	await process_frame
+	await _wait_for_world(scene)
+	scene.travel.km_per_second = 100000.0
+	scene.arrival_panel_delay = 0.0
+	hud = scene.hud
+	finished[0] = false
+	for i in 200:
+		await process_frame
+		if finished[0]:
+			break
+		match hud.mode:
+			&"route":
+				hud._close_panel()
+				hud.route_chosen.emit(0)
+			&"landmark":
+				hud._close_panel()
+				hud.landmark_closed.emit()
+	_check(finished[0], "generated map run reaches the depot " + str(state.visited))
+	_check(state.inventory is RoverCargo, "the run's inventory is the rover's cargo")
+	hud._close_panel()
+	hud.open_diagnostics()
+	await process_frame
+	_check(hud._diagnostics != null and hud._diagnostics.spec == state.rover_spec(), "diagnostics open from the HUD on the run's rover")
+	hud._diagnostics.close()
+	await process_frame
+	_check(hud._diagnostics == null, "diagnostics close")
+	_finish()
+
+
+func _check(ok: bool, what: String) -> void:
+	if not ok:
+		_failures.append(what)
+		printerr("FAIL: " + what)
+
+
+func _finish() -> void:
+	if _failures.is_empty():
+		print("All checks passed.")
+		quit(0)
+	else:
+		printerr("%d check(s) failed." % _failures.size())
+		quit(1)
+
+
+## The landscape is built on a worker thread behind the loading curtain: wait until it lifts.
+func _wait_for_world(scene: Node) -> void:
+	var curtain: Node = scene.get_node_or_null("LoadingCurtain")
+	for i in 3000:
+		if scene.terrain != null and (curtain == null or not curtain.visible):
+			return
+		await process_frame

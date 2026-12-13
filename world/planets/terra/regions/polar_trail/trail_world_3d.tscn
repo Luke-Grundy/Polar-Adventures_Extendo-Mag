@@ -1,0 +1,117 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/planets/terra/regions/polar_trail/trail_world_3d.gd" id="1_rqvtm"]
+[ext_resource type="PackedScene" path="res://world/render/pixel_world_view.tscn" id="2_atcii"]
+[ext_resource type="Shader" path="res://world/render/texel_shift.gdshader" id="3_mtypl"]
+[ext_resource type="Script" path="res://world/render/pixel_world_view.gd" id="4_xqfb5"]
+[ext_resource type="Shader" path="res://assets/shaders/outline_material.gdshader" id="5_d267x"]
+[ext_resource type="Script" path="res://world/render/camera_rig.gd" id="6_ccw8b"]
+[ext_resource type="PackedScene" path="res://assets/models/props/rover.tscn" id="7_ym12n"]
+[ext_resource type="Script" path="res://assets/models/props/art_prop.gd" id="8_oahs8"]
+[ext_resource type="PackedScene" path="res://assets/models/crew/scientist.glb" id="9_8scww"]
+[ext_resource type="PackedScene" path="res://assets/models/crew/historian.glb" id="10_wophe"]
+[ext_resource type="PackedScene" path="res://assets/models/crew/ship_engineer.glb" id="11_0jvrk"]
+[ext_resource type="Script" path="res://systems/travel/rover_travel.gd" id="12_k38wh"]
+[ext_resource type="Script" path="res://ui/screen/crt_overlay.gd" id="13_ou0pa"]
+[ext_resource type="PackedScene" path="res://ui/hud/trail_hud.tscn" id="14_g4sto"]
+[ext_resource type="Script" path="res://ui/hud/trail_hud.gd" id="15_ynbt6"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_2do0b"]
+shader = ExtResource("3_mtypl")
+
+[sub_resource type="Environment" id="Environment_f24f8"]
+background_mode = 1
+background_color = Color(0.043137256, 0.07058824, 0.1254902, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.55, 0.65, 0.8, 1)
+ambient_light_energy = 0.35
+tonemap_mode = 2
+tonemap_exposure = 0.9
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_iub82"]
+render_priority = 0
+shader = ExtResource("5_d267x")
+shader_parameter/shadow_strength = 0.5
+shader_parameter/highlight_strength = 0.2
+
+[sub_resource type="QuadMesh" id="QuadMesh_8jo77"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lnw2r"]
+shading_mode = 0
+vertex_color_use_as_albedo = true
+
+[node name="TrailWorld3D" type="Control" unique_id=1512037328]
+layout_mode = 3
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("1_rqvtm")
+
+[node name="View" parent="." unique_id=1533716012 instance=ExtResource("2_atcii")]
+texture_filter = 1
+material = SubResource("ShaderMaterial_2do0b")
+clip_contents = true
+layout_mode = 0
+offset_right = 640.0
+offset_bottom = 360.0
+script = ExtResource("4_xqfb5")
+
+[node name="Terrain" type="Node3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1533716012, 1508439604) index="3" unique_id=497093053]
+
+[node name="Landmarks" type="Node3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1533716012, 1508439604) index="4" unique_id=1116468552]
+
+[node name="CameraRig" type="Node3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1533716012, 1508439604) index="5" unique_id=1548933941 node_paths=PackedStringArray("view", "follow")]
+script = ExtResource("6_ccw8b")
+view = NodePath("../../..")
+follow = NodePath("../Rover")
+
+[node name="Rover" type="Node3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1533716012, 1508439604) index="6" unique_id=1982656753 instance=ExtResource("7_ym12n")]
+script = ExtResource("8_oahs8")
+kind = &"rover"
+
+[node name="Crew" type="Node3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1533716012, 1508439604) index="7" unique_id=1526271272]
+
+[node name="Scientist" type="Node3D" parent="View/SubViewport/World/Crew" unique_id=1253101309 instance=ExtResource("9_8scww")]
+
+[node name="Historian" type="Node3D" parent="View/SubViewport/World/Crew" unique_id=1472104987 instance=ExtResource("10_wophe")]
+
+[node name="ShipEngineer" type="Node3D" parent="View/SubViewport/World/Crew" unique_id=1382623335 instance=ExtResource("11_0jvrk")]
+
+[node name="Routes" type="MeshInstance3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1533716012, 1508439604) index="8" unique_id=1999570862]
+material_override = SubResource("StandardMaterial3D_lnw2r")
+
+[node name="Labels" type="Control" parent="." unique_id=858908512]
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="RoverTravel" type="Node" parent="." unique_id=1870204690]
+script = ExtResource("12_k38wh")
+
+[node name="CrtOverlay" type="CanvasLayer" parent="." unique_id=746117818]
+layer = 50
+script = ExtResource("13_ou0pa")
+
+[node name="LoadingCurtain" type="ColorRect" parent="." unique_id=250172330]
+visible = false
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.02, 0.04, 0.08, 1)
+
+[node name="Label" type="Label" parent="LoadingCurtain" unique_id=215625070]
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+theme_override_colors/font_color = Color(0.75, 0.95, 1, 1)
+text = "PLOTTING ROUTE..."
+horizontal_alignment = 1
+
+[node name="TrailHud" type="CanvasLayer" parent="." unique_id=1133069649 instance=ExtResource("14_g4sto")]
+script = ExtResource("15_ynbt6")
+
+[editable path="View"]

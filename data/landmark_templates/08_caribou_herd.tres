@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="LandmarkTemplate" format=3]
+
+[ext_resource type="Script" path="res://systems/travel/landmark_template.gd" id="1_dgki2"]
+
+[resource]
+script = ExtResource("1_dgki2")
+id = &"caribou_herd"
+display_name = "Caribou herd"
+icon = &"herd"
+biomes = PackedStringArray("Tundra", "Taiga", "Grassland")
+weight = 1.2
+description = "Hundreds of caribou drift across the {terrain}, antlers bobbing over the snow. Their wide hooves work like snowshoes on soft snow and like shovels when they dig for lichen, their main winter food. The herd keeps moving and so should you. The rover's engine noise carries a long way out here."
+role_notes = {
+"wildlife": "{crew} spots a few animals limping at the back of the herd. Wolves may be following it.",
+"fossils": "Old antlers lie scattered where the herd crossed. Some are stained dark from years in the peat. {crew} keeps the best one.",
+"repairs": "Hoofprints have churned the snow to ice. {leader} fits the track grips for better traction."
+}

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="LandmarkTemplate" format=3]
+
+[ext_resource type="Script" path="res://systems/travel/landmark_template.gd" id="1_qhem7"]
+
+[resource]
+script = ExtResource("1_qhem7")
+id = &"crash_mountain"
+display_name = "Crash site"
+kind = 0
+icon = &"crash"
+biomes = PackedStringArray("Mountain", "Snow")
+max_count = 9
+blurb = "High, steep ground where storms roll in fast. Almost nothing grows up here except lichen on the rocks. A slow, hard start."

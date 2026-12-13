@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="LandmarkTemplate" format=3]
+
+[ext_resource type="Script" path="res://systems/travel/landmark_template.gd" id="1_qr3d0"]
+
+[resource]
+script = ExtResource("1_qr3d0")
+id = &"research_station"
+display_name = "Research station"
+icon = &"station"
+biomes = PackedStringArray("Tundra", "Taiga", "Snow", "Ice cap", "Sea ice", "Mountain")
+weight = 0.8
+description = "A research station sits half buried in drift, its antenna bent and its door frozen open. Inside are notebooks, sample jars and survey maps. One notebook is about permafrost: ground that stays frozen for at least two years in a row. Permafrost can keep plants and animals from long ago almost untouched. It's a good place to rest, check your supplies and plan the next leg."
+role_notes = {
+"wildlife": "The station's log tracks the same Arctic fox for three seasons. {crew} adds today's sighting to the last page.",
+"fossils": "A drawer of labelled bones and seeds was left behind. {leader} matches them to the station's dig maps.",
+"repairs": "The generator still has parts worth taking. {crew} pockets a fan belt and a handful of fuses."
+}

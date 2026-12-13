@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="PlanetInfo" format=3]
+
+[ext_resource type="Script" path="res://systems/world/region_info.gd" id="1_6oxl2"]
+[ext_resource type="Script" path="res://systems/world/planet_info.gd" id="2_ckpbc"]
+
+[resource]
+script = ExtResource("2_ckpbc")
+id = &"rime"
+display_name = "Rime"
+look = 4
+scan_note = "Frozen ocean world. Ice sheets kilometres thick. No signal."
+orbit_radius = 112.0
+orbit_period_s = 62.0
+orbit_phase = 4.0
+size_px = 18
+palette = PackedColorArray(0.37254903, 0.49803922, 0.65882355, 1, 0.62352943, 0.7490196, 0.85882354, 1, 0.83137256, 0.9019608, 0.9490196, 1, 0.95686275, 0.9843137, 1, 1)
+glow_color = Color(1, 1, 1, 1)
+atmosphere_color = Color(0.8, 0.9, 1, 0.5)

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="LandmarkTemplate" format=3]
+
+[ext_resource type="Script" path="res://systems/travel/landmark_template.gd" id="1_lmtpl"]
+
+[resource]
+script = ExtResource("1_lmtpl")
+id = &"muskox_herd"
+display_name = "Muskox herd"
+icon = &"herd"
+biomes = PackedStringArray("Tundra", "Taiga", "Grassland", "Snow")
+max_count = 2
+weight = 1.0
+description = "A small herd of muskox stands on a rise in the {terrain}, shaggy coats almost touching the snow. When they spot the rover, the adults turn outward and form a tight ring around their calves, horns facing you. Under their long outer hair is a layer of soft wool called qiviut, warmer than sheep's wool. Give them space and they'll go back to grazing."
+role_notes = {
+"wildlife": "{crew} counts four calves inside the ring and logs how fast the herd closed it.",
+"fossils": "Muskox lived alongside mammoths. {leader} notes how little this animal has changed since the last ice age.",
+"repairs": "Tufts of qiviut are caught on the shrubs. {crew} stuffs a handful into the rover's drafty door seal."
+}

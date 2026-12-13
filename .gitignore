@@ -1,0 +1,11 @@
+# Godot cache
+.godot/
+/android/
+*.translation
+# OS
+.DS_Store
+Thumbs.db
+# Blender backups
+*.blend1
+*.blend2
+build/

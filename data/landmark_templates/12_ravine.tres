@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="LandmarkTemplate" format=3]
+
+[ext_resource type="Script" path="res://systems/travel/landmark_template.gd" id="1_44hxb"]
+
+[resource]
+script = ExtResource("1_44hxb")
+id = &"ravine"
+display_name = "Ravine"
+icon = &"ravine"
+biomes = PackedStringArray("Mountain", "Tundra", "Snow")
+weight = 0.8
+description = "The ground splits open into a ravine with steep walls dropping into shadow. Drifted snow hides part of the edge. The rover's sensors flag soft ground, so the crew walks the edge before driving it. Freezing and thawing crack the rock a little more every year, which is how ravines like this grow. Plant fossils show in the exposed walls, left from a time when the Arctic was green."
+role_notes = {
+"wildlife": "Something with sharp claws has used the ravine as a den. {crew} sketches the tracks and moves on quietly.",
+"fossils": "{leader} finds the print of a leaf in the rock, wider than a hand. Nothing like it grows this far north today.",
+"repairs": "{crew} rigs a winch line to the rover before the crossing, just in case the edge gives way."
+}

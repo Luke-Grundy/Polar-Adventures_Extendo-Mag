@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="CrewRole" format=3]
+
+[ext_resource type="Script" path="res://systems/crew/crew_role.gd" id="1_q64gm"]
+
+[resource]
+script = ExtResource("1_q64gm")
+id = &"scientist"
+display_name = "Scientist"
+description = "Studies the living plants and animals of the ice-age Arctic. Their grant was the biggest, so they leave the ship with the most supplies. On the trail, they notice wildlife the others miss."
+starting_funds = 3000.0
+starting_supplies = {
+"equipment": 10,
+"food": 200,
+"fuel": 30,
+"oxygen": 20,
+"water": 150
+}
+specialty = &"wildlife"

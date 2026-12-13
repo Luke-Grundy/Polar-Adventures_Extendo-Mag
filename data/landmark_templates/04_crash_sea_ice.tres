@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="LandmarkTemplate" format=3]
+
+[ext_resource type="Script" path="res://systems/travel/landmark_template.gd" id="1_npd47"]
+
+[resource]
+script = ExtResource("1_npd47")
+id = &"crash_sea_ice"
+display_name = "Crash site"
+kind = 0
+icon = &"crash"
+biomes = PackedStringArray("Sea ice")
+max_count = 9
+blurb = "Flat sea ice means fast driving, but cracks can open into freezing water. Seals live under the ice and polar bears hunt them on top."

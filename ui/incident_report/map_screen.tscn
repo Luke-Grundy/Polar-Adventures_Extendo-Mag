@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/incident_report/map_screen.gd" id="1_cusbc"]
+
+[node name="MapScreen" type="Node2D" unique_id=2037844144]
+script = ExtResource("1_cusbc")
+
+[node name="Content" type="Node2D" parent="." unique_id=1896390326]
+
+[node name="Labels" type="Node2D" parent="." unique_id=1911141354]
+
