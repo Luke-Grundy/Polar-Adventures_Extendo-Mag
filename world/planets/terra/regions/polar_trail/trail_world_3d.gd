@@ -83,6 +83,7 @@ var crew: Node3D
 var _landmarks: Node3D
 var _terrain_root: Node3D
 var _prop_offset := {}  # landmark id -> Vector2 metres
+var _prop_clear := {}   # landmark id -> metres of scatter-free ground around the prop
 var _routes: MeshInstance3D
 var _labels: Control
 var _driven: Array[TrailEdge] = []
@@ -175,15 +176,25 @@ func _build_world(planet: PlanetInfo, start_id: StringName, preview: bool) -> vo
 	terrain.name = "GeneratedTerrain"
 	_show_in_scene_tree(terrain, preview)
 	_prop_offset.clear()
+	_prop_clear.clear()
 	for landmark in trail_map.landmarks:
 		var prop := PropFactory.make(landmark.icon, hash(landmark.id))
 		prop.name = String(landmark.id).to_pascal_case()
 		prop.rotation.y = float(hash(landmark.id) % 628) / 100.0
 		_landmarks.add_child(prop)
 		_show_in_scene_tree(prop, preview)
-		# set the prop back from the stop, by its own size, so the rover parks beside it
-		var reach := _footprint_radius(prop) + prop_gap_m
-		_prop_offset[landmark.id] = prop_direction * reach
+		# set the prop back from the stop, by its own size, so the rover parks beside it.
+		# Props with a Rover_Stop marker (the depot megastructure) turn their gate to face the
+		# stop and sit so the rover parks on the marker.
+		var footprint := _footprint_radius(prop)
+		var reach := footprint + prop_gap_m
+		var gate := prop.get_node_or_null("Rover_Stop") as Node3D
+		if gate:
+			var to_stop := -prop_direction.normalized()
+			prop.rotation.y = atan2(to_stop.x, to_stop.y)   # local +Z (the gate) toward the stop
+			reach = Vector2(gate.position.x, gate.position.z).length()
+		_prop_offset[landmark.id] = prop_direction.normalized() * reach
+		_prop_clear[landmark.id] = maxf(clear_prop_m, footprint)
 		prop.position = terrain.map_to_world(landmark.map_position + _prop_offset[landmark.id] * terrain.px_per_m)
 	_clear_scatter()
 	rover.position = terrain.map_to_world(trail_map.get_landmark(start_id).map_position)
@@ -423,7 +434,7 @@ func _clear_scatter() -> void:
 		terrain.keep_clear(Vector2(stop.x, stop.z), clear_stop_m)
 		var off: Vector2 = _prop_offset.get(landmark.id, Vector2.ZERO)
 		var at: Vector3 = terrain.map_to_world(landmark.map_position + off * terrain.px_per_m)
-		terrain.keep_clear(Vector2(at.x, at.z), maxf(clear_prop_m, off.length()))
+		terrain.keep_clear(Vector2(at.x, at.z), _prop_clear.get(landmark.id, clear_prop_m))
 	for edge in trail_map.edges:
 		var a: Vector3 = terrain.map_to_world(trail_map.get_landmark(edge.from_id).map_position)
 		var b: Vector3 = terrain.map_to_world(trail_map.get_landmark(edge.to_id).map_position)
