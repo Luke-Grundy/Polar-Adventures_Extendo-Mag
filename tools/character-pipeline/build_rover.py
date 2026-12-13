@@ -232,9 +232,14 @@ def main():
     root = group("Rover")
     exterior(root)
     interior(root)
-    # camera spot: behind the right seat, high, looking forward-left over the shoulder
-    marker(root, "Cam_Interior", V(2.4, CAB_CEIL - 0.25, 2.1))
-    marker(root, "Cam_Interior_Target", V(-0.6, CAB_FLOOR + 1.2, 5.4))
+    # cabin camera spot: high in the back corner behind the copilot seat, looking forward over
+    # the seats, nav table and CRTs to the windscreen. Blender x is mirrored in Godot, so this is
+    # Godot rover space (1.9, 5.0, 2.6) looking at (-0.9, 3.8, 5.6), matching CameraRig's
+    # cabin_eye / cabin_look. It sits between Rib_0 (z 2.2) and Rib_1 (z 3.1), 0.14 m from the
+    # nearest pipe, below the lamps' x range: keep the 1 m column above it free, because the
+    # camera drops in through the open roof along it (tests/camera_check.gd checks this).
+    marker(root, "Cam_Interior", V(-1.9, CAB_CEIL - 0.6, 2.6))
+    marker(root, "Cam_Interior_Target", V(0.9, CAB_FLOOR + 0.8, 5.6))
     marker(root, "Door_Exit", V(4.6, 0.0, 2.4))
     # game front (+Z) is Blender +Y; glTF export maps Blender -Y to +Z, so turn the root around
     root.rotation_euler = Euler((0, 0, math.radians(180)))
