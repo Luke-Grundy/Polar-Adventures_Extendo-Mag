@@ -18,6 +18,7 @@ const DRIVE_ZOOM := 2
 var view := PixelWorldView.new()
 var terrain := RegionTerrain3D.new()
 var rover: Node3D
+var crew := Node3D.new()
 var _routes := MeshInstance3D.new()
 var _labels := Control.new()
 var _driven: Array[TrailEdge] = []
@@ -44,6 +45,9 @@ func _ready() -> void:
 	rover = PropFactory.rover()
 	view.world.add_child(rover)
 	rover.position = terrain.map_to_world(trail_map.get_landmark(GameState.current_landmark_id).map_position)
+	_build_crew()
+	view.world.add_child(crew)
+	_place_crew()
 	var route_mat := StandardMaterial3D.new()
 	route_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	route_mat.vertex_color_use_as_albedo = true
@@ -112,6 +116,7 @@ func _on_route_chosen(index: int) -> void:
 func _drive(edge: TrailEdge) -> void:
 	_driven.append(edge)
 	view.zoom = DRIVE_ZOOM
+	crew.visible = false
 	travel.start_edge(edge)
 	var target := trail_map.get_landmark(edge.to_id)
 	hud.set_heading(target.display_name, edge.distance_km)
@@ -132,6 +137,7 @@ func _on_progressed(edge: TrailEdge, km_done: float) -> void:
 func _on_arrived(landmark_id: StringName) -> void:
 	GameState.current_landmark_id = landmark_id
 	view.zoom = 1
+	_place_crew()
 	GameState.visited.append(landmark_id)
 	EventBus.landmark_reached.emit(landmark_id)
 	var landmark := trail_map.get_landmark(landmark_id)
@@ -197,3 +203,30 @@ func _draw_labels() -> void:
 		var color := AMBER if landmark.kind == Landmark.Kind.GOAL else LIGHT
 		_labels.draw_string_outline(font, p + Vector2(-70, 0), landmark.display_name, HORIZONTAL_ALIGNMENT_CENTER, 140, 10, 4, Color(0, 0, 0, 0.85))
 		_labels.draw_string(font, p + Vector2(-70, 0), landmark.display_name, HORIZONTAL_ALIGNMENT_CENTER, 140, 10, color)
+
+
+# --- crew ---------------------------------------------------------------------------------------
+
+## One model per role (the player's role first), standing beside the rover at each stop.
+func _build_crew() -> void:
+	crew.name = "Crew"
+	var roles: Array[StringName] = []
+	if GameState.crew_role:
+		roles.append(GameState.crew_role.id)
+	for role in DataRegistry.crew_roles:
+		if role.id not in roles:
+			roles.append(role.id)
+	for role_id in roles:
+		crew.add_child(CrewFactory.make(role_id))
+
+
+func _place_crew() -> void:
+	crew.visible = true
+	var side := rover.global_transform.basis.x.normalized()
+	var back := rover.global_transform.basis.z.normalized()
+	for i in crew.get_child_count():
+		var member: Node3D = crew.get_child(i)
+		var p := rover.position - side * 2.4 + back * (1.0 * i - 1.0) - side * (0.5 * (i % 2))
+		p.y = terrain.height_at(Vector2(p.x, p.z) * RegionTerrain3D.PX_PER_M)
+		member.position = p
+		member.rotation.y = rover.rotation.y + PI * 0.15 * (i - 1)
