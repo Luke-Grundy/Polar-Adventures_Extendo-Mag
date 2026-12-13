@@ -6,13 +6,26 @@ extends SubViewportContainer
 ##
 ## After: David Holland, "3D pixel art rendering" (low-res render, nearest upscale, outlines).
 
-const RENDER_SIZE := Vector2i(320, 240)
-const SCALE := 2
+## Art & Design style guide: render 640x360 at 48 screen px per metre, shown 1:1 in the
+## 640-wide game viewport (the window then scales by whole numbers).
+const RENDER_SIZE := Vector2i(640, 360)
+const SCALE := 1
+const PX_PER_M := 48.0
 const PITCH_DEG := -30.0
 const YAW_DEG := 45.0
 
-## Vertical size of the view in world units (metres).
-@export var view_height := 26.0
+## Integer zoom step: 1 = close (1 m = 48 px), 2 = driving (1 m = 24 px), and so on.
+## Whole steps keep every texel the same size on screen.
+@export_range(1, 8) var zoom := 1:
+	set(value):
+		zoom = maxi(1, value)
+		view_height = RENDER_SIZE.y / PX_PER_M * zoom
+		if camera:
+			camera.size = view_height
+			_fit_outline()
+
+## Vertical size of the view in world units (metres). Set through [member zoom].
+var view_height := RENDER_SIZE.y / PX_PER_M
 
 var viewport := SubViewport.new()
 var world := Node3D.new()
@@ -46,7 +59,7 @@ func _ready() -> void:
 	world.add_child(env)
 
 	sun.rotation_degrees = Vector3(-50, -30, 0)
-	sun.light_energy = 0.85
+	sun.light_energy = 2.2  # toon_shader divides by PI
 	sun.light_color = Color(1.0, 0.95, 0.85)
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -60,12 +73,10 @@ func _ready() -> void:
 	camera.rotation_degrees = Vector3(PITCH_DEG, YAW_DEG, 0)
 	world.add_child(camera)
 
-	var quad := QuadMesh.new()
-	quad.size = Vector2(1, 1)
-	_outline.mesh = quad
-	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://world/render/outline_post.gdshader")
-	_outline.material_override = mat
+	# outline pass: a quad covering the whole ortho view, just past the near plane
+	_outline.mesh = QuadMesh.new()
+	_outline.material_override = PixelMaterials.outline()
+	_fit_outline()
 	_outline.extra_cull_margin = 16384.0
 	_outline.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	camera.add_child(_outline)
@@ -75,6 +86,12 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	_update_camera()
+
+
+func _fit_outline() -> void:
+	if _outline.mesh:
+		var aspect := float(RENDER_SIZE.x) / RENDER_SIZE.y
+		(_outline.mesh as QuadMesh).size = Vector2(view_height * aspect, view_height) * 1.05
 
 
 ## Places the camera to look at [member target], snapped to the texel grid.

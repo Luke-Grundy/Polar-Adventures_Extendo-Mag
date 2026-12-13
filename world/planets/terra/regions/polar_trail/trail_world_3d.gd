@@ -12,6 +12,9 @@ const ROUTE_DRIVEN := Color(1.0, 0.95, 0.7)
 var region: RegionInfo
 var trail_map: TrailMap
 var travel := RoverTravel.new()
+## Integer zoom step while driving (1 m = 48 / DRIVE_ZOOM px); landmarks show at zoom 1.
+const DRIVE_ZOOM := 2
+
 var view := PixelWorldView.new()
 var terrain := RegionTerrain3D.new()
 var rover: Node3D
@@ -108,6 +111,7 @@ func _on_route_chosen(index: int) -> void:
 
 func _drive(edge: TrailEdge) -> void:
 	_driven.append(edge)
+	view.zoom = DRIVE_ZOOM
 	travel.start_edge(edge)
 	var target := trail_map.get_landmark(edge.to_id)
 	hud.set_heading(target.display_name, edge.distance_km)
@@ -127,6 +131,7 @@ func _on_progressed(edge: TrailEdge, km_done: float) -> void:
 
 func _on_arrived(landmark_id: StringName) -> void:
 	GameState.current_landmark_id = landmark_id
+	view.zoom = 1
 	GameState.visited.append(landmark_id)
 	EventBus.landmark_reached.emit(landmark_id)
 	var landmark := trail_map.get_landmark(landmark_id)

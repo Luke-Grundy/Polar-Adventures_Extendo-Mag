@@ -11,6 +11,8 @@ signal end_requested
 signal quiz_finished(correct: int, asked: int)
 
 const QUIZ_LENGTH := 3
+## Top of the HUD band: the 3D world view is 640x360 above it.
+const BAND_TOP := 360.0
 
 var question_bank: QuestionBank
 ## Which panel is showing: &"", &"route", &"landmark", &"pause", &"quiz", &"finish".
@@ -37,16 +39,16 @@ func _ready() -> void:
 
 	var band := ColorRect.new()
 	band.color = Color(0.02, 0.04, 0.08, 0.9)
-	band.position = Vector2(0, 400)
-	band.size = Vector2(640, 80)
+	band.position = Vector2(0, BAND_TOP)
+	band.size = Vector2(640, 480 - BAND_TOP)
 	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(band)
 
-	_heading.position = Vector2(8, 404)
+	_heading.position = Vector2(8, BAND_TOP + 8)
 	_heading.size = Vector2(624, 18)
 	root.add_child(_heading)
 
-	_supplies.position = Vector2(8, 424)
+	_supplies.position = Vector2(8, BAND_TOP + 30)
 	_supplies.size = Vector2(624, 18)
 	_supplies.add_theme_font_size_override("font_size", 10)
 	root.add_child(_supplies)
@@ -58,7 +60,7 @@ func _ready() -> void:
 	hint.modulate.a = 0.6
 	root.add_child(hint)
 
-	_event.position = Vector2(8, 440)
+	_event.position = Vector2(8, BAND_TOP + 56)
 	_event.size = Vector2(624, 16)
 	_event.add_theme_font_size_override("font_size", 10)
 	_event.add_theme_color_override("font_color", Color("f2d16b"))
@@ -219,7 +221,7 @@ func _fit_panel() -> void:
 	_panel.size = Vector2(_panel.custom_minimum_size.x, 0)
 	await get_tree().process_frame  # wrapped labels know their height only after a layout pass
 	_panel.size = Vector2(_panel.custom_minimum_size.x, 0)
-	_panel.position.y = maxf(8.0, (400.0 - _panel.size.y) / 2.0)
+	_panel.position.y = maxf(8.0, (BAND_TOP - _panel.size.y) / 2.0)
 
 
 func _close_panel() -> void:

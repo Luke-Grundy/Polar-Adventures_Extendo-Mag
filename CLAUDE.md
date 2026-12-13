@@ -17,4 +17,6 @@ Scripts run with `-s` compile before autoloads are registered, so in tests don't
 
 `pixel_planet.gdshader` needs `effect_map` and `marker_map` set, or the planet renders washed-out white. Use `PlanetSprite`, which handles it.
 
-Screenshots without the Godot MCP: write a throwaway `-s` script that saves `root.get_texture().get_image()` and run it with `xvfb-run godot --rendering-driver opengl3 --resolution 640x480 -s <script>`.
+Screenshots without the Godot MCP: write a throwaway `-s` script that saves `root.get_texture().get_image()` and run it with `xvfb-run godot --rendering-driver vulkan --resolution 640x480 -s <script>`. The project uses Forward+ (the outline shader needs the normal-roughness buffer); in a cloud container install `mesa-vulkan-drivers` first so Vulkan runs on llvmpipe.
+
+3D materials come from `PixelMaterials` (world/render/pixel_materials.gd), which wraps the shared shaders in `assets/shaders/`. Don't add StandardMaterial3D or new toon/outline shaders for world content.

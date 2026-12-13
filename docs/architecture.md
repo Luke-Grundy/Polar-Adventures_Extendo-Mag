@@ -59,10 +59,15 @@ Terminal menus and Y/N loops, the store checkout (parked; `SupplyType.price` and
 The trail is a 3D world seen through an isometric orthographic camera and drawn as 3D pixel art
 (after davidhol.land's "3D pixel art rendering"):
 
-- `world/render/pixel_world_view.gd` (`PixelWorldView`): renders the 3D scene into a 320x240
-  SubViewport, scaled 2x with nearest filtering. Camera pitch -30, yaw 45, snapped to whole texels
-  so pixels don't swim. A depth-based outline pass (`outline_post.gdshader`) and a banded toon
-  light (`toon.gdshader`) give the hard pixel look.
+- `world/render/pixel_world_view.gd` (`PixelWorldView`): renders the 3D scene into a 640x360
+  SubViewport shown 1:1 with nearest filtering (Art & Design spec: 1 m = 48 px at zoom 1; the
+  trail drives at zoom 2). Camera orthographic, pitch -30, yaw 45, snapped to whole texels. The
+  HUD sits in the 120 px band below.
+- Render stack (Forward+): Luke's shaders in `assets/shaders/` via `PixelMaterials`:
+  `toon_shader` (3 cuts) on terrain and props, `outline_material` on a quad in front of the camera
+  (1 px depth outline + normal highlight), `Shadow_grass` billboards with the grass masks in
+  `assets/textures/Grass Assets/` on tundra and green cells, `Water2` toon water with shore foam.
+  `wind`, `grass` and `pixelate` are in the folder for later use.
 - `world/terrain/region_terrain_3d.gd` (`RegionTerrain3D`): low-poly, flat-shaded terrain built
   from the same Terra polar terrain the incident report shows. It is a stand-in for the Terrain3D
   world; anything that replaces it only needs `height_at(map_pos)` and `map_to_world(map_pos)`.

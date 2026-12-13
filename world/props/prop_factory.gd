@@ -3,11 +3,7 @@ extends RefCounted
 ## Placeholder low-poly 3D props for map icons, built from primitives. Modelling replaces any of
 ## them by dropping a model at assets/models/props/<icon>.glb (or .tscn); it is used instead.
 
-const TOON := preload("res://world/render/toon.gdshader")
 const MODEL_DIR := "res://assets/models/props/"
-
-static var _materials := {}
-
 
 static func make(icon: StringName, rng_seed := 0) -> Node3D:
 	for ext in [".glb", ".tscn", ".gltf"]:
@@ -89,14 +85,7 @@ static func _part(parent: Node3D, mesh: Mesh, pos: Vector3, rot_deg: Vector3, co
 
 
 static func _material(color: Color) -> ShaderMaterial:
-	var key := color.to_html()
-	if not _materials.has(key):
-		var mat := ShaderMaterial.new()
-		mat.shader = TOON
-		mat.set_shader_parameter("use_vertex_color", false)
-		mat.set_shader_parameter("albedo", color)
-		_materials[key] = mat
-	return _materials[key]
+	return PixelMaterials.toon(color)
 
 
 static func _box(s: Vector3) -> BoxMesh:
