@@ -1,8 +1,8 @@
 class_name MapScreen
 extends Node2D
 ## What the control-room wall screen shows while the incident report is filled in.
-## It narrows down where the crew lands in four steps:
-##   SYSTEM (star and planets) -> PLANET (Terra, turned to the beacon) -> REGION (north pole,
+## It narrows down where the crew lands in five steps:
+##   SYSTEM (star and planets) -> ORBIT (locked onto Terra's orbit, star behind) -> PLANET (Terra, turned to the beacon) -> REGION (north pole,
 ##   square grid) -> SITE (the trail region, pick a landing site).
 ## Lives inside a 400x300 SubViewport. Talks to the report through signals only.
 ## Saved in map_screen.tscn: Content (planets and maps, rebuilt per stage), Labels (drawn
@@ -12,7 +12,7 @@ signal stage_changed(stage: Stage)
 signal status(text: String)
 signal site_selected(site: Landmark)
 
-enum Stage { SYSTEM, PLANET, REGION, SITE }
+enum Stage { SYSTEM, ORBIT, PLANET, REGION, SITE }
 
 const SIZE := Vector2(400, 300)
 const CENTER := Vector2(200, 150)
@@ -65,6 +65,7 @@ var system_seed: int = 0
 ## The planets in this system, inner to outer (generated from system_seed).
 var system_planets: Array[PlanetInfo] = []
 var _planet_sprites: Array[PlanetSprite] = []
+var _orbit_view: OrbitView     # ORBIT stage
 var _big_planet: PlanetGlobe   # 3D layered planet: surface, atmosphere, lon/lat grid
 var _stars := PackedVector2Array()
 var _time := 0.0
@@ -171,7 +172,9 @@ func refine() -> void:
 		Stage.SYSTEM:
 			for sprite in _planet_sprites:
 				if sprite.planet.id == planet.id:
-					_zoom_into(sprite.position, Stage.PLANET)
+					_zoom_into(sprite.position, Stage.ORBIT)
+		Stage.ORBIT:
+			_zoom_into(_orbit_view.home_position(), Stage.PLANET)
 		Stage.PLANET:
 			_zoom_into(CENTER, Stage.REGION)
 		Stage.REGION:
@@ -214,10 +217,13 @@ func _show_stage(next: Stage) -> void:
 		child.queue_free()
 	_planet_sprites.clear()
 	_big_planet = null
+	_orbit_view = null
 	_hover = null
 	match stage:
 		Stage.SYSTEM:
 			_build_system()
+		Stage.ORBIT:
+			_build_orbit()
 		Stage.PLANET:
 			_build_planet()
 		Stage.REGION:
@@ -242,6 +248,18 @@ func _build_system() -> void:
 		_content.add_child(sprite)
 		_planet_sprites.append(sprite)
 	status.emit(NarrativeFill.copy().scan_system)
+
+
+## Locked onto the home planet's orbit: planet in front, star behind to one side, the other
+## planets in the background (OrbitView does the camera maths).
+func _build_orbit() -> void:
+	_overlay.set_grid(space_grid_cell, Vector2.ZERO, 0.0)
+	_orbit_view = OrbitView.new()
+	_orbit_view.name = "OrbitView"
+	_orbit_view.screen_center = CENTER
+	_orbit_view.setup(system_planets, planet.id, system_seed, _time)
+	_content.add_child(_orbit_view)
+	status.emit("Locked onto %s's orbit. %s Press REFINE to approach." % [planet.display_name, planet.scan_note])
 
 
 func _build_planet() -> void:
@@ -298,9 +316,12 @@ func _click(pos: Vector2) -> void:
 			if sprite == null:
 				return
 			if sprite.planet.is_landable():
-				_zoom_into(sprite.position, Stage.PLANET)
+				_zoom_into(sprite.position, Stage.ORBIT)
 			else:
 				status.emit("%s. %s" % [sprite.planet.display_name, sprite.planet.scan_note])
+		Stage.ORBIT:
+			if pos.distance_to(_orbit_view.home_position()) < _orbit_view.home_radius() + 4:
+				refine()
 		Stage.PLANET:
 			if pos.distance_to(CENTER) < 105:
 				refine()
@@ -342,6 +363,8 @@ func _draw_labels() -> void:
 					_labels.draw_rect(Rect2(pos - Vector2(r, r), Vector2(r, r) * 2), AMBER, false, 1.0)
 					_labels.draw_string(font, pos + Vector2(r + 3, 4), p.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, AMBER)
 			_header("SYSTEM SCAN")
+		Stage.ORBIT:
+			_header("%s  //  ORBIT LOCK" % planet.display_name.to_upper())
 		Stage.PLANET:
 			_header("%s  //  BEACON %s" % [planet.display_name.to_upper(), _lonlat_text(region.lon, region.lat)])
 		Stage.REGION:
