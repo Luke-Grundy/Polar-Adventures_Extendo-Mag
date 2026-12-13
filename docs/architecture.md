@@ -5,7 +5,7 @@
 1. **Solar system** (`world/solar_system/`): star, planets and moons from the pixel solar system generator. Picking a planet's moon is how you enter a planet.
 2. **Planet** (`world/planets/<id>/planet.tres`, a `PlanetInfo`): which generated planet this is (`system_seed`, `planet_index`) and the regions on it.
 4. **Region** (`regions/<id>/region.tres`, a `RegionInfo`): a playable area at a lon/lat on the planet, with its own scene and data. Polar Adventures is `terra/polar_trail`.
-4. **Landmark scenes** (optional, `Landmark.scene_path`): detailed scenes for a single place, built later by World & Level.
+4. **Landmark scenes** (optional, `Landmark.scene_path`): detailed scenes for a single place, built later by Integration & Systems.
 
 ## Opening: the incident report
 

@@ -18,7 +18,7 @@
 
 `<area>_<thing>_<variant>.<ext>`, lower case, underscores. Example: `polar_supply_crate_fuel.glb`, `polar_rover_drive_e_01.png`.
 
-## Handoff checklist (Modelling -> World & Level)
+## Handoff checklist (Modelling -> Integration & Systems)
 
 - [ ] Matches the design doc's silhouette and palette
 - [ ] Correct size / scale
