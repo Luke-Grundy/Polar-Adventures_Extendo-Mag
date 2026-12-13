@@ -23,3 +23,10 @@ Renders per-frame PNGs and sheets (rows = 8 directions) with 3 light bands, pale
 - `import_base.py`: import any rigged glTF/FBX, add a PS1 tri budget decimate, rescale.
 - `mixamo_lowpoly.py`: cut a Mixamo character down for testing.
 - `glb_info.py`, `preview.py`: inspect a glb; upscale a sprite for viewing.
+
+## Rover
+`build_rover.py --out source_art/rover/rover.blend --glb assets/models/props/rover_mesh.glb`
+Haul-truck scale 8x8 (~14 x 8 x 7.5 m, 3.6 m tyres, ~3.4k tris) with a walk-in cabin (floor y=3.0, 2.6 m headroom).
+`assets/models/props/rover.tscn` (root script `rover_model.gd`) applies PixelMaterials and adds cabin OmniLights.
+Named nodes: Exterior_CabShell, Cam_Interior, Cam_Interior_Target, Seat_Pilot, Seat_Copilot, Station_Nav,
+Station_Engineer, Door_Exit, Screen_Wall, Screen_Diag, Light_<COLOUR>_<n>.
