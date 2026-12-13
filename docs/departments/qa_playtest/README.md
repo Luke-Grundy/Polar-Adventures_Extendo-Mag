@@ -1,5 +1,7 @@
 # QA & Playtest
 
+> Fresh thread? Read `docs/CONTEXT.md` first; this guide only adds what is specific to this team.
+
 **Owns:** `tests/qa_playtest.gd`, `tests/qa_matrix.gd`, build smoke tests.
 
 **Job:** find bugs before Luke does, and confirm every build runs.

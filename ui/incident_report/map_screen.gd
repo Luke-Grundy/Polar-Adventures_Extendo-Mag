@@ -4,6 +4,9 @@ extends Node2D
 ## It narrows down where the crew lands in five steps:
 ##   SYSTEM (star and planets) -> ORBIT (locked onto Terra's orbit, star behind) -> PLANET (Terra, turned to the beacon) -> REGION (north pole,
 ##   square grid) -> SITE (the trail region, pick a landing site).
+## SYSTEM and ORBIT are one renderer (OrbitView): the SYSTEM stage holds its space camera at
+## the overview, and REFINE flies that same camera down to the orbit lock, so both stages
+## always look the same and nothing is swapped mid-flight.
 ## Lives inside a 400x300 SubViewport. Talks to the report through signals only.
 ## Saved in map_screen.tscn: Content (planets and maps, rebuilt per stage) and Labels (drawn
 ## markers and text). Screen effects (map grid, static on stage changes) are not an overlay:
@@ -45,6 +48,16 @@ const SITE_ORIGIN := Vector2(0, 25)
 ## Tint on the terrain map at the site stage, so the icons on top stay readable.
 @export var site_terrain_tint := Color(0.5, 0.5, 0.55)
 
+@export_group("Text")
+## Pixel font for every label on the wall screen. Use a font imported with anti-aliasing off,
+## at its native pixel size, so each glyph pixel is one screen pixel (assets/fonts/):
+##   Silkscreen-Regular.ttf  size 8   caps, chunky, readable (default)
+##   PressStart2P-Regular.ttf size 8  arcade, wide: long headers get cut
+##   Micro5-Regular.ttf      size 11  tiny 5 px caps, fits the most text
+## Other sizes must be whole multiples of the native size, or the pixels stop matching.
+@export var screen_font: Font = preload("res://assets/fonts/Silkscreen-Regular.ttf")
+@export var screen_font_size := 8
+
 @export_group("Grid overlay")
 @export var space_grid_cell := 25.0
 @export_range(0.0, 1.0) var space_grid_opacity := 0.0
@@ -81,12 +94,11 @@ var map_seed: int = 0
 var system_seed: int = 0
 ## The planets in this system, inner to outer (generated from system_seed).
 var system_planets: Array[PlanetInfo] = []
-var _planet_sprites: Array[PlanetSprite] = []
-var _orbit_view: OrbitView     # ORBIT stage
+var _orbit_view: OrbitView     # SYSTEM and ORBIT stages (one space camera)
 var _big_planet: PlanetGlobe   # 3D layered planet: surface, atmosphere, lon/lat grid
 var _stars := PackedVector2Array()
 var _time := 0.0
-var _hover: PlanetSprite
+var _hover: PlanetInfo
 var _busy := false
 var _turn_tween: Tween
 
@@ -125,14 +137,6 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
-	if stage == Stage.SYSTEM:
-		for sprite in _planet_sprites:
-			sprite.position = _orbit_position(sprite.planet)
-			# depth: the orbits are tilted, so lower on screen = nearer the viewer = drawn on top
-			sprite.z_index = int(round((sprite.position.y - CENTER.y) * 4.0))
-			# light each planet from the star's side
-			var to_star := (CENTER - sprite.position).normalized()
-			sprite.set_light_dir(to_star)
 	_labels.queue_redraw()
 
 
@@ -150,13 +154,7 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, SIZE), space_backing_color if stage <= Stage.PLANET else backing_color)
 	for s in _stars:
 		draw_rect(Rect2(s, Vector2.ONE), star_color)
-	if stage == Stage.SYSTEM:
-		for p in system_planets:
-			var pts := PackedVector2Array()
-			for i in 65:
-				var a := TAU * i / 64.0
-				pts.append(CENTER + Vector2(cos(a), sin(a) * orbit_squash) * p.orbit_radius)
-			draw_polyline(pts, Color(LIGHT, orbit_alpha), 1.0)
+	# orbit rings, planets and star are drawn by OrbitView (SYSTEM and ORBIT stages)
 
 ## Which planets are in the system: SolarSystemGen from the world seed's "solar_system" stream.
 func _pick_system() -> void:
@@ -188,9 +186,14 @@ func refine() -> void:
 		return
 	match stage:
 		Stage.SYSTEM:
-			# one space camera flies from the system view down to the orbit lock
+			# the same space camera flies from the system view down to the orbit lock: no
+			# rebuild, so the view never changes renderer
 			_busy = true
-			_show_stage(Stage.ORBIT)
+			_flash()
+			stage = Stage.ORBIT
+			queue_redraw()
+			stage_changed.emit(stage)
+			_emit_orbit_status()
 			_orbit_view.flight_finished.connect(func(): _busy = false, CONNECT_ONE_SHOT)
 			_orbit_view.fly_in(orbit_fly_in_seconds)
 		Stage.ORBIT:
@@ -251,15 +254,16 @@ func _show_stage(next: Stage) -> void:
 	for child in _content.get_children():
 		_content.remove_child(child)
 		child.queue_free()
-	_planet_sprites.clear()
 	_big_planet = null
 	_orbit_view = null
 	_hover = null
 	match stage:
 		Stage.SYSTEM:
-			_build_system()
+			_build_space(&"overview")
+			status.emit(NarrativeFill.copy().scan_system)
 		Stage.ORBIT:
-			_build_orbit()
+			_build_space(&"lock")
+			_emit_orbit_status()
 		Stage.PLANET:
 			_build_planet()
 		Stage.REGION:
@@ -270,34 +274,22 @@ func _show_stage(next: Stage) -> void:
 	stage_changed.emit(stage)
 
 
-func _build_system() -> void:
-	_set_grid(space_grid_cell, Vector2.ZERO, space_grid_opacity)
-	var star := StarSprite.new()
-	star.setup(star_diameter, system_seed)
-	star.z_index = 0   # planets in front of the star get z > 0, behind it z < 0
-	star.position = CENTER
-	_content.add_child(star)
-	for p in system_planets:
-		var sprite := PlanetSprite.new()
-		sprite.setup(p, p.size_px)
-		sprite.position = _orbit_position(p)
-		_content.add_child(sprite)
-		_planet_sprites.append(sprite)
-	status.emit(NarrativeFill.copy().scan_system)
-
-
-## Locked onto the home planet's orbit: planet in front, star behind to one side, the other
-## planets in the background (OrbitView does the camera maths).
-func _build_orbit() -> void:
-	_set_grid(space_grid_cell, Vector2.ZERO, 0.0)
+## The space view (SYSTEM and ORBIT): star, planets, orbits, trail. [param pose] is where its
+## camera starts: &"overview" for the system view, &"lock" for the orbit lock.
+func _build_space(pose: StringName) -> void:
+	_set_grid(space_grid_cell, Vector2.ZERO, space_grid_opacity if pose == &"overview" else 0.0)
 	_orbit_view = OrbitView.new()
 	_orbit_view.name = "OrbitView"
 	_orbit_view.screen_center = CENTER
 	_orbit_view.orbit_squash = orbit_squash
 	_orbit_view.star_world_diameter = star_diameter
 	_orbit_view.approach_diameter = planet_diameter
-	_orbit_view.setup(system_planets, planet.id, system_seed, _time)
+	_orbit_view.orbit_line_color = Color(LIGHT, orbit_alpha)
+	_orbit_view.setup(system_planets, planet.id, system_seed, _time, pose)
 	_content.add_child(_orbit_view)
+
+
+func _emit_orbit_status() -> void:
 	status.emit("Locked onto %s's orbit. %s Press REFINE to approach." % [planet.display_name, planet.scan_note])
 
 
@@ -352,13 +344,13 @@ func _build_site() -> void:
 func _click(pos: Vector2) -> void:
 	match stage:
 		Stage.SYSTEM:
-			var sprite := _planet_at(pos)
-			if sprite == null:
+			var p := _planet_at(pos)
+			if p == null:
 				return
-			if sprite.planet.is_landable():
+			if p.is_landable():
 				refine()
 			else:
-				status.emit("%s. %s" % [sprite.planet.display_name, sprite.planet.scan_note])
+				status.emit("%s. %s" % [p.display_name, p.scan_note])
 		Stage.ORBIT:
 			if pos.distance_to(_orbit_view.home_position()) < _orbit_view.home_radius() + 4:
 				refine()
@@ -380,28 +372,27 @@ func _announce_site(site: Landmark) -> void:
 	status.emit("%s (grid %s). %s" % [site.display_name, GridRef.label(site.map_position), site.landing_blurb])
 
 
-func _planet_at(pos: Vector2) -> PlanetSprite:
-	for sprite in _planet_sprites:
-		if sprite.position.distance_to(pos) < maxf(sprite.planet.size_px * 0.5, 8.0) + 3:
-			return sprite
-	return null
+func _planet_at(pos: Vector2) -> PlanetInfo:
+	return _orbit_view.body_at(pos) if _orbit_view else null
 
 # --- drawing ------------------------------------------------------------------------------------
 
 func _draw_labels() -> void:
-	var font := ThemeDB.fallback_font
+	var font := _font()
 	match stage:
 		Stage.SYSTEM:
-			for sprite in _planet_sprites:
-				var p := sprite.planet
-				var pos := sprite.position
-				var r := maxf(p.size_px * 0.5, 6.0) + 3
+			for p in system_planets:
+				var b := _orbit_view.body_screen(p) if _orbit_view else Vector3(0, 0, -1)
+				if b.z < 0.0:
+					continue
+				var pos := Vector2(b.x, b.y)
+				var r := maxf(b.z, 6.0) + 3
 				if p.is_landable() and _blink():
 					_labels.draw_rect(Rect2(pos - Vector2(r, r), Vector2(r, r) * 2), Color("d9534f"), false, 1.0)
-					_labels.draw_string(font, pos + Vector2(r + 3, -r), "BEACON", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color("d9534f"))
-				if sprite == _hover:
+					_labels.draw_string(font, pos + Vector2(r + 3, -r), "BEACON", HORIZONTAL_ALIGNMENT_LEFT, -1, screen_font_size, Color("d9534f"))
+				if p == _hover:
 					_labels.draw_rect(Rect2(pos - Vector2(r, r), Vector2(r, r) * 2), AMBER, false, 1.0)
-					_labels.draw_string(font, pos + Vector2(r + 3, 4), p.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, AMBER)
+					_labels.draw_string(font, pos + Vector2(r + 3, 4), p.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, screen_font_size, AMBER)
 			_header("SYSTEM SCAN")
 		Stage.ORBIT:
 			var range_km := roundi(_orbit_view.home_range_km() / 100.0) * 100 if _orbit_view else 0
@@ -412,11 +403,11 @@ func _draw_labels() -> void:
 			var rect := _region_rect_on_screen()
 			if _blink():
 				_labels.draw_rect(rect, AMBER, false, 1.0)
-			_labels.draw_string(font, rect.position + Vector2(2, -3), region.id.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, AMBER)
+			_labels.draw_string(font, rect.position + Vector2(2, -3), region.id.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, screen_font_size, AMBER)
 			var cell := 64.0 * POLAR_SCALE
 			for i in 8:
-				_labels.draw_string(font, POLAR_ORIGIN + Vector2(i * cell + 2, 10), GridRef.column_name(i), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(AMBER, 0.8))
-				_labels.draw_string(font, POLAR_ORIGIN + Vector2(-12, i * cell + 12), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(AMBER, 0.8))
+				_labels.draw_string(font, POLAR_ORIGIN + Vector2(i * cell + 2, 10), GridRef.column_name(i), HORIZONTAL_ALIGNMENT_LEFT, -1, screen_font_size, Color(AMBER, 0.8))
+				_labels.draw_string(font, POLAR_ORIGIN + Vector2(-12, i * cell + 12), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, screen_font_size, Color(AMBER, 0.8))
 			_header("NORTH POLE  //  TOP-DOWN")
 		Stage.SITE:
 			_draw_site(font)
@@ -425,9 +416,9 @@ func _draw_labels() -> void:
 func _draw_site(font: Font) -> void:
 	var cell := GridRef.CELL * SITE_SCALE
 	for i in 16:
-		_labels.draw_string(font, SITE_ORIGIN + Vector2(i * cell + 2, 9), GridRef.column_name(i), HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color(AMBER, 0.8))
+		_labels.draw_string(font, SITE_ORIGIN + Vector2(i * cell + 2, 9), GridRef.column_name(i), HORIZONTAL_ALIGNMENT_LEFT, -1, screen_font_size, Color(AMBER, 0.8))
 	for i in 10:
-		_labels.draw_string(font, SITE_ORIGIN + Vector2(2, i * cell + 18), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color(AMBER, 0.8))
+		_labels.draw_string(font, SITE_ORIGIN + Vector2(2, i * cell + 18), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, screen_font_size, Color(AMBER, 0.8))
 	# routes are unknown from orbit: only crash sites and point-of-interest icons show
 	for landmark in trail_map.landmarks:
 		var p := _site_to_screen(landmark.map_position)
@@ -439,21 +430,25 @@ func _draw_site(font: Font) -> void:
 					_labels.draw_rect(Rect2(p - Vector2(7, 7), Vector2(14, 14)), color, false, 1.0)
 				MapIcons.draw(_labels, &"crash", p, color, 0.9)
 				var text := GridRef.label(landmark.map_position)
-				_labels.draw_string_outline(font, p + Vector2(-30, 17), text, HORIZONTAL_ALIGNMENT_CENTER, 60, 8, 3, Color.BLACK)
-				_labels.draw_string(font, p + Vector2(-30, 17), text, HORIZONTAL_ALIGNMENT_CENTER, 60, 8, color)
+				_labels.draw_string_outline(font, p + Vector2(-30, 17), text, HORIZONTAL_ALIGNMENT_CENTER, 60, screen_font_size, 3, Color.BLACK)
+				_labels.draw_string(font, p + Vector2(-30, 17), text, HORIZONTAL_ALIGNMENT_CENTER, 60, screen_font_size, color)
 			Landmark.Kind.GOAL:
 				MapIcons.draw(_labels, landmark.icon, p, AMBER, 1.0)
-				_labels.draw_string_outline(font, p + Vector2(-50, 14), "FUEL DEPOT", HORIZONTAL_ALIGNMENT_CENTER, 100, 8, 3, Color.BLACK)
-				_labels.draw_string(font, p + Vector2(-50, 14), "FUEL DEPOT", HORIZONTAL_ALIGNMENT_CENTER, 100, 8, AMBER)
+				_labels.draw_string_outline(font, p + Vector2(-50, 14), "FUEL DEPOT", HORIZONTAL_ALIGNMENT_CENTER, 100, screen_font_size, 3, Color.BLACK)
+				_labels.draw_string(font, p + Vector2(-50, 14), "FUEL DEPOT", HORIZONTAL_ALIGNMENT_CENTER, 100, screen_font_size, AMBER)
 			_:
 				MapIcons.draw(_labels, landmark.icon, p, Color.WHITE, 0.8)
 	_header("%s  //  SURVEY %06X  //  SELECT CRASH SITE" % [region.id.to_upper(), map_seed & 0xFFFFFF])
 
 
+func _font() -> Font:
+	return screen_font if screen_font else ThemeDB.fallback_font
+
+
 func _header(text: String) -> void:
-	var font := ThemeDB.fallback_font
+	var font := _font()
 	_labels.draw_rect(Rect2(0, 0, SIZE.x, 13), Color(0.1, 0.3, 0.5, 0.5))
-	_labels.draw_string(font, Vector2(4, 10), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, AMBER)
+	_labels.draw_string(font, Vector2(4, 10), text, HORIZONTAL_ALIGNMENT_LEFT, -1, screen_font_size, AMBER)
 
 
 func _region_rect_on_screen() -> Rect2:
@@ -463,11 +458,6 @@ func _region_rect_on_screen() -> Rect2:
 
 func _site_to_screen(map_pos: Vector2) -> Vector2:
 	return SITE_ORIGIN + map_pos * SITE_SCALE
-
-
-func _orbit_position(p: PlanetInfo) -> Vector2:
-	var a := p.orbit_phase + _time * TAU / p.orbit_period_s
-	return CENTER + Vector2(cos(a), sin(a) * orbit_squash) * p.orbit_radius
 
 
 # --- screen effects (uniforms on the wall screen's material) -------------------------------------

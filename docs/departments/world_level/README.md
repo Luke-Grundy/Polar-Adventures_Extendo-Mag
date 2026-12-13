@@ -1,5 +1,7 @@
 # World & Level (folded into Integration & Systems)
 
+> Fresh thread? Read `docs/CONTEXT.md` first; this guide only adds what is specific to this team.
+
 There is no separate World & Level team. The trail world scene and script
 (`world/planets/*/regions/*/trail_world_3d.*`) belong to Integration & Systems; terrain belongs to
 Planets & Terrain; landmark props come from Modelling (`assets/models/props/<icon>.tscn|glb`).

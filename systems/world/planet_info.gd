@@ -5,8 +5,9 @@ extends Resource
 ## The generator owns how a planet looks; this resource says what's on it.
 
 ## How the planet is drawn. EARTH_LIKE samples real terrain (and can have regions); the others
-## use world/solar_system/shaders/pixel_variant.gdshader (Pixel Planets-style kinds).
-enum Look { EARTH_LIKE, BARREN, GAS_GIANT, LAVA, ICE, DRY }
+## are Deep-Fold Pixel Planets scenes (PlanetSprite.DEEP_FOLD_SCENES).
+## New kinds go at the end (saved .tres files store the number).
+enum Look { EARTH_LIKE, BARREN, GAS_GIANT, LAVA, ICE, DRY, OCEAN, ISLANDS, ASTEROID }
 
 @export var id: StringName
 @export var display_name: String

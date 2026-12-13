@@ -1,5 +1,7 @@
 # Camera & Rendering
 
+> Fresh thread? Read `docs/CONTEXT.md` first; this guide only adds what is specific to this team.
+
 **Owns:** `world/render/camera_rig.gd` (`CameraRig`), `world/render/texel_shift.gdshader`,
 `tests/camera_check.gd`. Shares `world/render/pixel_world_view.*` with Integration.
 

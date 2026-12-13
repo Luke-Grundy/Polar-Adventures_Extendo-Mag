@@ -27,6 +27,15 @@ func _initialize() -> void:
 			if a[i].orbit_radius <= a[i - 1].orbit_radius:
 				failures.append("seed %d: orbits out of order at %d" % [sd, i])
 		print("[solar_system_check] seed %d: %s" % [sd, a.map(func(p: PlanetInfo) -> String: return "%s(%d)" % [p.display_name, p.size_px])])
+	# every Pixel Planets kind must actually come up over a spread of seeds
+	var kinds := {}
+	for sd in 200:
+		for p in SolarSystemGen.planets_for(sd * 7919 + 1, terra):
+			kinds[p.look] = true
+	for k in SolarSystemGen.KIND_WEIGHTS:
+		if not kinds.has(k):
+			failures.append("kind %s never picked in 200 seeds" % PlanetInfo.Look.keys()[k])
+	print("[solar_system_check] kinds seen: ", kinds.keys().map(func(k): return PlanetInfo.Look.keys()[k]))
 	if fingerprints.size() < 5:
 		failures.append("only %d different systems from 7 seeds" % fingerprints.size())
 	for f in failures:

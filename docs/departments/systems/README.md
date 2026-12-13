@@ -1,5 +1,7 @@
 # Integration & Systems
 
+> Fresh thread? Read `docs/CONTEXT.md` first; this guide only adds what is specific to this team.
+
 **Owns:** `core/`, `systems/` (except `systems/rover/`), resource schemas, `tests/run_checks.gd`,
 `tools/bake_scenes.gd`, `project.godot`, `export_presets.cfg`, the trail world scene and script,
 the incident report scene and script, `ui/hud/`, and the repo docs.

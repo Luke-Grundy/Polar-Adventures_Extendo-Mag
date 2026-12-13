@@ -18,8 +18,12 @@ extends RefCounted
 ## How many planets, including the landable one.
 const PLANET_COUNT := Vector2i(4, 6)
 ## Orbit radius (system-view px) of the innermost and outermost slots on the 400x300 screen.
-const INNER_ORBIT := 52.0
-const OUTER_ORBIT := 186.0
+## Wider apart since Dec 13 (Luke: "space the planets out more").
+const INNER_ORBIT := 46.0
+const OUTER_ORBIT := 190.0
+## Starting angles are spread round the star (golden-angle steps plus a little jitter), so
+## planets don't bunch up on one side of the screen.
+const PHASE_JITTER := 0.5
 ## Seconds per orbit for the innermost slot; outer slots are slower (Kepler-ish, period ~ r^1.5).
 const INNER_PERIOD_S := 24.0
 ## Kinds a non-landable planet can be, with how often each comes up.
@@ -29,6 +33,9 @@ const KIND_WEIGHTS := {
 	PlanetInfo.Look.LAVA: 2,
 	PlanetInfo.Look.ICE: 2,
 	PlanetInfo.Look.DRY: 2,
+	PlanetInfo.Look.OCEAN: 2,
+	PlanetInfo.Look.ISLANDS: 2,
+	PlanetInfo.Look.ASTEROID: 1,
 }
 ## Size range (px across) per kind on the system view.
 const KIND_SIZE := {
@@ -37,6 +44,9 @@ const KIND_SIZE := {
 	PlanetInfo.Look.LAVA: Vector2i(12, 16),
 	PlanetInfo.Look.ICE: Vector2i(14, 20),
 	PlanetInfo.Look.DRY: Vector2i(12, 18),
+	PlanetInfo.Look.OCEAN: Vector2i(14, 22),
+	PlanetInfo.Look.ISLANDS: Vector2i(14, 22),
+	PlanetInfo.Look.ASTEROID: Vector2i(7, 10),
 }
 const KIND_NOTE := {
 	PlanetInfo.Look.BARREN: "Airless rock, heavily cratered. No signal.",
@@ -44,7 +54,11 @@ const KIND_NOTE := {
 	PlanetInfo.Look.LAVA: "Molten surface, well past rover limits. No signal.",
 	PlanetInfo.Look.ICE: "Frozen world, ice kilometres thick. No signal.",
 	PlanetInfo.Look.DRY: "Dry dust world, thin air. No signal.",
+	PlanetInfo.Look.OCEAN: "Ocean world cut by rivers, no stable ground near the beacon. No signal.",
+	PlanetInfo.Look.ISLANDS: "Scattered islands under heavy cloud. No signal.",
+	PlanetInfo.Look.ASTEROID: "Captured asteroid, too small to hold the rover. No signal.",
 }
+const GOLDEN_ANGLE := 2.39996323
 const SYLLABLES := ["ka", "ri", "mo", "ve", "ta", "lu", "sor", "vex", "dra", "nim", "os", "pel",
 		"qua", "thi", "zan", "bri", "cor", "mir", "ul", "yen"]
 
@@ -68,12 +82,13 @@ static func planets_for(system_seed: int, landable: PlanetInfo = null) -> Array[
 	order.sort_custom(func(a: int, b: int) -> bool:
 		return bodies[a].size_px < bodies[b].size_px or (bodies[a].size_px == bodies[b].size_px and a < b))
 	var out: Array[PlanetInfo] = []
+	var phase0 := rng.randf() * TAU
 	for slot in order.size():
 		var p: PlanetInfo = bodies[order[slot]]
 		var r := lerpf(INNER_ORBIT, OUTER_ORBIT, float(slot) / maxf(1.0, count - 1))
 		p.orbit_radius = r + rng.randf_range(-4.0, 4.0)
 		p.orbit_period_s = INNER_PERIOD_S * pow(p.orbit_radius / INNER_ORBIT, 1.5)
-		p.orbit_phase = rng.randf() * TAU
+		p.orbit_phase = fposmod(phase0 + slot * GOLDEN_ANGLE + rng.randf_range(-PHASE_JITTER, PHASE_JITTER), TAU)
 		p.system_seed = system_seed
 		p.planet_index = slot
 		out.append(p)

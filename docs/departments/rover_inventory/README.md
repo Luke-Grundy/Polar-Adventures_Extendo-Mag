@@ -1,5 +1,7 @@
 # Rover & Inventory
 
+> Fresh thread? Read `docs/CONTEXT.md` first; this guide only adds what is specific to this team.
+
 **Owns:** `systems/rover/` (`RoverSpec`, `CargoBay`, `RoverCargo`, `RoverCondition`),
 `data/rovers/`, `data/supplies/` numbers (`bulk`, `price`), `ui/rover_diagnostics/`.
 

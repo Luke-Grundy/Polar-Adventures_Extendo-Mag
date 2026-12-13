@@ -11,5 +11,8 @@ Used by `PlanetSprite` for every planet that isn't Earth-like (Terra keeps `pixe
 | LAVA | LavaWorld (lava rivers) |
 | ICE | IceWorld (lakes + clouds) |
 | DRY | DryTerran |
+| OCEAN | Rivers (wet terran, rivers + clouds) |
+| ISLANDS | LandMasses (oceans, islands, clouds) |
+| ASTEROID | Asteroids (one rock) |
 
 Every scene's root script extends `Planet.gd`: `set_pixels(px)`, `set_light(uv)`, `set_seed(int)`, `set_rotates(rad)`, `set_colors(...)`, `set_dither(bool)`, and it animates itself in `_process`. Each layer is its own child node, so you can toggle layers in the remote tree.
