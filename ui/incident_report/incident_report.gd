@@ -25,6 +25,7 @@ const HOLO := Color(0.55, 0.9, 1.0)
 
 @export_group("Hologram")
 ## Stages shown as a plain picture (no blue hologram filter). Others get the hologram look.
+## plain_on_system covers the system map and the orbit lock.
 @export var plain_on_system := true
 @export var plain_on_planet := true
 ## Seconds the filter takes to fade in or out between stages.
@@ -132,7 +133,7 @@ func _on_stage_changed(stage: MapScreen.Stage) -> void:
 	_refine.disabled = not _map.can_refine()
 	_rescan.visible = stage == MapScreen.Stage.SITE
 	_loc["System"].text = "Home system" if stage >= MapScreen.Stage.SYSTEM else "-"
-	_loc["Planet"].text = _map.planet.display_name if stage >= MapScreen.Stage.PLANET else "-"
+	_loc["Planet"].text = _map.planet.display_name if stage >= MapScreen.Stage.ORBIT else "-"
 	_loc["Region"].text = "North pole" if stage >= MapScreen.Stage.REGION else "-"
 	if stage < MapScreen.Stage.SITE:
 		_set_site(null)
@@ -179,7 +180,7 @@ func _fade_hologram(stage: MapScreen.Stage) -> void:
 	var holo: ShaderMaterial = _screen_box.material
 	if holo == null:
 		return
-	var plain := (stage == MapScreen.Stage.SYSTEM and plain_on_system) \
+	var plain := (stage in [MapScreen.Stage.SYSTEM, MapScreen.Stage.ORBIT] and plain_on_system) \
 			or (stage == MapScreen.Stage.PLANET and plain_on_planet)
 	var from = holo.get_shader_parameter("holo_amount")
 	if from == null:
