@@ -34,6 +34,7 @@ const ATMOSPHERE_SHADER := preload("res://world/solar_system/globe/globe_atmosph
 const GRID_SHADER := preload("res://world/solar_system/globe/globe_grid.gdshader")
 const MARKER_COLOR := Color("f2d16b")
 const FLIGHT_SHADER := preload("res://world/solar_system/globe/globe_flight.gdshader")
+const OUTLINE_SHADER := preload("res://world/solar_system/globe/globe_outline.gdshader")
 
 @export_group("Size")
 ## Atmosphere sphere radius, relative to the surface (1.0). Also sets how much space is
@@ -62,13 +63,14 @@ const FLIGHT_SHADER := preload("res://world/solar_system/globe/globe_flight.gdsh
 
 @export_group("Atmosphere")
 ## 0 = clear sky. Earth-like planets only.
-@export_range(0.0, 1.0) var cloud_cover := 0.35
+@export_range(0.0, 1.0) var cloud_cover := 0.6
 
 @export_group("Flight path")
-## Seconds the rocket takes from orbit down to the landing spot (then it starts again).
-@export var flight_seconds := 7.0
-## Pause at the landing spot before the next run (s).
-@export var flight_hold_seconds := 1.2
+## The rocket stays put at this point of the path (0 = start in orbit, 1 = landing spot);
+## the dots march past it towards the landing spot, which reads as the rocket moving.
+@export_range(0.0, 1.0) var rocket_at := 0.2
+## How fast the dots march towards the landing spot, in dot spacings per second.
+@export var dot_march_speed := 2.5
 ## Where the path starts, as a screen direction from the landing spot (x right, y down)
 ## and a height above the surface in planet radii.
 @export var flight_start_dir := Vector2(-1.0, -0.7)
@@ -79,7 +81,12 @@ const FLIGHT_SHADER := preload("res://world/solar_system/globe/globe_flight.gdsh
 @export var flight_dots := 34
 @export var flight_dot_px := 2.0
 ## Rocket length in screen pixels.
-@export var rocket_px := 18.0
+@export var rocket_px := 24.0
+## Two-tone outline round the rocket so it reads against both the planet and dark space:
+## a dark inner line, then a light outer line (each this many screen px thick).
+@export var rocket_outline_color := Color("10141f")
+@export var rocket_rim_color := Color("ffe9b0")
+@export var rocket_outline_px := 1.0
 @export var flight_color := Color("ffe9b0")   # paler than the grid so the path stands out
 
 var planet: PlanetInfo
@@ -297,7 +304,8 @@ func set_marker(on: bool, lon := 0.0, lat := 0.0, radius := 0.08) -> void:
 
 # --- Flight path ---------------------------------------------------------------------------------
 
-## Dotted flight path from orbit down to (lon, lat), with a small rocket slowly flying along it.
+## Dotted flight path from orbit down to (lon, lat), with a small outlined rocket on it. The dots
+## march towards the landing spot to show the rocket is on its way.
 ## Replaces the old amber ring marker on the planet zoom.
 func set_flight_path(on: bool, lon := 0.0, lat := 0.0) -> void:
 	if on and _flight == null:
@@ -349,16 +357,14 @@ func _update_flight() -> void:
 	var side := Vector3(flight_start_dir.x, -flight_start_dir.y, 0.0).normalized()
 	var axis := target.cross(side)
 	var start_dir := target.rotated(axis.normalized(), flight_arc) if axis.length() > 0.01 else target
-	var cycle := flight_seconds + flight_hold_seconds
-	var t := minf(fmod(_flight_time, cycle) / flight_seconds, 1.0)
+	# dots march from orbit towards the landing spot; the rocket holds still at rocket_at
+	var march := fmod(_flight_time * dot_march_speed, 1.0)
 	var mm := _flight_dots.multimesh
 	for i in flight_dots:
-		var u := float(i) / (flight_dots - 1)
+		var u := (float(i) + march) / flight_dots
 		mm.set_instance_transform(i, Transform3D(Basis(), _flight_point(start_dir, target, u)))
-	var here := _flight_point(start_dir, target, t)
-	var ahead := _flight_point(start_dir, target, minf(t + 0.02, 1.0))
-	if t >= 1.0:
-		ahead = here + (here - _flight_point(start_dir, target, 0.98))
+	var here := _flight_point(start_dir, target, rocket_at)
+	var ahead := _flight_point(start_dir, target, rocket_at + 0.02)
 	var forward := (ahead - here).normalized()
 	_rocket.position = here
 	_rocket.basis = Basis(Quaternion(Vector3.UP, forward)) if forward.length() > 0.5 else Basis()
@@ -384,7 +390,28 @@ func _rocket_part(part_name: String, mesh: Mesh, offset: Vector3, color: Color) 
 	mi.position = offset
 	mi.material_override = _flat(color)
 	_rocket.add_child(mi)
+	# outline: the same mesh again, inside out and pushed out along its normals. The light rim
+	# shell is pushed further, so only its outer ring shows round the dark one.
+	_outline_shell(mi, mesh, "Outline", rocket_outline_color, rocket_outline_px)
+	_outline_shell(mi, mesh, "Rim", rocket_rim_color, rocket_outline_px * 2.0)
 	return mi
+
+
+func _outline_shell(parent: MeshInstance3D, mesh: Mesh, shell_name: String, color: Color, px: float) -> void:
+	var shell := MeshInstance3D.new()
+	shell.name = shell_name
+	shell.mesh = mesh
+	var mat := ShaderMaterial.new()
+	mat.shader = OUTLINE_SHADER
+	mat.set_shader_parameter("color", color)
+	mat.set_shader_parameter("grow", _px_world() * px)
+	shell.material_override = mat
+	parent.add_child(shell)
+
+
+## One screen pixel in the viewport's world units.
+func _px_world() -> float:
+	return 2.0 / (diameter / float(pixel_size))
 
 
 func _flat(color: Color) -> ShaderMaterial:

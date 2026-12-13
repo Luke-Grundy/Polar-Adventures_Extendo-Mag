@@ -13,15 +13,20 @@ extends Node2D
 ##
 ## Tree after setup():
 ##   OrbitView
-##     Star        (StarSprite, scaled by distance)
-##     Planet_<id> (PlanetSprite for each other planet, scaled by distance)
+##     OrbitPath   (OrbitPathDraw: the home orbit as a dotted line + a fading trail behind the planet)
+##     Star        (StarSprite, sized by distance)
+##     Planet_<id> (PlanetSprite for each other planet, sized by distance)
 ##     Home        (PlanetGlobe: the landable planet in 3D layers, spinning)
+##     LensFlare   (LensFlareDraw: soft glow and ghosts from the star, additive)
+##
+## Pixel density: nothing here is scaled. Bodies are redrawn at their apparent size with
+## set_diameter(), so one texel is always one screen pixel, the same as on every other stage.
 
 ## Where the camera sits relative to the home planet: out from the star, along the orbit
 ## (positive = ahead of the planet), and above the orbit plane. System-map px.
 @export var camera_out := 34.0
 @export var camera_along := -26.0
-@export var camera_up := 9.0
+@export var camera_up := 30.0
 ## What the camera looks at: 0 = the home planet, 1 = the star.
 @export_range(0.0, 1.0) var look_toward_star := 0.22
 ## Pinhole focal length in screen px (bigger = more zoomed in).
@@ -29,9 +34,24 @@ extends Node2D
 ## The home planet's on-screen diameter (px).
 @export var home_diameter := 112
 ## The star's true diameter in system-map px (it is far away, so it shrinks with distance).
-@export var star_world_diameter := 46.0
+@export var star_world_diameter := 20.0
 ## Orbits run this much slower here than on the system map, so the scene feels calm.
 @export var time_scale := 0.25
+@export_group("Orbit path and trail")
+## Dotted line along the home planet's orbit, and the fading trail behind the planet.
+@export var path_color := Color(0.62, 0.8, 1.0, 0.45)
+## Screen px between path dots.
+@export var path_dot_spacing := 6.0
+@export var trail_color := Color(0.75, 0.9, 1.0, 0.8)
+## How much of the orbit the trail covers behind the planet (radians).
+@export var trail_arc := 0.35
+## Trail width at the planet (px); it thins to 1 px at the tail.
+@export var trail_width_px := 6.0
+@export_group("Lens flare")
+@export var flare_strength := 0.7
+@export var flare_color := Color(1.0, 0.82, 0.5)
+@export_group("")
+
 ## Light direction depth for the home planet: < 0 lit from behind (crescent), 0 = from the side.
 @export var home_light_depth := 0.05
 
@@ -42,7 +62,9 @@ var _home_globe: PlanetGlobe
 var _star: StarSprite
 var _others := {}          # PlanetInfo -> PlanetSprite
 var _time := 0.0
-var _star_px := 64.0       # StarSprite build size; scaled each frame
+var _star_px := 64.0       # StarSprite build size; resized each frame with set_diameter
+var _path: OrbitPathDraw
+var _flare: LensFlareDraw
 
 
 ## [param planets]: the system (SolarSystemGen.planets_for). [param home_id]: the landable one.
@@ -52,6 +74,10 @@ func setup(planets: Array[PlanetInfo], home_id: StringName, star_seed: int, star
 	for p in planets:
 		if p.id == home_id:
 			_home = p
+	_path = OrbitPathDraw.new()
+	_path.name = "OrbitPath"
+	_path.z_index = 50          # over the background bodies, under the home planet
+	add_child(_path)
 	_star = StarSprite.new()
 	_star.name = "Star"
 	_star.setup(int(_star_px), star_seed)
@@ -68,6 +94,10 @@ func setup(planets: Array[PlanetInfo], home_id: StringName, star_seed: int, star
 	_home_globe.name = "Home"
 	_home_globe.setup(_home, home_diameter)
 	add_child(_home_globe)
+	_flare = LensFlareDraw.new()
+	_flare.name = "LensFlare"
+	_flare.z_index = 110
+	add_child(_flare)
 	_update()
 
 
@@ -121,7 +151,7 @@ func _update() -> void:
 	_star.visible = s.z > 0
 	if _star.visible:
 		_star.position = Vector2(s.x, s.y).round()
-		_star.scale = Vector2.ONE * maxf(0.2, star_world_diameter * focal_px / s.z / _star_px)
+		_star.set_diameter(roundi(star_world_diameter * focal_px / s.z))
 		_star.z_index = -int(s.z)
 		var to_sun := (_star.position - _home_globe.position).normalized()
 		_home_globe.set_light_dir(to_sun, home_light_depth)
@@ -134,6 +164,23 @@ func _update() -> void:
 			continue
 		sprite.position = Vector2(q.x, q.y).round()
 		var px: float = p.size_px * focal_px / q.z
-		sprite.scale = Vector2.ONE * clampf(px / maxf(8.0, p.size_px), 0.15, 4.0)
+		sprite.set_diameter(clampi(roundi(px), 3, 96))
 		sprite.z_index = -int(q.z)
 		sprite.set_light_dir((_star.position - sprite.position).normalized())
+
+	# orbit path (whole orbit, dotted) and the trail just behind the planet
+	var path_pts := PackedVector3Array()
+	var steps := 160
+	var a0 := _home.orbit_phase + _time * TAU / _home.orbit_period_s
+	for i in steps + 1:
+		var a := a0 + TAU * i / steps
+		path_pts.append(project.call(Vector3(cos(a), 0.0, sin(a)) * _home.orbit_radius))
+	var trail_pts := PackedVector3Array()
+	for i in 25:
+		var a := a0 - trail_arc * i / 24.0      # orbits run with increasing angle: trail is behind
+		trail_pts.append(project.call(Vector3(cos(a), 0.0, sin(a)) * _home.orbit_radius))
+	_path.set_sun(s, _star.diameter * 0.5)
+	_path.show_path(path_pts, trail_pts, home_radius(), path_color, path_dot_spacing, trail_color, trail_width_px)
+
+	# lens flare from the star through the screen centre
+	_flare.show_flare(_star.visible, _star.position, screen_center, _star.diameter, flare_color, flare_strength)
