@@ -51,9 +51,17 @@ func _draw() -> void:
 	# desk slab
 	draw_rect(Rect2(8, 380, 408, 92), Color("0d1020"))
 	draw_line(Vector2(8, 380), Vector2(416, 380), Color("2a3050"), 1.0)
-	# screen bezel
-	draw_rect(SCREEN_RECT.grow(4), Color("1a1d2e"))
-	draw_rect(SCREEN_RECT.grow(4), Color("3a4060"), false, 1.0)
+	# back wall panels behind the hologram, so the see-through screen has something to show
+	for i in 6:
+		var x := 20.0 + i * 66.0
+		draw_rect(Rect2(x, 30, 58, 260), Color("0b0e1a"))
+		draw_rect(Rect2(x, 30, 58, 260), Color("161b2e"), false, 1.0)
+		for j in 9:
+			draw_rect(Rect2(x + 6, 44 + j * 26, 46, 3), Color("1b2238"))
+	# hologram projector: emitter bar under the screen and a faint light cone
+	var cone := PackedVector2Array([Vector2(150, 376), Vector2(274, 376), SCREEN_RECT.end, Vector2(SCREEN_RECT.position.x, SCREEN_RECT.end.y)])
+	draw_colored_polygon(cone, Color(0.45, 0.85, 1.0, 0.05))
+	draw_rect(Rect2(150, 374, 124, 4), Color(0.45, 0.85, 1.0, 0.8))
 	for light in _lights:
 		var c: Color = light.color
 		draw_rect(light.rect, c if light.on else c.darkened(0.8))

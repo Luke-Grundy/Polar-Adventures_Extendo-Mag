@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="LandmarkTemplate" format=3]
+
+[ext_resource type="Script" path="res://systems/travel/landmark_template.gd" id="1_lbbx7"]
+
+[resource]
+script = ExtResource("1_lbbx7")
+id = &"walrus_herd"
+display_name = "Walrus herd"
+icon = &"herd"
+biomes = PackedStringArray("Sea ice", "Beach", "Tundra")
+needs_coast = true
+weight = 1.2
+description = "A deep chorus of grunts and bellows echoes across the frozen shoreline as your rover approaches an enormous gathering of walruses. Their bulky bodies crowd together on the ice, their long ivory tusks catching the pale Arctic light. Some rest while others haul themselves toward the water. Walruses use their sensitive whiskers to locate clams and other shellfish buried in seafloor sediment, sweeping the ocean floor in search of food. Your research crew has a rare opportunity to observe their behaviour and document the herd without disturbing it. Keep your distance, as a startled herd can become dangerous when the animals move together. Beyond the gathering, the trail leads toward the Research station. The rover's tracks disappear behind you as the expedition continues inland."

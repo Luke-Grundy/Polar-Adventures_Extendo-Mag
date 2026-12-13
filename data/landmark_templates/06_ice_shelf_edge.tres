@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="LandmarkTemplate" format=3]
+
+[ext_resource type="Script" path="res://systems/travel/landmark_template.gd" id="1_k4yax"]
+
+[resource]
+script = ExtResource("1_k4yax")
+id = &"ice_shelf_edge"
+display_name = "Ice shelf edge"
+icon = &"ice_shelf"
+biomes = PackedStringArray("Ice cap", "Sea ice", "Snow")
+needs_coast = true
+weight = 1.5
+description = "The rover grinds to a halt where the frozen ocean meets a towering wall of ancient ice. Deep blue layers stretch above you, streaked with trapped air bubbles and dark sediment. Beyond the edge, the sea ice creaks and shifts with the distant groan of moving water. Look closely, and you may spot seals resting near cracks in the ice. Beneath the surface, microscopic algae grow on the underside of sea ice, forming the foundation of a food web that supports tiny organisms, Arctic cod, seals, and polar bears. Two routes lie ahead. The Cliff Face offers the more direct approach toward the fuel depot, while the Research station provides an opportunity to gather information and examine previous discoveries. The ice shelf is unstable, so choose carefully."

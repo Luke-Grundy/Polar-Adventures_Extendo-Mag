@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="LandmarkTemplate" format=3]
+
+[ext_resource type="Script" path="res://systems/travel/landmark_template.gd" id="1_ciajn"]
+
+[resource]
+script = ExtResource("1_ciajn")
+id = &"cliff_face"
+display_name = "Cliff Face"
+icon = &"cliff"
+biomes = PackedStringArray("Mountain", "Snow")
+description = "A colossal rock wall rises ahead, its dark surface exposed where wind has stripped away the snow. The rover follows a narrow trail beneath the towering stone, while loose fragments occasionally tumble from the frozen ledges above. Layers of exposed rock reveal a geological record stretching back millions of years. Your research crew notices unusual impressions embedded in the stone. Some may be fossilized remains of ancient marine organisms, evidence that parts of the Arctic were once covered by warmer seas. Such discoveries could help scientists reconstruct how the region's climate and ecosystems have changed over geological time. There is little room to manoeuvre here, and a blizzard could make the trail impossible to navigate. Despite the danger, this route leads directly toward the North Pole Fuel Depot and avoids the longer detour through the Research station. Keep the rover moving carefully and watch for falling debris."

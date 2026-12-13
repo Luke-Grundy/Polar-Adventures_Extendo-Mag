@@ -7,6 +7,7 @@ const SEASONS := ["spring", "summer", "fall", "winter"]
 const SCREEN_RECT := Rect2(12, 12, 400, 300)
 const FORM_RECT := Rect2(424, 12, 204, 456)
 const AMBER := Color("f2d16b")
+const HOLO := Color(0.55, 0.9, 1.0)
 
 var _screen_box := SubViewportContainer.new()
 var _viewport := SubViewport.new()
@@ -14,6 +15,7 @@ var _map := MapScreen.new()
 var _prompt := Label.new()
 var _back := Button.new()
 var _refine := Button.new()
+var _rescan := Button.new()
 
 var _leader := LineEdit.new()
 var _role := OptionButton.new()
@@ -42,6 +44,11 @@ func _build_screen() -> void:
 	_screen_box.size = SCREEN_RECT.size
 	_screen_box.stretch = true
 	_viewport.size = Vector2i(SCREEN_RECT.size)
+	_viewport.transparent_bg = true
+	var holo := ShaderMaterial.new()
+	holo.shader = preload("res://ui/screen/hologram_texture.gdshader")
+	holo.set_shader_parameter("size_px", SCREEN_RECT.size)
+	_screen_box.material = holo
 	_viewport.handle_input_locally = false
 	_viewport.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	_screen_box.add_child(_viewport)
@@ -54,7 +61,7 @@ func _build_console() -> void:
 	_prompt.size = Vector2(300, 58)
 	_prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_prompt.add_theme_font_size_override("font_size", 9)
-	_prompt.add_theme_color_override("font_color", AMBER)
+	_prompt.add_theme_color_override("font_color", HOLO)
 	add_child(_prompt)
 	var buttons := VBoxContainer.new()
 	buttons.position = Vector2(322, 320)
@@ -63,8 +70,12 @@ func _build_console() -> void:
 	_refine.pressed.connect(_map.refine)
 	_back.text = "BACK"
 	_back.pressed.connect(_map.back)
+	_rescan.text = "RESCAN"
+	_rescan.tooltip_text = "Generate a new survey of crash sites and points of interest"
+	_rescan.pressed.connect(func(): _map.reroll(); _set_site(null))
 	buttons.add_child(_refine)
 	buttons.add_child(_back)
+	buttons.add_child(_rescan)
 	add_child(buttons)
 
 
@@ -80,7 +91,7 @@ func _build_form() -> void:
 	var title := Label.new()
 	title.text = "INCIDENT REPORT"
 	title.add_theme_font_size_override("font_size", 14)
-	title.add_theme_color_override("font_color", AMBER)
+	title.add_theme_color_override("font_color", HOLO)
 	box.add_child(title)
 	box.add_child(_small("Form PA-6  //  Report no. PA-%04d" % (randi() % 10000)))
 	box.add_child(_small("Incident: research vessel stranded. Fuel exhausted. Crew safe."))
@@ -109,7 +120,7 @@ func _build_form() -> void:
 	box.add_child(grid)
 
 	box.add_child(_section("LOCATION"))
-	for key in ["System", "Planet", "Region", "Landing site", "Grid ref"]:
+	for key in ["System", "Planet", "Region", "Crash site", "Grid ref"]:
 		var value := Label.new()
 		value.text = "-"
 		value.add_theme_font_size_override("font_size", 10)
@@ -159,6 +170,7 @@ func _field(caption: String, control: Control) -> HBoxContainer:
 func _on_stage_changed(stage: MapScreen.Stage) -> void:
 	_back.disabled = stage == MapScreen.Stage.SYSTEM
 	_refine.disabled = not _map.can_refine()
+	_rescan.visible = stage == MapScreen.Stage.SITE
 	_loc["System"].text = "Home system" if stage >= MapScreen.Stage.SYSTEM else "-"
 	_loc["Planet"].text = _map.planet.display_name if stage >= MapScreen.Stage.PLANET else "-"
 	_loc["Region"].text = "North pole" if stage >= MapScreen.Stage.REGION else "-"
@@ -174,7 +186,7 @@ func _on_site_selected(site: Landmark) -> void:
 
 func _set_site(site: Landmark) -> void:
 	_site = site
-	_loc["Landing site"].text = site.display_name if site else "-"
+	_loc["Crash site"].text = "Located" if site else "-"
 	_loc["Grid ref"].text = GridRef.label(site.map_position) if site else "-"
 	_submit.disabled = site == null
 
@@ -197,7 +209,7 @@ func _on_submit() -> void:
 	GameState.planet_id = _map.planet.id
 	GameState.region_id = _map.region.id
 	GameState.new_run(DataRegistry.crew_roles[_role.selected], crew_names(),
-		StringName(SEASONS[_season.selected]), _site.id)
+		StringName(SEASONS[_season.selected]), _site.id, _map.trail_map, _map.map_seed)
 	_submit.disabled = true
 	# zoom into the wall screen until it fills the view, then hand over to the trail
 	_screen_box.pivot_offset = Vector2.ZERO

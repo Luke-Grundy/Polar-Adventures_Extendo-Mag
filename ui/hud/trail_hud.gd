@@ -35,6 +35,13 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 
+	var band := ColorRect.new()
+	band.color = Color(0.02, 0.04, 0.08, 0.9)
+	band.position = Vector2(0, 400)
+	band.size = Vector2(640, 80)
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(band)
+
 	_heading.position = Vector2(8, 404)
 	_heading.size = Vector2(624, 18)
 	root.add_child(_heading)
@@ -60,6 +67,9 @@ func _ready() -> void:
 	_panel.position = Vector2(80, 40)
 	_panel.custom_minimum_size = Vector2(480, 0)
 	_panel.visible = false
+	var panel_style: StyleBoxFlat = _panel.get_theme_stylebox("panel").duplicate()
+	panel_style.bg_color = Color(0.02, 0.08, 0.14, 0.88)  # darker than the theme so long text stays readable
+	_panel.add_theme_stylebox_override("panel", panel_style)
 	_panel_box.add_theme_constant_override("separation", 6)
 	_panel.add_child(_panel_box)
 	root.add_child(_panel)
@@ -206,6 +216,8 @@ func _add_button(text: String, action: Callable) -> void:
 
 
 func _fit_panel() -> void:
+	_panel.size = Vector2(_panel.custom_minimum_size.x, 0)
+	await get_tree().process_frame  # wrapped labels know their height only after a layout pass
 	_panel.size = Vector2(_panel.custom_minimum_size.x, 0)
 	_panel.position.y = maxf(8.0, (400.0 - _panel.size.y) / 2.0)
 

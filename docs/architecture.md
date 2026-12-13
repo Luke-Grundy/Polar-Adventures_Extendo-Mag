@@ -14,7 +14,17 @@
 1. **System**: the star and every `PlanetInfo`, orbiting. Earth-like planets use the generator's `pixel_planet.gdshader` with their real terrain; the others use `pixel_variant.gdshader` (lava, ice, ringed gas giant, barren, dry). The landable planet blinks BEACON.
 2. **Planet**: Terra turns until the region's lon/lat faces the screen, with the lat/lon grid on.
 3. **Region**: `PolarTerrain` renders the north pole top-down from the same `TerrainGenerator`, with an 8x8 square grid and the region outlined.
-4. **Site**: the region's crop of that polar image with the trail map's 16x10 grid (`GridRef`, 40 px cells). Pick a landing site.
+4. **Site**: the region's crop of that polar image with the trail map's 16x10 grid (`GridRef`, 40 px cells). A freshly generated survey shows the crash sites and small icons for points of interest, but not the routes. Pick a crash site, or RESCAN for a new survey.
+
+## Generated trail maps
+
+`RegionInfo.make_trail_map(planet, seed)` runs `TrailGenerator` with the region's `LandmarkTemplate`s (`data/landmark_templates/`). It places the depot on the pole, crash sites along the bottom rows, and points of interest on free grid cells whose terrain biome matches a template (walrus herds on coasts, cliffs on mountains...). Every place gets one to three one-way trails to places closer to the depot, so there are no loops and everything reaches the goal. The same seed always gives the same map; saves store only `GameState.world_seed`. Turn `RegionInfo.generated` off to use the hand-made assignment map instead.
+
+On the trail, every place shows as an icon (`ui/screen/map_icons.gd`), but a route only appears once the crew has reached the place it leaves from (`GameState.is_trail_known`).
+
+## Hologram look
+
+Screens are see-through blue holograms. `ui/screen/hologram.gdshaderinc` holds the look (cyan tint that keeps some original hue, dark areas see-through, scanlines, a travelling band, flicker, glitch rows). `hologram_texture.gdshader` applies it to the wall screen's SubViewportContainer; `hologram_group.gdshader` applies it to the trail map's CanvasGroup, with the control room drawn behind. Panels and buttons get the matching translucent cyan from `ui/theme/polar_theme.tres`.
 
 Submitting fills `GameState`, zooms the screen to full view and loads the region scene, which uses the same terrain crop, grid and `CrtOverlay`, so the trail reads as the same screen.
 
@@ -32,7 +42,7 @@ Submitting fills `GameState`, zooms the screen to full view and loads the region
 
 | Assignment | Here |
 |---|---|
-| `trail_map` adjacency list | `TrailMap` with `Landmark` + `TrailEdge` resources, validated for loops and dead ends |
+| `trail_map` adjacency list | `TrailMap` with `Landmark` + `TrailEdge` resources, validated for loops and dead ends; generated per run by `TrailGenerator`, or the original hand-made map |
 | supplies dictionary | `Inventory` + `SupplyType` resources |
 | character classes | `CrewRole` resources (funds kept for when the store returns) |
 | `random_events` with RANDOM_NAME | `EventDeck` of `TravelEvent` with `{crew}`, weights, biome filters, supply effects |

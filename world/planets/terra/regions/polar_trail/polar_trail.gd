@@ -6,11 +6,11 @@ extends Node2D
 
 const LIGHT := Color(0.921569, 0.882353, 0.823529)
 const ICE := Color(0.27451, 0.372549, 0.54902)
-const DIM := Color(0.921569, 0.882353, 0.823529, 0.45)
-const BIOME_COLORS := {
-	&"sea_ice": Color("7fb8e6"), &"glacier": Color("cfe8ff"), &"tundra": Color("9cbf7a"),
-	&"mountains": Color("a39384"), &"polar": Color("f2d16b"),
-}
+const DIM := Color(0.921569, 0.882353, 0.823529, 0.6)
+const AMBER := Color("f2d16b")
+const GRID := Color(0.45, 0.85, 1.0, 0.35)
+## Terrain is dimmed so icons, routes and labels stand out on the hologram.
+const TERRAIN_TINT := Color(0.5, 0.5, 0.55)
 const QUIZ_LENGTH := 3
 
 var region: RegionInfo
@@ -20,18 +20,31 @@ var rover := Sprite2D.new()
 var _driven: Array[TrailEdge] = []
 var _terrain: Texture2D
 var _overlay := CrtOverlay.new()
+## The map is drawn into _layer inside a CanvasGroup, so the hologram shader can process it as one
+## image while the control room shows through behind.
+var _holo := CanvasGroup.new()
+var _layer := Node2D.new()
 
 @onready var hud: TrailHud = $TrailHud
 
 
 func _ready() -> void:
 	region = GameState.current_region()
-	trail_map = region.trail_map
+	trail_map = GameState.trail_map if GameState.trail_map else region.trail_map
 	var planet := DataRegistry.get_planet(GameState.planet_id)
 	if planet and planet.terrain_seed != 0:
 		_terrain = PolarTerrain.region_texture(planet, region)
+	var backdrop: Control = preload("res://ui/incident_report/control_room_backdrop.gd").new()
+	backdrop.modulate = Color(0.6, 0.6, 0.6)
+	add_child(backdrop)
+	var holo_mat := ShaderMaterial.new()
+	holo_mat.shader = preload("res://ui/screen/hologram_group.gdshader")
+	_holo.material = holo_mat
+	add_child(_holo)
+	_holo.add_child(_layer)
+	_layer.draw.connect(_draw_map)
 	add_child(_overlay)
-	_overlay.set_grid(GridRef.CELL, Vector2.ZERO, 0.3)
+	_overlay.set_grid(10000.0, Vector2.ZERO, 0.0)  # grid is drawn in the map; overlay only for the static flash
 	_overlay.flash(0.5)
 	travel.trail_map = trail_map
 	travel.event_deck = region.event_deck
@@ -42,7 +55,7 @@ func _ready() -> void:
 
 	rover.texture = preload("res://assets/sprites/rover/rover.png")
 	rover.scale = Vector2(0.5, 0.5)
-	add_child(rover)
+	_holo.add_child(rover)
 	rover.position = trail_map.get_landmark(GameState.current_landmark_id).map_position
 
 	hud.route_chosen.connect(_on_route_chosen)
@@ -85,7 +98,7 @@ func _drive(edge: TrailEdge) -> void:
 	var target := trail_map.get_landmark(edge.to_id)
 	rover.flip_h = target.map_position.x < rover.position.x
 	hud.set_heading(target.display_name, edge.distance_km)
-	queue_redraw()
+	_layer.queue_redraw()
 
 
 func _on_progressed(edge: TrailEdge, km_done: float) -> void:
@@ -107,7 +120,7 @@ func _on_arrived(landmark_id: StringName) -> void:
 	var landmark := trail_map.get_landmark(landmark_id)
 	hud.show_landmark("%s (grid %s)" % [landmark.display_name, GridRef.label(landmark.map_position)],
 		landmark.description, landmark.kind == Landmark.Kind.GOAL)
-	queue_redraw()
+	_layer.queue_redraw()
 
 
 func _on_quiz_finished(correct: int, asked: int) -> void:
@@ -122,33 +135,44 @@ func _end_journey(reached_goal: bool) -> void:
 	hud.show_finish(reached_goal)
 
 
-func _draw() -> void:
+func _draw_map() -> void:
+	var c := _layer
 	var font := ThemeDB.fallback_font
 	if _terrain:
-		draw_texture(_terrain, Vector2.ZERO)
-		draw_rect(Rect2(0, 0, 640, 400), Color(0.02, 0.03, 0.08, 0.3))
+		c.draw_texture(_terrain, Vector2.ZERO, TERRAIN_TINT)
 	else:
-		draw_rect(Rect2(0, 0, 640, 400), Color(0.113725, 0.168627, 0.32549))
-	# trails: dim for untravelled, bright for the route the crew has driven
+		c.draw_rect(Rect2(0, 0, 640, 400), Color(0.113725, 0.168627, 0.32549))
+	# square coordinate grid (GridRef cells)
+	for x in range(0, 641, int(GridRef.CELL)):
+		c.draw_line(Vector2(x, 0), Vector2(x, 400), GRID, 1.0)
+	for y in range(0, 401, int(GridRef.CELL)):
+		c.draw_line(Vector2(0, y), Vector2(640, y), GRID, 1.0)
+	# trails: only the ones the crew knows (out of places they've reached); driven ones brighter
 	for edge in trail_map.edges:
+		if not GameState.is_trail_known(edge):
+			continue
 		var a := trail_map.get_landmark(edge.from_id).map_position
 		var b := trail_map.get_landmark(edge.to_id).map_position
 		var color := LIGHT if edge in _driven else DIM
-		draw_line(a, b, color, 1.0)
+		if edge in _driven:
+			c.draw_line(a, b, color, 1.0)
+		else:
+			c.draw_dashed_line(a, b, color, 1.0, 4.0)
 		var mid := a.lerp(b, 0.55)
 		var dir := (b - a).normalized()
-		draw_colored_polygon(PackedVector2Array([mid + dir * 5, mid - dir * 3 + dir.orthogonal() * 3, mid - dir * 3 - dir.orthogonal() * 3]), color)
+		c.draw_colored_polygon(PackedVector2Array([mid + dir * 5, mid - dir * 3 + dir.orthogonal() * 3, mid - dir * 3 - dir.orthogonal() * 3]), color)
 		var km_pos := a.lerp(b, 0.4) + dir.orthogonal() * 8
-		draw_string_outline(font, km_pos, "%d" % edge.distance_km, HORIZONTAL_ALIGNMENT_CENTER, -1, 8, 3, Color.BLACK)
-		draw_string(font, km_pos, "%d" % edge.distance_km, HORIZONTAL_ALIGNMENT_CENTER, -1, 8, color)
-	# places
+		c.draw_string_outline(font, km_pos, "%d" % edge.distance_km, HORIZONTAL_ALIGNMENT_CENTER, -1, 8, 3, Color.BLACK)
+		c.draw_string(font, km_pos, "%d" % edge.distance_km, HORIZONTAL_ALIGNMENT_CENTER, -1, 8, color)
+	# places: every crash site and point of interest is visible as an icon
 	for landmark in trail_map.landmarks:
 		var p := landmark.map_position
-		var fill: Color = BIOME_COLORS.get(landmark.biome, LIGHT)
 		var visited := landmark.id in GameState.visited
-		var radius := 9.0 if landmark.kind == Landmark.Kind.GOAL else 6.0
-		draw_circle(p, radius, fill if visited else fill.darkened(0.55))
-		draw_arc(p, radius, 0, TAU, 24, LIGHT, 1.0)
-		var label_pos := p + Vector2(-60, radius + 11)
-		draw_string_outline(font, label_pos, landmark.display_name, HORIZONTAL_ALIGNMENT_CENTER, 120, 9, 3, Color.BLACK)
-		draw_string(font, label_pos, landmark.display_name, HORIZONTAL_ALIGNMENT_CENTER, 120, 9, LIGHT)
+		var color := Color.WHITE if visited else LIGHT
+		if landmark.kind == Landmark.Kind.GOAL:
+			color = AMBER
+		MapIcons.draw(c, landmark.icon, p, color, 1.5 if landmark.kind == Landmark.Kind.GOAL else 1.2)
+		if visited or landmark.kind != Landmark.Kind.LANDMARK:
+			var label_pos := p + Vector2(-60, 16)
+			c.draw_string_outline(font, label_pos, landmark.display_name, HORIZONTAL_ALIGNMENT_CENTER, 120, 9, 3, Color.BLACK)
+			c.draw_string(font, label_pos, landmark.display_name, HORIZONTAL_ALIGNMENT_CENTER, 120, 9, color)

@@ -1,13 +1,13 @@
-// Wall-screen look: a square yellow grid, scanlines and a soft vignette, drawn over whatever the
+// Wall-screen grid: a square cyan grid (optional scanlines and vignette), drawn over whatever the
 // screen shows. Used by the incident report screen and the trail map so they read as one screen.
 shader_type canvas_item;
 
-uniform vec4 grid_color : source_color = vec4(0.95, 0.85, 0.25, 0.35);
+uniform vec4 grid_color : source_color = vec4(0.45, 0.85, 1.0, 0.45);
 uniform float grid_cell = 25.0;      // in screen pixels
 uniform vec2 grid_offset = vec2(0.0); // where a grid line crosses, in screen pixels
 uniform float grid_opacity : hint_range(0.0, 1.0) = 1.0;
-uniform float scanline_strength : hint_range(0.0, 1.0) = 0.18;
-uniform float vignette : hint_range(0.0, 1.0) = 0.45;
+uniform float scanline_strength : hint_range(0.0, 1.0) = 0.0;
+uniform float vignette : hint_range(0.0, 1.0) = 0.0;
 uniform float flicker : hint_range(0.0, 1.0) = 0.0;  // set > 0 for a moment during transitions
 uniform vec2 screen_size = vec2(400.0, 300.0);
 

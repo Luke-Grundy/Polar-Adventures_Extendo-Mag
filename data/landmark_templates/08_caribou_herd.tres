@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="LandmarkTemplate" format=3]
+
+[ext_resource type="Script" path="res://systems/travel/landmark_template.gd" id="1_dgki2"]
+
+[resource]
+script = ExtResource("1_dgki2")
+id = &"caribou_herd"
+display_name = "Caribou herd"
+icon = &"herd"
+biomes = PackedStringArray("Tundra", "Taiga", "Grassland")
+weight = 1.2
+description = "A moving sea of antlers stretches across the tundra as hundreds of caribou travel over the snowy plain. Their hooves crunch against the frozen ground, uncovering patches of vegetation beneath the snow. Caribou are specially adapted to Arctic life: their broad hooves help distribute their weight on soft snow and provide traction on slippery surfaces. During winter, they dig through snow in search of lichens, an important food source. Your research crew has a rare opportunity to observe their migration and document their behaviour. Three routes branch away from the herd. The Ravine offers the most direct route toward the fuel depot, although its steep terrain presents serious risks. The Valley provides a gentler approach toward the Research station, while the trail toward the Walrus herd leads back across the frozen landscape. Choose carefully, as there will be no opportunity to return and explore the other routes."

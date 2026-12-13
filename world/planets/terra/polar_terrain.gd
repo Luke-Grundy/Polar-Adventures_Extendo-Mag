@@ -39,6 +39,18 @@ static func region_texture(planet: PlanetInfo, region: RegionInfo, map_size := V
 	return ImageTexture.create_from_image(crop)
 
 
+## A Callable(map_pos: Vector2) -> String giving the terrain biome name under a trail-map point.
+static func region_biome_sampler(planet: PlanetInfo, region: RegionInfo) -> Callable:
+	var generator := planet.make_generator()
+	var rect := region_rect(region)
+	var span := planet.polar_span_deg
+	var bearing := region.lon
+	return func(map_pos: Vector2) -> String:
+		var p := rect.position + map_pos * region.polar_scale
+		var lonlat := pixel_to_lonlat(p, IMAGE_SIZE, span, bearing)
+		return Biomes.NAMES[generator.classify(generator.sample(lonlat.x, lonlat.y))]
+
+
 static func build(generator: TerrainGenerator, span_deg: float, size: int, bearing := 0.0) -> Image:
 	var img := Image.create_empty(size, size, false, Image.FORMAT_RGBA8)
 	var half := size * 0.5

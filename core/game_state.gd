@@ -10,11 +10,17 @@ var inventory := Inventory.new()
 
 var planet_id: StringName = &"terra"
 var region_id: StringName = &"polar_trail"
+## Seed for the run's generated trail map; the map itself is rebuilt from it.
+var world_seed: int = 0
+var trail_map: TrailMap
 var current_landmark_id: StringName
 var visited: Array[StringName] = []
 
 
-func new_run(role: CrewRole, names: PackedStringArray, start_season: StringName, landing_site: StringName) -> void:
+func new_run(role: CrewRole, names: PackedStringArray, start_season: StringName, landing_site: StringName,
+		map: TrailMap = null, seed_value: int = 0) -> void:
+	world_seed = seed_value
+	trail_map = map if map else build_trail_map()
 	crew_role = role
 	crew_names = names
 	season = start_season
@@ -29,6 +35,16 @@ func current_region() -> RegionInfo:
 	return DataRegistry.get_region(planet_id, region_id)
 
 
+func build_trail_map() -> TrailMap:
+	var region := current_region()
+	return region.make_trail_map(DataRegistry.get_planet(planet_id), world_seed) if region else null
+
+
+## Trails the crew knows about: every trail out of a place they've been to.
+func is_trail_known(edge: TrailEdge) -> bool:
+	return edge.from_id in visited
+
+
 func to_dict() -> Dictionary:
 	return {
 		"crew_role": String(crew_role.id) if crew_role else "",
@@ -37,6 +53,7 @@ func to_dict() -> Dictionary:
 		"inventory": inventory.to_dict(),
 		"planet_id": String(planet_id),
 		"region_id": String(region_id),
+		"world_seed": world_seed,
 		"current_landmark_id": String(current_landmark_id),
 		"visited": visited.map(func(id): return String(id)),
 	}
@@ -50,6 +67,8 @@ func from_dict(data: Dictionary) -> void:
 	inventory.from_dict(data.get("inventory", {}))
 	planet_id = StringName(data.get("planet_id", "terra"))
 	region_id = StringName(data.get("region_id", "polar_trail"))
+	world_seed = int(data.get("world_seed", 0))
+	trail_map = build_trail_map()
 	current_landmark_id = StringName(data.get("current_landmark_id", ""))
 	visited.clear()
 	for id in data.get("visited", []):

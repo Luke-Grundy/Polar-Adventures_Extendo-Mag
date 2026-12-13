@@ -26,6 +26,9 @@ var stage: Stage = Stage.SYSTEM
 var planet: PlanetInfo        # the landable planet with the beacon
 var region: RegionInfo
 var selected_site: Landmark
+## The generated map for this report (rebuilt when the survey is rerolled).
+var trail_map: TrailMap
+var map_seed: int = 0
 
 var _content := Node2D.new()
 var _labels := Node2D.new()
@@ -36,6 +39,7 @@ var _stars := PackedVector2Array()
 var _time := 0.0
 var _hover: PlanetSprite
 var _busy := false
+var _turn_tween: Tween
 
 
 func _ready() -> void:
@@ -47,6 +51,7 @@ func _ready() -> void:
 		if p.is_landable() and planet == null:
 			planet = p
 	region = planet.regions[0] if planet else null
+	reroll()
 	add_child(_content)
 	add_child(_labels)
 	_labels.draw.connect(_draw_labels)
@@ -68,6 +73,16 @@ func _process(delta: float) -> void:
 func _orbit_position(p: PlanetInfo) -> Vector2:
 	var a := p.orbit_phase + _time * TAU / p.orbit_period_s
 	return CENTER + Vector2(cos(a), sin(a) * ORBIT_SQUASH) * p.orbit_radius
+
+
+## New survey: a fresh generated map of crash sites and points of interest.
+func reroll() -> void:
+	map_seed = randi()
+	trail_map = region.make_trail_map(planet, map_seed) if region else null
+	selected_site = null
+	if stage == Stage.SITE:
+		_overlay.flash()
+		_show_stage(Stage.SITE)
 
 
 # --- navigation --------------------------------------------------------------------------------
@@ -111,6 +126,9 @@ func _zoom_into(point: Vector2, next: Stage) -> void:
 
 func _show_stage(next: Stage) -> void:
 	stage = next
+	if _turn_tween:
+		_turn_tween.kill()
+		_turn_tween = null
 	_content.scale = Vector2.ONE
 	_content.position = Vector2.ZERO
 	for child in _content.get_children():
@@ -160,8 +178,8 @@ func _build_planet() -> void:
 	_content.add_child(_big_planet)
 	# turn the planet so the beacon (near the north pole) faces the screen
 	var start_lon := _big_planet.current_lon()
-	var tween := create_tween()
-	tween.tween_method(func(t: float):
+	_turn_tween = create_tween()
+	_turn_tween.tween_method(func(t: float):
 		_big_planet.face(lerp_angle(start_lon, region.lon, t), lerpf(0.0, region.lat - 0.25, t)),
 		0.0, 1.0, 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	status.emit("%s. %s Beacon at %s. Press REFINE to scan the pole." % [planet.display_name, planet.scan_note, _lonlat_text(region.lon, region.lat)])
@@ -183,13 +201,14 @@ func _build_site() -> void:
 	var map := Sprite2D.new()
 	map.centered = false
 	map.texture = PolarTerrain.region_texture(planet, region)
+	map.modulate = Color(0.5, 0.5, 0.55)
 	map.scale = Vector2(SITE_SCALE, SITE_SCALE)
 	map.position = SITE_ORIGIN
 	_content.add_child(map)
 	if selected_site:
 		_announce_site(selected_site)
 	else:
-		status.emit("%s. Select a landing site (blinking squares)." % region.display_name)
+		status.emit("%d crash sites found. Select the one your crew is at. Icons mark points of interest; routes between them are unknown." % trail_map.landing_sites().size())
 
 
 # --- input -------------------------------------------------------------------------------------
@@ -220,7 +239,7 @@ func _click(pos: Vector2) -> void:
 			if _region_rect_on_screen().grow(6).has_point(pos):
 				refine()
 		Stage.SITE:
-			for site in region.trail_map.landing_sites():
+			for site in trail_map.landing_sites():
 				if _site_to_screen(site.map_position).distance_to(pos) < 12:
 					selected_site = site
 					_announce_site(site)
@@ -254,7 +273,8 @@ func _blink(rate := 2.0) -> bool:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, SIZE), Color("02030a"))
+	# faint backing so the hologram reads as a surface; the room shows through
+	draw_rect(Rect2(Vector2.ZERO, SIZE), Color(0.02, 0.06, 0.12, 0.35))
 	for s in _stars:
 		draw_rect(Rect2(s, Vector2.ONE), Color(1, 1, 1, 0.5))
 	if stage == Stage.SYSTEM:
@@ -303,29 +323,31 @@ func _draw_site(font: Font) -> void:
 		_labels.draw_string(font, SITE_ORIGIN + Vector2(i * cell + 2, 9), GridRef.column_name(i), HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color(AMBER, 0.8))
 	for i in 10:
 		_labels.draw_string(font, SITE_ORIGIN + Vector2(2, i * cell + 18), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color(AMBER, 0.8))
-	var trail_map := region.trail_map
-	for edge in trail_map.edges:
-		var a := _site_to_screen(trail_map.get_landmark(edge.from_id).map_position)
-		var b := _site_to_screen(trail_map.get_landmark(edge.to_id).map_position)
-		_labels.draw_line(a, b, Color(0.0, 0.0, 0.0, 0.45), 1.0)
+	# routes are unknown from orbit: only crash sites and point-of-interest icons show
 	for landmark in trail_map.landmarks:
 		var p := _site_to_screen(landmark.map_position)
-		if landmark.kind == Landmark.Kind.LANDING_SITE:
-			var chosen := landmark == selected_site
-			var color := AMBER if chosen else Color("d9534f")
-			if chosen or _blink():
-				_labels.draw_rect(Rect2(p - Vector2(5, 5), Vector2(10, 10)), color, false, 1.0)
-			_labels.draw_rect(Rect2(p - Vector2(2, 2), Vector2(4, 4)), color)
-			_labels.draw_string_outline(font, p + Vector2(-50, 16), landmark.display_name, HORIZONTAL_ALIGNMENT_CENTER, 100, 8, 3, Color.BLACK)
-			_labels.draw_string(font, p + Vector2(-50, 16), landmark.display_name, HORIZONTAL_ALIGNMENT_CENTER, 100, 8, color)
-		else:
-			_labels.draw_rect(Rect2(p - Vector2(1.5, 1.5), Vector2(3, 3)), Color(0, 0, 0, 0.6))
-	_header("%s  //  SELECT LANDING SITE" % region.id.to_upper())
+		match landmark.kind:
+			Landmark.Kind.LANDING_SITE:
+				var chosen := landmark == selected_site
+				var color := AMBER if chosen else Color("ff6b5b")
+				if chosen or _blink():
+					_labels.draw_rect(Rect2(p - Vector2(7, 7), Vector2(14, 14)), color, false, 1.0)
+				MapIcons.draw(_labels, &"crash", p, color, 0.9)
+				var text := GridRef.label(landmark.map_position)
+				_labels.draw_string_outline(font, p + Vector2(-30, 17), text, HORIZONTAL_ALIGNMENT_CENTER, 60, 8, 3, Color.BLACK)
+				_labels.draw_string(font, p + Vector2(-30, 17), text, HORIZONTAL_ALIGNMENT_CENTER, 60, 8, color)
+			Landmark.Kind.GOAL:
+				MapIcons.draw(_labels, landmark.icon, p, AMBER, 1.0)
+				_labels.draw_string_outline(font, p + Vector2(-50, 14), "FUEL DEPOT", HORIZONTAL_ALIGNMENT_CENTER, 100, 8, 3, Color.BLACK)
+				_labels.draw_string(font, p + Vector2(-50, 14), "FUEL DEPOT", HORIZONTAL_ALIGNMENT_CENTER, 100, 8, AMBER)
+			_:
+				MapIcons.draw(_labels, landmark.icon, p, Color.WHITE, 0.8)
+	_header("%s  //  SURVEY %06X  //  SELECT CRASH SITE" % [region.id.to_upper(), map_seed & 0xFFFFFF])
 
 
 func _header(text: String) -> void:
 	var font := ThemeDB.fallback_font
-	_labels.draw_rect(Rect2(0, 0, SIZE.x, 13), Color(0, 0, 0, 0.6))
+	_labels.draw_rect(Rect2(0, 0, SIZE.x, 13), Color(0.1, 0.3, 0.5, 0.5))
 	_labels.draw_string(font, Vector2(4, 10), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, AMBER)
 
 
