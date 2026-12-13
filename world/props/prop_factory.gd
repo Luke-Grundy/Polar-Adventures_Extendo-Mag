@@ -63,6 +63,10 @@ static func make(icon: StringName, rng_seed := 0) -> Node3D:
 
 ## The expedition rover: tracked base and a cabin.
 static func rover() -> Node3D:
+	for ext in [".glb", ".tscn", ".gltf"]:
+		var path: String = MODEL_DIR + "rover" + ext
+		if ResourceLoader.exists(path):
+			return (load(path) as PackedScene).instantiate()
 	var root := Node3D.new()
 	root.name = "Rover"
 	for side in [-1, 1]:
