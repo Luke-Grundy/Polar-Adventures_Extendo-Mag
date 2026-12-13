@@ -9,6 +9,8 @@
 
 ![concept](../../../assets/concepts/polar_trail/research_station.png)
 
+> **Update (Luke, Dec 13):** the brutalist buildings are ruins of the old settlement: places to scavenge resources or shelter from a storm. The larger blocks also inspire the North Pole Fuel Depot megastructure.
+
 ## Pitch
 
 A brutalist concrete station, stacked and cantilevered blocks with a long lit observation band, standing alone on the tundra. Solid, a little stern, and the warmest light for miles.
