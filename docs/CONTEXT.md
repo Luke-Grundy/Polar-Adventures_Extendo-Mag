@@ -27,7 +27,28 @@ One universal world seed (`WorldSeed` autoload) builds everything deterministica
 | 3D trail | `world/planets/terra/regions/polar_trail/trail_world_3d.tscn`, `world/render/` | `PixelWorldView` (640x360 SubViewport), `CameraRig` (Micro/Macro/Cabin), `PixelMaterials` |
 | Props/models | `assets/models/`, `world/props/` | `PropFactory` (drop `assets/models/props/<icon>.tscn`), `CrewModel`, rover.tscn, depot.tscn |
 | HUD | `ui/hud/trail_hud.tscn` | `TrailHud` |
+| Shaders | `assets/shaders/` (Luke's toon/outline/water), `world/solar_system/shaders/` | only via `PixelMaterials` |
 | Fonts | `assets/fonts/`, `ui/theme/pixel_text_theme.tres` | Silkscreen 8 body (theme default), Press Start 2P 8 headings via type variations `Heading` / `HeadingButton`; native 8 px, no size overrides |
+| Tests | `tests/run_checks.gd` (must pass), `tests/qa_matrix.gd`, `world/solar_system/tests/solar_system_check.gd`, `tests/camera_check.gd` (Vulkan) | |
+
+## Teams and what they own
+
+Each team is a Claude thread; restart one by opening a thread that follows its guide.
+
+| Team | Guide | Owns |
+|---|---|---|
+| Integration & Systems | `systems/` | `core/`, `systems/` (not rover), `tests/run_checks.gd`, `tools/bake_scenes.gd`, `project.godot`, `export_presets.cfg`, trail world scene/script, `incident_report.*`, `ui/hud/`, repo docs. Merge gate for `claude/godot-base` |
+| Planets & Terrain | `planets_terrain/` | `world/solar_system/`, `ui/incident_report/map_screen.*`, `world/planets/terra/polar_terrain.gd`, `addons/terrain_3d/` |
+| Camera & Rendering | `camera_rendering/` | `world/render/camera_rig.gd`, `texel_shift.gdshader`, `tests/camera_check.gd`; shares `pixel_world_view.*` |
+| Modelling | `modelling/` | `source_art/`, `assets/models/`, `assets/sprites/`, `tools/character-pipeline/` |
+| Art & Design | `art_design/` | `assets/concepts/`, `docs/design/`, `ui/theme/`, `world/props/art_*`, palette |
+| Narrative & Science | `narrative_science/` | text fields in `data/narrative/`, `data/landmark_templates/`, `data/crew_roles/`, events, quiz |
+| Rover & Inventory | `rover_inventory/` | `systems/rover/`, `data/rovers/`, `data/supplies/` numbers, `ui/rover_diagnostics/` |
+| QA & Playtest | `qa_playtest/` | `tests/qa_playtest.gd`, `tests/qa_matrix.gd`, build smoke tests |
+
+Shared by all: `assets/shaders/`, `docs/architecture.md`. Cross-team asks go in
+`docs/departments/<team>/inbox/YYYY-MM-DD_topic.md` (what, why, files, design doc link); the
+owner moves it to `done/`. Message the thread too if urgent; the note is the record.
 
 ## Wall screen in one paragraph
 
