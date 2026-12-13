@@ -59,7 +59,7 @@ var selected_site: Landmark
 var trail_map: TrailMap
 var map_seed: int = 0
 var _planet_sprites: Array[PlanetSprite] = []
-var _big_planet: PlanetSprite
+var _big_planet: PlanetGlobe   # 3D layered planet: surface, atmosphere, lon/lat grid
 var _stars := PackedVector2Array()
 var _time := 0.0
 var _hover: PlanetSprite
@@ -101,7 +101,7 @@ func _process(delta: float) -> void:
 			sprite.position = _orbit_position(sprite.planet)
 			# light each planet from the star's side
 			var to_star := (CENTER - sprite.position).normalized()
-			sprite.material.set_shader_parameter("light_dir", Vector2(to_star.x, to_star.y))
+			sprite.set_light_dir(to_star)
 	_labels.queue_redraw()
 
 
@@ -220,12 +220,12 @@ func _build_system() -> void:
 
 func _build_planet() -> void:
 	_overlay.set_grid(space_grid_cell, Vector2.ZERO, space_grid_opacity)
-	_big_planet = PlanetSprite.new()
+	_big_planet = PlanetGlobe.new()
 	_big_planet.setup(planet, 210)
 	_big_planet.position = CENTER
+	_big_planet.set_light_dir(Vector2(-0.6, -0.4), 0.9)
 	_big_planet.set_grid(true)
 	_big_planet.set_marker(true, region.lon, region.lat, 0.1)
-	_big_planet.material.set_shader_parameter("light_depth", 0.9)
 	_content.add_child(_big_planet)
 	# turn the planet so the beacon (near the north pole) faces the screen
 	var start_lon := _big_planet.current_lon()
@@ -241,8 +241,8 @@ func _build_region() -> void:
 	_overlay.set_grid(64.0 * POLAR_SCALE, POLAR_ORIGIN, map_grid_opacity)
 	var map := Sprite2D.new()
 	map.centered = false
-	map.texture = PolarTerrain.texture_for(planet, region.lon)
-	map.scale = Vector2(POLAR_SCALE, POLAR_SCALE)
+	# top-down pole from the terrain generator, coloured by the 3D ground textures (drawn 1:1)
+	map.texture = RegionMap.texture(RegionMap.polar_image(planet, region, int(PolarTerrain.IMAGE_SIZE * POLAR_SCALE)))
 	map.position = POLAR_ORIGIN
 	_content.add_child(map)
 	status.emit(NarrativeFill.fill(NarrativeFill.copy().scan_region, {"planet": planet.display_name}))
@@ -252,7 +252,8 @@ func _build_site() -> void:
 	_overlay.set_grid(GridRef.CELL * SITE_SCALE, SITE_ORIGIN, map_grid_opacity)
 	var map := Sprite2D.new()
 	map.centered = false
-	map.texture = PolarTerrain.region_texture(planet, region)
+	# one pixel per trail-map pixel, sampled exactly where the 3D ground samples
+	map.texture = RegionMap.texture(RegionMap.site_image(planet, region))
 	map.modulate = site_terrain_tint
 	map.scale = Vector2(SITE_SCALE, SITE_SCALE)
 	map.position = SITE_ORIGIN

@@ -23,9 +23,29 @@ const HOLO := Color(0.55, 0.9, 1.0)
 ## How far the wall screen scales up during the zoom.
 @export var zoom_in_scale := 1.6
 
+@export_group("Hologram")
+## Stages shown as a plain picture (no blue hologram filter). Others get the hologram look.
+@export var plain_on_system := true
+@export var plain_on_planet := true
+## Seconds the filter takes to fade in or out between stages.
+@export var hologram_fade_seconds := 0.4
+
+@export_group("Screen focus")
+## F (or mouse wheel up over a screen) zooms that screen to fill the view; F again, Esc or
+## wheel down goes back. The screen keeps working while focused.
+@export var focus_key := KEY_F
+@export var focus_seconds := 0.35
+## Colour laid over the room behind a focused screen (the hologram is see-through).
+@export var focus_shade := Color(0.02, 0.03, 0.06, 0.92)
+
 # --- state --------------------------------------------------------------------------------------
 
 var _site: Landmark
+## The screen currently zoomed to fill the view (null = normal room view), and where it came from.
+var _focused: Control
+var _focus_home := {}   # Control -> [position, scale, z_index]
+var _holo_tween: Tween
+var _focus_shade: ColorRect   # dims the room behind a focused screen
 
 # --- nodes (saved in incident_report.tscn; built in code only without the scene) ---------------
 
@@ -107,6 +127,7 @@ func crew_names() -> PackedStringArray:
 # --- signal handlers ----------------------------------------------------------------------------
 
 func _on_stage_changed(stage: MapScreen.Stage) -> void:
+	_fade_hologram(stage)
 	_back.disabled = stage == MapScreen.Stage.SYSTEM
 	_refine.disabled = not _map.can_refine()
 	_rescan.visible = stage == MapScreen.Stage.SITE
@@ -150,6 +171,90 @@ func _on_submit() -> void:
 	tween.tween_property(_screen_box, "position", Vector2.ZERO, zoom_in_seconds).set_trans(Tween.TRANS_CUBIC)
 	tween.tween_property(_screen_box, "scale", Vector2.ONE * zoom_in_scale, zoom_in_seconds).set_trans(Tween.TRANS_CUBIC)
 	tween.chain().tween_callback(func(): get_tree().change_scene_to_file(_map.region.scene_path))
+
+# --- hologram filter per stage -----------------------------------------------------------------
+
+## Space views (solar system, planet) show the plain picture; the maps keep the hologram look.
+func _fade_hologram(stage: MapScreen.Stage) -> void:
+	var holo: ShaderMaterial = _screen_box.material
+	if holo == null:
+		return
+	var plain := (stage == MapScreen.Stage.SYSTEM and plain_on_system) \
+			or (stage == MapScreen.Stage.PLANET and plain_on_planet)
+	var from = holo.get_shader_parameter("holo_amount")
+	if from == null:
+		from = 1.0   # unset uniform = the shader's default (full hologram)
+	if _holo_tween:
+		_holo_tween.kill()
+	_holo_tween = create_tween()
+	_holo_tween.tween_method(func(v: float): holo.set_shader_parameter("holo_amount", v),
+		float(from), 0.0 if plain else 1.0, hologram_fade_seconds)
+
+# --- screen focus ---------------------------------------------------------------------------------
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == focus_key and not _typing():
+			if _focused:
+				unfocus_screen()
+			else:
+				focus_screen(_screen_box)
+		elif event.keycode == KEY_ESCAPE and _focused:
+			unfocus_screen()
+	elif event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP and not _focused \
+				and _screen_box.get_global_rect().has_point(event.position):
+			focus_screen(_screen_box)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and _focused:
+			unfocus_screen()
+
+
+## Zooms [param screen] so it fills the view (centred, aspect kept), on top of everything.
+func focus_screen(screen: Control) -> void:
+	if _focused:
+		unfocus_screen()
+	_focused = screen
+	_focus_home[screen] = [screen.position, screen.scale, screen.z_index]
+	var view := get_viewport_rect().size
+	var fit := minf(view.x / screen.size.x, view.y / screen.size.y)
+	screen.pivot_offset = Vector2.ZERO
+	screen.z_index = 10
+	_shade().z_index = 9
+	var tween := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.tween_property(_focus_shade, "color:a", focus_shade.a, focus_seconds)
+	tween.tween_property(screen, "scale", Vector2.ONE * fit, focus_seconds)
+	tween.tween_property(screen, "position", (view - screen.size * fit) * 0.5, focus_seconds)
+
+
+## Puts the focused screen back in its place in the room.
+func unfocus_screen() -> void:
+	if _focused == null:
+		return
+	var screen := _focused
+	var home: Array = _focus_home[screen]
+	_focused = null
+	var tween := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.tween_property(screen, "position", home[0], focus_seconds)
+	tween.tween_property(screen, "scale", home[1], focus_seconds)
+	tween.tween_property(_focus_shade, "color:a", 0.0, focus_seconds)
+	tween.chain().tween_callback(func(): screen.z_index = home[2])
+
+
+## The full-view shade behind a focused screen (made on first use, ignores the mouse).
+func _shade() -> ColorRect:
+	if _focus_shade == null:
+		_focus_shade = ColorRect.new()
+		_focus_shade.name = "FocusShade"
+		_focus_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_focus_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_focus_shade.color = Color(focus_shade, 0.0)
+		add_child(_focus_shade)
+	return _focus_shade
+
+
+## True while a text field has the keyboard, so typing "f" in a name doesn't zoom.
+func _typing() -> bool:
+	return get_viewport().gui_get_focus_owner() is LineEdit
 
 # --- default node tree (tools/bake_scenes.gd saves it as incident_report.tscn) ------------------
 
