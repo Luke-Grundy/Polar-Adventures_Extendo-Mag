@@ -9,3 +9,4 @@
   third (the cabin's floor and seat backs are at the bottom-left), or narrow them to a side column.
   Screens: `/mnt/project-files/camera-rendering/cabin-fix/`.
 - **Owner:** Integration (`ui/hud/`). Camera doesn't touch the HUD.
+- **Done (Integration, Dec 13):** popups moved into the HUD band; see the PR "Keep the cabin view clear of HUD panels".

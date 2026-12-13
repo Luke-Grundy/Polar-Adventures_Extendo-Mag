@@ -216,6 +216,27 @@ func _initialize() -> void:
 	hud._diagnostics.close()
 	await process_frame
 	_check(hud._diagnostics == null, "diagnostics close")
+
+	# HUD popups live in the band under the 640x360 world view, so the cabin at stops stays clear
+	var band_bottom := 480.0
+	hud.ask_route("Ice Shelf Edge", PackedStringArray(["Pressure Ridge (40 km)", "Walrus Herd (55 km)", "Frozen Lake (70 km)"]))
+	await process_frame
+	await process_frame
+	var panel: Control = hud._panel
+	_check(is_equal_approx(panel.get_global_rect().end.y, band_bottom) and hud.panel_rise() == 0.0,
+		"route choice sits in the HUD band, off the world view (rise %d px)" % hud.panel_rise())
+	hud._close_panel()
+	var worst := 0.0
+	for template in region.landmark_templates:
+		hud.show_landmark("%s (grid C4)" % template.display_name, template.description, false)
+		await process_frame
+		await process_frame
+		worst = maxf(worst, hud.panel_rise())
+		_check(is_equal_approx(panel.get_global_rect().end.y, band_bottom), "landmark panel is docked to the bottom (%s)" % template.display_name)
+		_check(hud._body.max_lines_visible == -1, "landmark text fits without cutting lines (%s): shorten it or raise panel_max_rise" % template.display_name)
+		hud._close_panel()
+	_check(worst <= hud.panel_max_rise, "landmark panels rise at most %d px over the world view (worst %d)" % [hud.panel_max_rise, worst])
+	print("  longest landmark panel rises %d px over the world view" % worst)
 	_finish()
 
 

@@ -83,6 +83,15 @@ Art (PR 2, 5), Modelling crew (PR 3), haul truck (PR 8), depot megastructure (PR
 (PR 6), Terrain rework + Terrain3D 1.1.0 (PR 7), rover cargo (PR 9, 10), QA fixes (PR 12),
 Camera v2 + cabin view, Planets bundles (live screen, seeded system, orbit stage, wall-screen 2).
 
+## HUD keeps the world view clear (Dec 13)
+
+Stop panels (route choice, landmark arrival) covered the middle of the new cabin shot. Every
+TrailHud popup now lives in the 640x120 band under the 640x360 world view: `Band > Status`
+(heading, supplies, event) swaps for `Band > Panel` (Title, Body, Choices row). Text uses
+`pixel_text_theme.tres` (Press Start 2P 8 titles/heading, Silkscreen 8 body), no size overrides.
+Long text may rise up to `panel_max_rise` (40 px) over the cabin floor; today's longest landmark
+fits the band. run_checks covers route and every landmark template.
+
 ## Known issues and next
 
 - Cloud only: Vulkan on llvmpipe segfaults in the 3D trail with perspective cameras (Terrain3D
