@@ -57,3 +57,7 @@ renderer/rendering_method="forward_plus"
 renderer/rendering_method.mobile="mobile"
 environment/defaults/default_clear_color=Color(0.0196078, 0.0235294, 0.0470588, 1)
 2d/snap/snap_2d_transforms_to_pixel=true
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/terrain_3d/plugin.cfg")

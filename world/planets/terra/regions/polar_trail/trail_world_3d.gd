@@ -20,7 +20,9 @@ const PROP_OFFSET_M := Vector2(-5.0, -5.0)
 const CREW_WALK_SPEED := 1.4
 
 var view := PixelWorldView.new()
-var terrain := RegionTerrain3D.new()
+## PlanetTerrain3D (Terrain3D plugin) when the extension is loaded, else the RegionTerrain3D
+## stand-in. Both offer build(), height_at(map_pos) and map_to_world(map_pos).
+var terrain: Node3D
 var rover: Node3D
 var crew := Node3D.new()
 var _routes := MeshInstance3D.new()
@@ -39,8 +41,12 @@ func _ready() -> void:
 
 	add_child(view)
 	move_child(view, 0)
-	terrain.build(PolarTerrain.region_sampler(planet, region))
-	view.world.add_child(terrain)
+	if ClassDB.class_exists(&"Terrain3D"):
+		terrain = PlanetTerrain3D.create_for(planet, region, view.world, view.camera)
+	else:
+		terrain = RegionTerrain3D.new()
+		terrain.build(PolarTerrain.region_sampler(planet, region))
+		view.world.add_child(terrain)
 	for landmark in trail_map.landmarks:
 		var prop := PropFactory.make(landmark.icon, hash(landmark.id))
 		# set the prop back from the stop so the rover parks beside it, not on top of it
@@ -134,7 +140,7 @@ func _on_progressed(edge: TrailEdge, km_done: float) -> void:
 	var b := trail_map.get_landmark(edge.to_id).map_position
 	var map_pos := a.lerp(b, km_done / edge.distance_km)
 	rover.position = terrain.map_to_world(map_pos)
-	var ahead := terrain.map_to_world(a.lerp(b, minf(km_done / edge.distance_km + 0.02, 1.0)))
+	var ahead: Vector3 = terrain.map_to_world(a.lerp(b, minf(km_done / edge.distance_km + 0.02, 1.0)))
 	if ahead.distance_to(rover.position) > 0.01:
 		rover.look_at(Vector3(ahead.x, rover.position.y, ahead.z), Vector3.UP, true)
 	hud.set_heading(trail_map.get_landmark(edge.to_id).display_name, travel.km_remaining())
@@ -187,8 +193,8 @@ func _rebuild_routes() -> void:
 		for i in steps:
 			if i % 2 == 1 and not edge in _driven:
 				continue  # dashed while untravelled
-			var p0 := terrain.map_to_world(a.lerp(b, float(i) / steps)) + Vector3.UP * 0.25
-			var p1 := terrain.map_to_world(a.lerp(b, float(i + 1) / steps)) + Vector3.UP * 0.25
+			var p0: Vector3 = terrain.map_to_world(a.lerp(b, float(i) / steps)) + Vector3.UP * 0.25
+			var p1: Vector3 = terrain.map_to_world(a.lerp(b, float(i + 1) / steps)) + Vector3.UP * 0.25
 			mesh.surface_set_color(color)
 			mesh.surface_add_vertex(p0)
 			mesh.surface_set_color(color)
@@ -202,7 +208,7 @@ func _draw_labels() -> void:
 		var visited := landmark.id in GameState.visited
 		if not visited and landmark.kind == Landmark.Kind.LANDMARK:
 			continue
-		var world_pos := terrain.map_to_world(landmark.map_position) + Vector3.UP * 4.5
+		var world_pos: Vector3 = terrain.map_to_world(landmark.map_position) + Vector3.UP * 4.5
 		if not view.is_visible_point(world_pos):
 			continue
 		var p := view.project(world_pos)

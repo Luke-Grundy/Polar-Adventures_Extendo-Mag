@@ -51,9 +51,11 @@ void vertex() {
 
 void fragment(){
 	// https://www.youtube.com/watch?v=Jq3he9Lbj7M
-	float depth = texture(DEPTH_TEXTURE, SCREEN_UV).r;
-	depth = depth * 2.0 - 1.0;
-	depth = PROJECTION_MATRIX[3][2] / (depth + PROJECTION_MATRIX[2][2]);
+	// Linear depth via the inverse projection so it works for orthographic cameras too
+	// (the original perspective-only formula turned the whole plane into foam under the iso camera).
+	float raw_depth = texture(DEPTH_TEXTURE, SCREEN_UV).r;
+	vec4 scene_view = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, raw_depth, 1.0);
+	float depth = -scene_view.z / scene_view.w;
 	depth = depth + VERTEX.z;
 	depth = exp(-depth * beer_factor);
 	depth = 1.0 - depth;
