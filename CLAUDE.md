@@ -14,3 +14,7 @@ This repo is shared by several "department" threads (Art & Design, Modelling, Wo
 ## Gotcha
 
 Scripts run with `-s` compile before autoloads are registered, so in tests don't use static types for classes whose scripts mention an autoload (TrailHud, RoverTravel). Use untyped variables there.
+
+`pixel_planet.gdshader` needs `effect_map` and `marker_map` set, or the planet renders washed-out white. Use `PlanetSprite`, which handles it.
+
+Screenshots without the Godot MCP: write a throwaway `-s` script that saves `root.get_texture().get_image()` and run it with `xvfb-run godot --rendering-driver opengl3 --resolution 640x480 -s <script>`.

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="PlanetInfo" format=3]
+
+[ext_resource type="Script" path="res://systems/world/region_info.gd" id="1_1iotl"]
+[ext_resource type="Script" path="res://systems/world/planet_info.gd" id="2_vkuwm"]
+
+[resource]
+script = ExtResource("2_vkuwm")
+id = &"dust"
+display_name = "Dust"
+look = 1
+scan_note = "Airless rock, heavily cratered. No signal."
+orbit_radius = 182.0
+orbit_period_s = 120.0
+orbit_phase = 1.1
+size_px = 12
+palette = PackedColorArray(0.23137255, 0.21176471, 0.2509804, 1, 0.36078432, 0.33333334, 0.3764706, 1, 0.5176471, 0.48235294, 0.50980395, 1, 0.70980394, 0.6745098, 0.65882355, 1)
+glow_color = Color(1, 1, 1, 1)
+atmosphere_color = Color(0, 0, 0, 0)

@@ -9,6 +9,10 @@ extends Resource
 ## lon in [-PI, PI) with east = +x, lat in [-PI/2, PI/2] with north = up (radians).
 @export_range(-180, 180, 0.1, "radians_as_degrees") var lon: float = 0.0
 @export_range(-90, 90, 0.1, "radians_as_degrees") var lat: float = 0.0
+## Polar regions only: the trail-map point that sits on the pole, and polar-image pixels per
+## trail-map pixel. The region runs away from the pole along [member lon] (see PolarTerrain).
+@export var polar_anchor := Vector2(322, 56)
+@export var polar_scale := 0.5
 @export_file("*.tscn") var scene_path: String
 @export var trail_map: TrailMap
 @export var event_deck: EventDeck

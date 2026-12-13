@@ -7,6 +7,17 @@
 3. **Region** (`regions/<id>/region.tres`, a `RegionInfo`): a playable area at a lon/lat on the planet, with its own scene and data. Polar Adventures is `terra/polar_trail`.
 4. **Landmark scenes** (optional, `Landmark.scene_path`): detailed scenes for a single place, built later by World & Level.
 
+## Opening: the incident report
+
+`ui/incident_report/` is the main scene. A placeholder 2D control room (`control_room_backdrop.gd`) holds a 400x300 wall screen (a SubViewport running `MapScreen`) and the report form. `MapScreen` narrows the landing site in four steps, each a zoom:
+
+1. **System**: the star and every `PlanetInfo`, orbiting. Earth-like planets use the generator's `pixel_planet.gdshader` with their real terrain; the others use `pixel_variant.gdshader` (lava, ice, ringed gas giant, barren, dry). The landable planet blinks BEACON.
+2. **Planet**: Terra turns until the region's lon/lat faces the screen, with the lat/lon grid on.
+3. **Region**: `PolarTerrain` renders the north pole top-down from the same `TerrainGenerator`, with an 8x8 square grid and the region outlined.
+4. **Site**: the region's crop of that polar image with the trail map's 16x10 grid (`GridRef`, 40 px cells). Pick a landing site.
+
+Submitting fills `GameState`, zooms the screen to full view and loads the region scene, which uses the same terrain crop, grid and `CrtOverlay`, so the trail reads as the same screen.
+
 ## Data flow
 
 - `DataRegistry` loads everything under `data/` and every `world/planets/*/planet.tres` at start-up. Drop in a new `.tres` and it appears; no code change.

@@ -28,6 +28,21 @@ func _initialize() -> void:
 	_check(region.question_bank.reward_for(3, 3) == {"food": 30, "water": 15, "equipment": 1}, "quiz reward matches assignment")
 	_check(region.event_deck.events.size() == 9, "9 travel events")
 
+	# Solar system: one landable Earth-like planet, every other planet a distinct look.
+	_check(registry.planets.size() == 5, "5 planets in the system")
+	var looks := {}
+	var landable := 0
+	for p in registry.planets:
+		looks[p.look] = true
+		if p.is_landable():
+			landable += 1
+			_check(p.look == PlanetInfo.Look.EARTH_LIKE and p.terrain_seed != 0, "landable planet is Earth-like with a terrain seed")
+	_check(looks.size() == 5, "each planet has its own look")
+	_check(landable == 1, "exactly one landable planet (the beacon)")
+	var image_rect := Rect2(0, 0, PolarTerrain.IMAGE_SIZE, PolarTerrain.IMAGE_SIZE)
+	_check(image_rect.encloses(PolarTerrain.region_rect(region)), "trail region fits on the polar map")
+	_check(GridRef.label(Vector2(236, 366)) == "F10", "grid refs: Frozen Sea is F10")
+
 	# Every landing site must reach the depot by always taking the first trail.
 	for site in region.trail_map.landing_sites():
 		var here: StringName = site.id

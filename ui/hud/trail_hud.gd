@@ -120,7 +120,7 @@ func show_finish(reached_goal: bool) -> void:
 	var body := "Your crew made it to the North Pole Fuel Depot. Secure the fuel and prepare for the return to the ship." if reached_goal else "The crew turns back toward the ship."
 	mode = &"finish"
 	_open_panel(title, body, true)
-	_add_button("Back to title", func(): get_tree().change_scene_to_file("res://ui/main_menu/main_menu.tscn"))
+	_add_button("File a new report", func(): get_tree().change_scene_to_file("res://ui/incident_report/incident_report.tscn"))
 
 
 func _open_pause() -> void:

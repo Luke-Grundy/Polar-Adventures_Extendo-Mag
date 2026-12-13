@@ -150,8 +150,9 @@ func _init() -> void:
 	region.id = &"polar_trail"
 	region.display_name = "Polar Adventures: the trail to the North Pole Fuel Depot"
 	region.summary = "The crew's ship is stranded in an ice-age future Arctic. Drive the rover across the ice to the North Pole Fuel Depot and bring back fuel, documenting wildlife and fossils on the way."
-	region.lon = 0.0
-	region.lat = deg_to_rad(80.0)  # high Arctic, just below the pole
+	# The region runs from the pole (the depot) out along this bearing, toward the coast.
+	region.lon = deg_to_rad(133.0)
+	region.lat = deg_to_rad(78.0)
 	region.scene_path = REGION_DIR.path_join("polar_trail.tscn")
 	region.trail_map = load(REGION_DIR.path_join("trail_map.tres"))
 	region.event_deck = load(REGION_DIR.path_join("event_deck.tres"))
@@ -161,6 +162,9 @@ func _init() -> void:
 	var planet := PlanetInfo.new()
 	planet.id = &"terra"
 	planet.display_name = "Terra"
+	planet.profile_name = "Terra"
+	planet.terrain_seed = 1185
+	planet.polar_span_deg = 40.0
 	planet.regions.append(load(REGION_DIR.path_join("region.tres")))
 	_save(planet, "res://world/planets/terra/planet.tres")
 
