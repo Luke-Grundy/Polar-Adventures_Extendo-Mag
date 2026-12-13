@@ -225,7 +225,7 @@ func _build_planet() -> void:
 	_big_planet.position = CENTER
 	_big_planet.set_light_dir(Vector2(-0.6, -0.4), 0.9)
 	_big_planet.set_grid(true)
-	_big_planet.set_marker(true, region.lon, region.lat, 0.1)
+	_big_planet.set_flight_path(true, region.lon, region.lat)   # dotted path + rocket to the beacon
 	_content.add_child(_big_planet)
 	# turn the planet so the beacon (near the north pole) faces the screen
 	var start_lon := _big_planet.current_lon()
