@@ -5,7 +5,7 @@
 
 - Seed streams: `"solar_system"` (which planets, order, orbits;
   smaller planets closer to the star), `"planet:<id>"` (pixel-planet colours), `"terrain:<id>"`
-  and `"scatter:<id>"` (see `core/seeds.gd`). Rebuild on `WorldSeed.seed_changed`.
+  `"scatter:<id>"` and `"asteroids"` (`AsteroidDrift` rocks) (see `core/seeds.gd`). Rebuild on `WorldSeed.seed_changed`.
 - Terrain API the trail world relies on: `create_for` / `create_for_async(planet, region, parent,
   camera, trail_map)`, `height_at(map_pos)`, `map_to_world(map_pos)`, `px_per_m`,
   `keep_clear(xz, r)` (levels a pad and clears scatter), `keep_clear_line(a, b, r)`.

@@ -57,8 +57,8 @@ SYSTEM holds its perspective camera at the *overview* pose, REFINE flies it to t
 (no rebuild), then *approach* hands over to PLANET (`PlanetGlobe`, a 3D layered sphere). REGION
 and SITE are 2D maps from `RegionMap`. Pixel density rule: nothing is ever scaled; every body is
 redrawn with `set_diameter(px)` where px = focal * true_diameter / camera distance. Depth order =
-z_index from distance (all > 0, above the screen backing). Text uses `MapScreen.screen_font` at its
-native size. Effects are uniforms on the screen material, not overlay nodes.
+z_index from distance (all > 0, above the screen backing). Text uses `MapScreen.heading_font` (Press Start 2P 8:
+headers, BEACON, FUEL DEPOT) and `screen_font` (Silkscreen 8: body) at native size. Effects are uniforms on the screen material, not overlay nodes.
 
 ## Conventions (the rules that bite)
 
