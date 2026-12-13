@@ -1,3 +1,4 @@
+@tool
 class_name Biomes
 extends RefCounted
 ## Shared biome table. The planet texture, the isometric tiles and the

@@ -1,3 +1,4 @@
+@tool
 class_name LandmarkTemplate
 extends Resource
 ## A kind of place the trail generator can put on a map (Research station, Caribou herd...).

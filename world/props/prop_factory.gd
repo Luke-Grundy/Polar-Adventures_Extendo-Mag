@@ -1,3 +1,4 @@
+@tool
 class_name PropFactory
 extends RefCounted
 ## Placeholder low-poly 3D props for map icons, built from primitives. Modelling replaces any of

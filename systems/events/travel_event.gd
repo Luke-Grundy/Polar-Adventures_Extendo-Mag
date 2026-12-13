@@ -1,3 +1,4 @@
+@tool
 class_name TravelEvent
 extends Resource
 ## Something that can happen while the rover drives. {crew} is replaced with a crew member's name

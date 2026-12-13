@@ -1,3 +1,4 @@
+@tool
 class_name QuestionBank
 extends Resource
 ## Field-knowledge questions (Narrative & Science owns the content).

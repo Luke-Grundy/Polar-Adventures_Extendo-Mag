@@ -1,3 +1,4 @@
+@tool
 class_name RegionTerrain3D
 extends Node3D
 ## The region's ground as a 3D mesh, sampled from the planet's TerrainGenerator (the same terrain

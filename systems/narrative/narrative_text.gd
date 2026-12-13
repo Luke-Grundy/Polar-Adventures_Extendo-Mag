@@ -1,3 +1,4 @@
+@tool
 class_name NarrativeText
 extends Resource
 ## Fixed game copy written by Narrative & Science: the incident report, map prompts, route lines

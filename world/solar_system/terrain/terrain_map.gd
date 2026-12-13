@@ -1,3 +1,4 @@
+@tool
 class_name TerrainMap
 extends RefCounted
 ## A grid of sampled terrain. Cell (x, y) maps to longitude/latitude through

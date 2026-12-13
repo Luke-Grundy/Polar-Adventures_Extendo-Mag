@@ -1,12 +1,22 @@
 class_name PlanetSprite
 extends Sprite2D
-## Draws one PlanetInfo as a pixel planet at any size. Earth-like planets sample their real
-## terrain (pixel_planet.gdshader); the rest use pixel_variant.gdshader.
+## Draws one PlanetInfo as a live, animated pixel planet at any size.
+##   Earth-like -> pixel_planet.gdshader, which samples the real terrain map (same as the 3D world).
+##   Everything else -> Deep-Fold's Pixel Planets scene for its look (pixel_planets/, MIT),
+##   added as a child "DeepFold" node; each of its layers animates on its own.
 
 const EARTH_SHADER := preload("res://world/solar_system/shaders/pixel_planet.gdshader")
-const VARIANT_SHADER := preload("res://world/solar_system/shaders/pixel_variant.gdshader")
 const SURFACE_SIZE := Vector2i(256, 128)
 const RING_EXTENT := 2.0
+const DEEP_FOLD := "res://world/solar_system/pixel_planets/"
+## PlanetInfo.Look -> Deep-Fold scene. GAS_GIANT with a ring uses GasPlanetLayers.
+const DEEP_FOLD_SCENES := {
+	PlanetInfo.Look.BARREN: "NoAtmosphere/NoAtmosphere.tscn",
+	PlanetInfo.Look.GAS_GIANT: "GasPlanet/GasPlanet.tscn",
+	PlanetInfo.Look.LAVA: "LavaWorld/LavaWorld.tscn",
+	PlanetInfo.Look.ICE: "IceWorld/IceWorld.tscn",
+	PlanetInfo.Look.DRY: "DryTerran/DryTerran.tscn",
+}
 
 static var _surface_cache := {}
 static var _no_effects: ImageTexture
@@ -17,6 +27,8 @@ var spin_speed: float = 0.15
 var _mat := ShaderMaterial.new()
 var _lon := 0.0
 var _spinning := true
+## The Deep-Fold planet (a Control) for non-Earth looks; null for Earth-like planets.
+var deep_fold: Control
 
 
 func setup(p_planet: PlanetInfo, p_diameter: int) -> void:
@@ -41,18 +53,33 @@ func setup(p_planet: PlanetInfo, p_diameter: int) -> void:
 		_mat.set_shader_parameter("cloud_cover", 0.35)
 		_mat.set_shader_parameter("light_dir", Vector2(-0.6, -0.4))
 	else:
-		_mat.shader = VARIANT_SHADER
-		_mat.set_shader_parameter("planet_type", int(planet.look) - 1)
-		_mat.set_shader_parameter("pixels", float(tex_size))
-		_mat.set_shader_parameter("extent", extent)
-		_mat.set_shader_parameter("seed", float(hash(planet.id) % 97))
-		_mat.set_shader_parameter("has_ring", planet.has_ring)
-		_mat.set_shader_parameter("glow_color", planet.glow_color)
-		_mat.set_shader_parameter("atmosphere_color", planet.atmosphere_color)
-		_mat.set_shader_parameter("light_dir", Vector2(-0.6, -0.4))
-		var names := ["color_a", "color_b", "color_c", "color_d"]
-		for i in mini(4, planet.palette.size()):
-			_mat.set_shader_parameter(names[i], planet.palette[i])
+		_add_deep_fold()
+
+
+## Non-Earth planets: instance Deep-Fold's scene, sized to [member diameter], centred here.
+func _add_deep_fold() -> void:
+	texture = null
+	var path: String = DEEP_FOLD_SCENES.get(planet.look, DEEP_FOLD_SCENES[PlanetInfo.Look.BARREN])
+	if planet.look == PlanetInfo.Look.GAS_GIANT and planet.has_ring:
+		path = "GasPlanetLayers/GasPlanetLayers.tscn"
+	deep_fold = (load(DEEP_FOLD + path) as PackedScene).instantiate()
+	deep_fold.name = "DeepFold"
+	deep_fold.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	deep_fold.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(deep_fold)
+	deep_fold.set_pixels(diameter)
+	deep_fold.position = -Vector2(diameter, diameter) * 0.5
+	deep_fold.set_seed(hash(planet.id))
+	deep_fold.set_rotates(float(hash(planet.id) % 628) / 100.0)
+	set_light_dir(Vector2(-0.6, -0.4))
+
+
+## Light from this screen direction (towards the star). Works for both kinds of planet.
+func set_light_dir(dir: Vector2) -> void:
+	if deep_fold:
+		deep_fold.set_light(Vector2(0.5, 0.5) + dir.normalized() * 0.35)  # Deep-Fold wants a point in UV space
+	else:
+		_mat.set_shader_parameter("light_dir", dir)
 
 
 ## Earth-like surface map (equirectangular), cached per planet.

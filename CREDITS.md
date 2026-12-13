@@ -9,3 +9,4 @@
 - Crew bodies and hair (`assets/models/crew/`, `source_art/crew/`): Quaternius, [Universal Base Characters](https://quaternius.com/packs/universalbasecharacters.html), CC0 1.0. Outfits, props and retargeting by the character pipeline in `tools/character-pipeline/`.
 - Crew animations: Adobe Mixamo (mixamo.com), used under Adobe's terms (free for use in games; the raw file in `source_art/animation/` must not be redistributed outside this private repo).
 - Terrain3D 1.0.2 (`addons/terrain_3d`): MIT licence, by Cory Petkovsek, Roope Palmroos and contributors, https://github.com/TokisanGames/Terrain3D
+- Pixel Planets (`world/solar_system/pixel_planets/`) by Deep-Fold, MIT licence, https://github.com/Deep-Fold/PixelPlanets

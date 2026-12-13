@@ -1,3 +1,4 @@
+@tool
 class_name Landmark
 extends Resource
 ## A place on a region's trail map: a landing site, a landmark, or the goal.

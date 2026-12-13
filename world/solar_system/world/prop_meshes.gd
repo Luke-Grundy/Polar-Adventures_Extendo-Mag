@@ -1,3 +1,4 @@
+@tool
 class_name PropMeshes
 extends RefCounted
 ## Low-poly prop meshes built in code (NatureBlocks-style shapes, placeholder

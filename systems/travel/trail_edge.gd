@@ -1,3 +1,4 @@
+@tool
 class_name TrailEdge
 extends Resource
 ## A one-way trail between two places.

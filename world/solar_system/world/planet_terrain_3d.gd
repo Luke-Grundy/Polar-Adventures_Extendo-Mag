@@ -1,3 +1,4 @@
+@tool
 class_name PlanetTerrain3D
 extends Node3D
 ## A region of a generated planet as real Terrain3D ground, sized so mountains read against people.
