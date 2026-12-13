@@ -28,7 +28,7 @@ One universal world seed (`WorldSeed` autoload) builds everything deterministica
 | Props/models | `assets/models/`, `world/props/` | `PropFactory` (drop `assets/models/props/<icon>.tscn`), `CrewModel`, rover.tscn, depot.tscn |
 | HUD | `ui/hud/trail_hud.tscn` | `TrailHud` |
 | Shaders | `assets/shaders/` (Luke's toon/outline/water), `world/solar_system/shaders/` | use via `PixelMaterials`; no StandardMaterial3D |
-| Fonts | `assets/fonts/` | pixel fonts (OFL), imported with anti-aliasing off |
+| Fonts | `assets/fonts/`, `ui/theme/pixel_text_theme.tres` | Silkscreen 8 body (theme default), Press Start 2P 8 headings via type variations `Heading` / `HeadingButton`; native 8 px only, no size overrides |
 | Tests | `tests/run_checks.gd` (must pass), `tests/qa_matrix.gd`, `world/solar_system/tests/solar_system_check.gd`, `tests/camera_check.gd` | |
 
 ## Wall screen in one paragraph

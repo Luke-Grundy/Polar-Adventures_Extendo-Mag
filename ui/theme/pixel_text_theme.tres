@@ -1,0 +1,14 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="FontFile" path="res://assets/fonts/Silkscreen-Regular.ttf" id="1_body"]
+[ext_resource type="FontFile" path="res://assets/fonts/PressStart2P-Regular.ttf" id="2_head"]
+
+[resource]
+default_font = ExtResource("1_body")
+default_font_size = 8
+Heading/base_type = &"Label"
+Heading/font_sizes/font_size = 8
+Heading/fonts/font = ExtResource("2_head")
+HeadingButton/base_type = &"Button"
+HeadingButton/font_sizes/font_size = 8
+HeadingButton/fonts/font = ExtResource("2_head")
