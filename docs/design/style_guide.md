@@ -70,7 +70,7 @@ Map work, the planet/landing zoom, UI and icons stay 2D sprites, rendered or dra
 
 ### Scale cheats
 
-At 640x360 an 8 m rover is about 60% of the screen width, so the camera may need integer zoom steps (x1 close, x2 for driving, by halving texel density in the render or a second camera size). Buildings are slightly compressed (doors 2.0 m = 96 px, storeys 2.6 m) so a three-storey station is not taller than the screen. Map view (planet zoom) keeps the 32x32 iso tile grid as coordinates; the same 3D world is shown from further away.
+At 640x360 an 8 m rover is about 60% of the screen width, so the camera may need integer zoom steps (x1 close, x2 for driving, by halving texel density in the render or a second camera size). Buildings are slightly compressed (doors 2.0 m = 96 px, storeys 2.6 m) so a three-storey station is not taller than the screen. Map view (planet zoom) keeps the 32x16 iso tile grid as coordinates; the same 3D world is shown from further away.
 
 Sheet: `assets/concepts/style/density.png` (2D scale lineup; the concept sheets are 2D mood paintings, not model sheets).
 
