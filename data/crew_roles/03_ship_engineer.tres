@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="CrewRole" format=3]
+
+[ext_resource type="Script" path="res://systems/crew/crew_role.gd" id="1_e3lun"]
+
+[resource]
+script = ExtResource("1_e3lun")
+id = &"ship_engineer"
+display_name = "Ship Engineer"
+description = "Ship engineers keep the ship and rover running. Their mission proposal was so optimized that it got the smallest budget, but they pack extra spare parts."
+starting_funds = 1200.0
+starting_supplies = {
+"equipment": 12,
+"food": 100,
+"fuel": 15,
+"oxygen": 10,
+"water": 70
+}
+specialty = &"repairs"

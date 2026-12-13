@@ -1,0 +1,20 @@
+class_name RegionInfo
+extends Resource
+## A playable area on a planet. Polar Adventures' trail is the first one.
+
+@export var id: StringName
+@export var display_name: String
+@export_multiline var summary: String
+## Where the region sits on the planet, using the solar system generator's convention:
+## lon in [-PI, PI) with east = +x, lat in [-PI/2, PI/2] with north = up (radians).
+@export_range(-180, 180, 0.1, "radians_as_degrees") var lon: float = 0.0
+@export_range(-90, 90, 0.1, "radians_as_degrees") var lat: float = 0.0
+@export_file("*.tscn") var scene_path: String
+@export var trail_map: TrailMap
+@export var event_deck: EventDeck
+@export var question_bank: QuestionBank
+
+
+## Equirectangular UV on the planet's terrain map (u = lon/TAU + 0.5, v = 0.5 - lat/PI).
+func terrain_uv() -> Vector2:
+	return Vector2(lon / TAU + 0.5, 0.5 - lat / PI)

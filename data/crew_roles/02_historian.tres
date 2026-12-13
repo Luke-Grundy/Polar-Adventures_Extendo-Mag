@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="CrewRole" format=3]
+
+[ext_resource type="Script" path="res://systems/crew/crew_role.gd" id="1_rqv1e"]
+
+[resource]
+script = ExtResource("1_rqv1e")
+id = &"historian"
+display_name = "Historian"
+description = "Historians study the fossils and artifacts frozen in the ice. Museums paid for the chance to see what they find, so they start with a moderate amount."
+starting_funds = 2000.0
+starting_supplies = {
+"equipment": 8,
+"food": 150,
+"fuel": 22,
+"oxygen": 14,
+"water": 100
+}
+specialty = &"fossils"

@@ -1,0 +1,16 @@
+# Notes for Claude sessions working in this repo
+
+This repo is shared by several "department" threads (Art & Design, Modelling, World & Level, Systems, Narrative & Science). Read `docs/architecture.md` and your department's README in `docs/departments/` before changing anything.
+
+## Rules
+
+1. Stay inside your department's folders (see the table in README.md). If you need a change elsewhere, write it up as a handoff note in `docs/departments/<owner>/inbox/` instead of editing their files.
+2. Game data lives in `.tres` resources, not in code. New supplies, roles, events, landmarks and questions are new resources, not new `if` branches.
+3. Scenes talk through the `EventBus` autoload, not direct node paths into other departments' scenes.
+4. Pixel art rules: 640x480 viewport, nearest filtering, 64x64 character/vehicle sprites, transparent backgrounds in Godot (the course used black = transparent; convert on import).
+5. Planet coordinates follow the solar system generator: lon in [-PI, PI), east = +x; lat in [-PI/2, PI/2], north = up.
+6. Work on a branch per change and open a PR. Run `godot --headless --path . -s tests/run_checks.gd` before pushing; it must print `All checks passed.`
+
+## Gotcha
+
+Scripts run with `-s` compile before autoloads are registered, so in tests don't use static types for classes whose scripts mention an autoload (TrailHud, RoverTravel). Use untyped variables there.

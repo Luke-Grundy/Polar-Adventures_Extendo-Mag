@@ -1,0 +1,63 @@
+[gd_resource type="Resource" script_class="EventDeck" format=3]
+
+[ext_resource type="Script" path="res://systems/events/travel_event.gd" id="1_r2ysc"]
+[ext_resource type="Script" path="res://systems/events/event_deck.gd" id="2_w7ucl"]
+
+[sub_resource type="Resource" id="Resource_psw17"]
+script = ExtResource("1_r2ysc")
+text = "{crew} spots a polar bear hunting seals in the distance."
+biomes = Array[StringName]([&"sea_ice"])
+
+[sub_resource type="Resource" id="Resource_lv65c"]
+script = ExtResource("1_r2ysc")
+text = "{crew} has frostbite on their fingers!"
+effects = {
+"equipment": -1
+}
+
+[sub_resource type="Resource" id="Resource_x3kj5"]
+script = ExtResource("1_r2ysc")
+text = "{crew} finds an old artifact sticking out of the snow!"
+
+[sub_resource type="Resource" id="Resource_mv7kd"]
+script = ExtResource("1_r2ysc")
+text = "{crew} falls into a snowdrift but climbs out laughing."
+
+[sub_resource type="Resource" id="Resource_l7rls"]
+script = ExtResource("1_r2ysc")
+text = "A crack opens in the ice and the rover has to go around it."
+effects = {
+"fuel": -1
+}
+biomes = Array[StringName]([&"sea_ice", &"glacier"])
+
+[sub_resource type="Resource" id="Resource_nwrip"]
+script = ExtResource("1_r2ysc")
+text = "A blizzard rolls in and the crew can barely see."
+effects = {
+"food": -5
+}
+
+[sub_resource type="Resource" id="Resource_obt5b"]
+script = ExtResource("1_r2ysc")
+text = "A herd of muskox forms a circle to protect their young."
+biomes = Array[StringName]([&"tundra"])
+
+[sub_resource type="Resource" id="Resource_3rv80"]
+script = ExtResource("1_r2ysc")
+text = "One of the rover's tracks slips off and needs repairs."
+effects = {
+"equipment": -1
+}
+
+[sub_resource type="Resource" id="Resource_y0fr6"]
+script = ExtResource("1_r2ysc")
+text = "An Arctic fox follows the rover, hoping for scraps."
+effects = {
+"food": -2
+}
+biomes = Array[StringName]([&"tundra", &"sea_ice"])
+
+[resource]
+script = ExtResource("2_w7ucl")
+events = Array[ExtResource("1_r2ysc")]([SubResource("Resource_psw17"), SubResource("Resource_lv65c"), SubResource("Resource_x3kj5"), SubResource("Resource_mv7kd"), SubResource("Resource_l7rls"), SubResource("Resource_nwrip"), SubResource("Resource_obt5b"), SubResource("Resource_3rv80"), SubResource("Resource_y0fr6")])

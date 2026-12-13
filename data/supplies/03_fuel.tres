@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="SupplyType" format=3]
+
+[ext_resource type="Script" path="res://systems/inventory/supply_type.gd" id="1_mp8qi"]
+
+[resource]
+script = ExtResource("1_mp8qi")
+id = &"fuel"
+display_name = "Fuel"
+description = "Put this in the rover's engine to start moving. The ship's fuel is waiting at the North Pole."
+price = 40.0
+color = Color(0.8509804, 0.3254902, 0.30980393, 1)

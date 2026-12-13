@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PlanetInfo" format=3]
+
+[ext_resource type="Script" path="res://systems/world/region_info.gd" id="1_1garw"]
+[ext_resource type="Resource" path="res://world/planets/terra/regions/polar_trail/region.tres" id="2_p5l3p"]
+[ext_resource type="Script" path="res://systems/world/planet_info.gd" id="3_kddhi"]
+
+[resource]
+script = ExtResource("3_kddhi")
+id = &"terra"
+display_name = "Terra"
+regions = Array[ExtResource("1_1garw")]([ExtResource("2_p5l3p")])

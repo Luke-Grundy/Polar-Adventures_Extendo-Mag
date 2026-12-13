@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RegionInfo" format=3]
+
+[ext_resource type="Resource" path="res://world/planets/terra/regions/polar_trail/event_deck.tres" id="1_7xpt1"]
+[ext_resource type="Resource" path="res://world/planets/terra/regions/polar_trail/question_bank.tres" id="2_towns"]
+[ext_resource type="Script" path="res://systems/world/region_info.gd" id="3_ieelj"]
+[ext_resource type="Resource" path="res://world/planets/terra/regions/polar_trail/trail_map.tres" id="4_q5xdh"]
+
+[resource]
+script = ExtResource("3_ieelj")
+id = &"polar_trail"
+display_name = "Polar Adventures: the trail to the North Pole Fuel Depot"
+summary = "The crew's ship is stranded in an ice-age future Arctic. Drive the rover across the ice to the North Pole Fuel Depot and bring back fuel, documenting wildlife and fossils on the way."
+lat = 1.3962634015954636
+scene_path = "res://world/planets/terra/regions/polar_trail/polar_trail.tscn"
+trail_map = ExtResource("4_q5xdh")
+event_deck = ExtResource("1_7xpt1")
+question_bank = ExtResource("2_towns")
