@@ -30,6 +30,7 @@ One universal world seed (`WorldSeed` autoload) builds everything deterministica
 | Shaders | `assets/shaders/` (Luke's toon/outline/water), `world/solar_system/shaders/` | only via `PixelMaterials` |
 | Fonts | `assets/fonts/`, `ui/theme/pixel_text_theme.tres` | Silkscreen 8 body (theme default), Press Start 2P 8 headings via type variations `Heading` / `HeadingButton`; native 8 px, no size overrides |
 | Tests | `tests/run_checks.gd` (must pass), `tests/qa_matrix.gd`, `world/solar_system/tests/solar_system_check.gd`, `tests/camera_check.gd` (Vulkan) | |
+| Repo docs | `README.md` (public face), `docs/README.md` (docs index), `docs/media/` (README images, `.gdignore`) | `tools/readme_shots.gd` re-renders them (Vulkan, see Cloud setup) |
 
 ## Teams and what they own
 
@@ -116,7 +117,8 @@ apt-get install -y mesa-vulkan-drivers xvfb
 xvfb-run -a godot --path . --rendering-driver vulkan --resolution 400x300 --fixed-fps 30 -s <script.gd>
 ```
 A throwaway `extends SceneTree` script: instance the scene, count frames in `_process`, save
-`root.get_texture().get_image()`.
+`root.get_texture().get_image()`. `tools/readme_shots.gd` is a worked example (one seeded run,
+Micro camera for the trail). When a feature visibly changes, re-run it and update `README.md`.
 
 ## Working with Luke
 
