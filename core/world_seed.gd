@@ -20,6 +20,8 @@ signal seed_changed(new_seed: int)
 
 ## The current world seed. Change it with set_seed() so listeners hear about it.
 @export var world_seed: int = 0
+## The word or phrase the seed was typed as, if any (shown instead of the number).
+var seed_text := ""
 
 
 func _ready() -> void:
@@ -28,9 +30,18 @@ func _ready() -> void:
 
 ## Use a specific seed (typed by the player, loaded from a save, or set by a test).
 func set_seed(value: int) -> void:
+	seed_text = ""
 	if value == world_seed:
 		return
 	world_seed = value
+	seed_changed.emit(world_seed)
+
+
+## Use a seed the player typed: a number, or any word or phrase ("aurora" is a valid world).
+func set_seed_text(text: String) -> void:
+	var clean := text.strip_edges()
+	world_seed = Seeds.parse(clean)
+	seed_text = "" if clean.is_valid_int() else clean.to_lower()
 	seed_changed.emit(world_seed)
 
 
@@ -52,4 +63,4 @@ func rng(stream: String) -> RandomNumberGenerator:
 
 ## The seed as the player sees and types it.
 func label() -> String:
-	return str(world_seed)
+	return seed_text if seed_text != "" else str(world_seed)

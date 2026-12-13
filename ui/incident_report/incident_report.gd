@@ -93,7 +93,7 @@ func _ready() -> void:
 	# RESCAN = a new world seed; typing a seed and pressing Enter = that world. Either way the
 	# survey is rebuilt from WorldSeed (see core/world_seed.gd).
 	_rescan.pressed.connect(WorldSeed.reroll)
-	_seed_field.text_submitted.connect(func(text: String): WorldSeed.set_seed(Seeds.parse(text)); _seed_field.release_focus())
+	_seed_field.text_submitted.connect(func(text: String): WorldSeed.set_seed_text(text); _seed_field.release_focus())
 	WorldSeed.seed_changed.connect(_on_seed_changed)
 	_seed_field.text = WorldSeed.label()
 	_role.item_selected.connect(_on_role_selected)
