@@ -30,3 +30,12 @@ Haul-truck scale 8x8 (~14 x 8 x 7.5 m, 3.6 m tyres, ~3.4k tris) with a walk-in c
 `assets/models/props/rover.tscn` (root script `rover_model.gd`) applies PixelMaterials and adds cabin OmniLights.
 Named nodes: Exterior_CabShell, Cam_Interior, Cam_Interior_Target, Seat_Pilot, Seat_Copilot, Station_Nav,
 Station_Engineer, Door_Exit, Screen_Wall, Screen_Diag, Light_<COLOUR>_<n>.
+
+## Fuel depot megastructure
+`build_depot.py --out source_art/depot/depot.blend --glb assets/models/props/depot_mesh.glb`
+Original arctic refinery arcology, landing-zone centrepiece: 3-tier octagonal podium (r 120 m), 250 m spire
+(top ~394 m with crown and flare stack), 4 satellite towers with sky bridges, 6 spherical fuel tanks,
+4 landing pads at r=150 m. ~4.7k tris, footprint radius ~170 m including pads.
+`assets/models/props/depot.tscn` (root script `palette_prop.gd`, generic: PixelMaterials toon + OmniLights at
+`Light_<COLOUR>_<n>` markers; tunables lamp_energy, lamp_range).
+Markers: Rover_Stop (in front of the gate, +Z), LandingPad_0..3, Light_*.
