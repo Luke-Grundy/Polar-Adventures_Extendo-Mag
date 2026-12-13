@@ -18,11 +18,12 @@ var question_bank: QuestionBank
 ## Which panel is showing: &"", &"route", &"landmark", &"pause", &"quiz", &"finish".
 var mode: StringName = &""
 
-var _heading := Label.new()
-var _event := Label.new()
-var _supplies := Label.new()
-var _panel := PanelContainer.new()
-var _panel_box := VBoxContainer.new()
+# saved in trail_hud.tscn (built in code only when the script is used without the scene)
+var _heading: Label
+var _event: Label
+var _supplies: Label
+var _panel: PanelContainer
+var _panel_box: VBoxContainer
 var _event_timer := 0.0
 var _pause_open := false
 var _modal_open := false
@@ -32,49 +33,75 @@ var _quiz_correct := 0
 
 
 func _ready() -> void:
+	if not has_node("Root"):
+		build_default_nodes()
+	_heading = $Root/Heading
+	_supplies = $Root/Supplies
+	_event = $Root/Event
+	_panel = $Root/Panel
+	_panel_box = $Root/Panel/PanelBox
+	_panel.visible = false
+	if not _panel.has_theme_stylebox_override("panel"):
+		var panel_style: StyleBoxFlat = _panel.get_theme_stylebox("panel").duplicate()
+		panel_style.bg_color = Color(0.02, 0.08, 0.14, 0.88)  # darker than the theme so long text stays readable
+		_panel.add_theme_stylebox_override("panel", panel_style)
+
+
+## Builds the default node tree (tools/bake_scenes.gd saves it as trail_hud.tscn).
+func build_default_nodes() -> void:
 	var root := Control.new()
+	root.name = "Root"
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 
 	var band := ColorRect.new()
+	band.name = "Band"
 	band.color = Color(0.02, 0.04, 0.08, 0.9)
 	band.position = Vector2(0, BAND_TOP)
 	band.size = Vector2(640, 480 - BAND_TOP)
 	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(band)
 
-	_heading.position = Vector2(8, BAND_TOP + 8)
-	_heading.size = Vector2(624, 18)
-	root.add_child(_heading)
+	var heading := Label.new()
+	heading.name = "Heading"
+	heading.position = Vector2(8, BAND_TOP + 8)
+	heading.size = Vector2(624, 18)
+	root.add_child(heading)
 
-	_supplies.position = Vector2(8, BAND_TOP + 30)
-	_supplies.size = Vector2(624, 18)
-	_supplies.add_theme_font_size_override("font_size", 10)
-	root.add_child(_supplies)
+	var supplies := Label.new()
+	supplies.name = "Supplies"
+	supplies.position = Vector2(8, BAND_TOP + 30)
+	supplies.size = Vector2(624, 18)
+	supplies.add_theme_font_size_override("font_size", 10)
+	root.add_child(supplies)
 
 	var hint := Label.new()
+	hint.name = "Hint"
 	hint.text = "Esc / Space: expedition menu    F3: debug"
 	hint.position = Vector2(8, 462)
 	hint.add_theme_font_size_override("font_size", 9)
 	hint.modulate.a = 0.6
 	root.add_child(hint)
 
-	_event.position = Vector2(8, BAND_TOP + 56)
-	_event.size = Vector2(624, 16)
-	_event.add_theme_font_size_override("font_size", 10)
-	_event.add_theme_color_override("font_color", Color("f2d16b"))
-	root.add_child(_event)
+	var event := Label.new()
+	event.name = "Event"
+	event.position = Vector2(8, BAND_TOP + 56)
+	event.size = Vector2(624, 16)
+	event.add_theme_font_size_override("font_size", 10)
+	event.add_theme_color_override("font_color", Color("f2d16b"))
+	root.add_child(event)
 
-	_panel.position = Vector2(80, 40)
-	_panel.custom_minimum_size = Vector2(480, 0)
-	_panel.visible = false
-	var panel_style: StyleBoxFlat = _panel.get_theme_stylebox("panel").duplicate()
-	panel_style.bg_color = Color(0.02, 0.08, 0.14, 0.88)  # darker than the theme so long text stays readable
-	_panel.add_theme_stylebox_override("panel", panel_style)
-	_panel_box.add_theme_constant_override("separation", 6)
-	_panel.add_child(_panel_box)
-	root.add_child(_panel)
+	var panel := PanelContainer.new()
+	panel.name = "Panel"
+	panel.position = Vector2(80, 40)
+	panel.custom_minimum_size = Vector2(480, 0)
+	panel.visible = false
+	root.add_child(panel)
+	var box := VBoxContainer.new()
+	box.name = "PanelBox"
+	box.add_theme_constant_override("separation", 6)
+	panel.add_child(box)
 
 
 func _process(delta: float) -> void:
@@ -96,6 +123,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func set_heading(destination: String, km_left: int) -> void:
 	_heading.text = "Next: %s  -  %d km" % [destination, km_left]
+
+
+## Status line when parked (e.g. at the start, before the first leg).
+func set_location(place: String) -> void:
+	_heading.text = "At %s" % place
 
 
 func flash_event(text: String) -> void:

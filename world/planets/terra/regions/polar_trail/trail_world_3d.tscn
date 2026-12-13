@@ -35,7 +35,7 @@ shader_parameter/highlight_strength = 0.2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[node name="TrailWorld3D" type="Control" unique_id=1352612275]
+[node name="TrailWorld3D" type="Control" unique_id=1684589726]
 layout_mode = 3
 anchors_preset = 0
 anchor_right = 1.0
@@ -43,7 +43,7 @@ anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("1_hm26l")
 
-[node name="View" parent="." unique_id=1989255570 instance=ExtResource("2_vdc1d")]
+[node name="View" parent="." unique_id=1000571308 instance=ExtResource("2_vdc1d")]
 texture_filter = 1
 layout_mode = 0
 offset_right = 640.0
@@ -51,15 +51,15 @@ offset_bottom = 360.0
 stretch = true
 script = ExtResource("3_rqvtm")
 
-[node name="Terrain" type="Node3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1989255570, 2008657497) index="3" unique_id=2029920073]
+[node name="Terrain" type="Node3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1000571308, 1013041390) index="3" unique_id=1080944179]
 
-[node name="Landmarks" type="Node3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1989255570, 2008657497) index="4" unique_id=483463714]
+[node name="Landmarks" type="Node3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1000571308, 1013041390) index="4" unique_id=409073357]
 
-[node name="Rover" type="Node3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1989255570, 2008657497) index="5" unique_id=476471269 instance=ExtResource("5_mtypl")]
+[node name="Rover" type="Node3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1000571308, 1013041390) index="5" unique_id=1215117708 instance=ExtResource("5_mtypl")]
 script = ExtResource("6_xqfb5")
 kind = &"rover"
 
-[node name="Crew" type="Node3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1989255570, 2008657497) index="6" unique_id=1498201966]
+[node name="Crew" type="Node3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1000571308, 1013041390) index="6" unique_id=72684868]
 
 [node name="Scientist" type="Node3D" parent="View/SubViewport/World/Crew" unique_id=1253101309 instance=ExtResource("7_d267x")]
 
@@ -67,23 +67,23 @@ kind = &"rover"
 
 [node name="ShipEngineer" type="Node3D" parent="View/SubViewport/World/Crew" unique_id=1382623335 instance=ExtResource("9_ym12n")]
 
-[node name="Routes" type="MeshInstance3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1989255570, 2008657497) index="7" unique_id=621845275]
+[node name="Routes" type="MeshInstance3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1000571308, 1013041390) index="7" unique_id=1689285458]
 material_override = SubResource("StandardMaterial3D_k38wh")
 
-[node name="Labels" type="Control" parent="." unique_id=1286791789]
+[node name="Labels" type="Control" parent="." unique_id=428371259]
 anchors_preset = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="RoverTravel" type="Node" parent="." unique_id=1936910431]
+[node name="RoverTravel" type="Node" parent="." unique_id=1563820268]
 script = ExtResource("10_oahs8")
 
-[node name="CrtOverlay" type="CanvasLayer" parent="." unique_id=517553151]
+[node name="CrtOverlay" type="CanvasLayer" parent="." unique_id=1669575065]
 layer = 50
 script = ExtResource("11_8scww")
 
-[node name="TrailHud" type="CanvasLayer" parent="." unique_id=352402905 instance=ExtResource("12_wophe")]
+[node name="TrailHud" type="CanvasLayer" parent="." unique_id=649330453 instance=ExtResource("12_wophe")]
 script = ExtResource("13_0jvrk")
 
 [editable path="View"]

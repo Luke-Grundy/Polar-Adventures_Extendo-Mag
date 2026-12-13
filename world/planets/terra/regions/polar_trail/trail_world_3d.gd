@@ -102,6 +102,7 @@ func _ready() -> void:
 	_overlay.set_grid(10000.0, Vector2.ZERO, 0.0)
 	_overlay.flash(0.5)
 	EventBus.region_entered.emit(region.id)
+	hud.set_location(trail_map.get_landmark(GameState.current_landmark_id).display_name)
 	_rebuild_routes()
 	_next_leg()
 
@@ -165,6 +166,8 @@ func _on_arrived(landmark_id: StringName) -> void:
 	var landmark := trail_map.get_landmark(landmark_id)
 	# let the crew climb out and walk before the panel covers the view
 	await get_tree().create_timer(arrival_panel_delay).timeout
+	while hud.mode != &"":  # the player opened the menu or quiz during the walk-out: wait
+		await get_tree().process_frame
 	hud.show_landmark("%s (grid %s)" % [landmark.display_name, GridRef.label(landmark.map_position)],
 		NarrativeFill.arrival_text(landmark, trail_map, GameState.crew_names, GameState.crew_role),
 		landmark.kind == Landmark.Kind.GOAL)

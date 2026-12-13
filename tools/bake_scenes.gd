@@ -13,6 +13,12 @@ func _go() -> void:
 	view.build_default_nodes()
 	_save(view, "res://world/render/pixel_world_view.tscn")
 
+	var hud := CanvasLayer.new()
+	hud.name = "TrailHud"
+	hud.set_script(load("res://ui/hud/trail_hud.gd"))
+	hud.build_default_nodes()
+	_save(hud, "res://ui/hud/trail_hud.tscn")
+
 	var trail := Control.new()
 	trail.name = "TrailWorld3D"
 	trail.set_script(load("res://world/planets/terra/regions/polar_trail/trail_world_3d.gd"))
