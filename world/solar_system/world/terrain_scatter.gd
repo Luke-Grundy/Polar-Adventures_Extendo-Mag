@@ -4,30 +4,36 @@ extends Node3D
 ## Trees, rocks and grass on a PlanetTerrain3D, streamed in rings around the camera.
 ## Owner: Planets and Terrain team.
 ##
-## The region is kilometres wide, so props only exist near where the camera looks.
+## The region is a few kilometres wide, so props only exist near where the camera looks.
 ## Each RING covers a radius around that point with one kind of scatter; when the camera
 ## moves a quarter of a ring's radius, that ring is rebuilt. Placement is seeded per grid
 ## cell, so a tree is always in the same spot when you come back.
 ##
 ##   ring      radius   grid   what
-##   grass       60 m    1 m   Luke's grass masks (PixelMaterials.grass), tinted per texture
-##   props      400 m    4 m   PropMeshes picked by ground texture (trees, bushes, rocks, ice)
-##   boulders  2500 m   40 m   big rocks on rock/tundra/snow, readable from the wide camera
+##   grass       32 m    1 m   Luke's grass masks (PixelMaterials.grass) as snow tufts on snow
+##                             and lichen tufts on tundra; leafy tufts on temperate ground
+##   props      160 m    3 m   PropMeshes picked by ground texture (trees, bushes, rocks, ice)
+##   boulders   900 m   20 m   1.5-5 m rocks on rock/tundra/snow: human scale, seen from wide
 ##
 ## Keep-clear areas (stops, trails, landmark props) are marked on an 8 m grid; nothing is
 ## placed in a marked cell.
 
 const CLEAR_CELL_M := 8.0
 const GRASS_TEXELS_PER_M := 48.0
-const GRASS_SLOTS := [TerrainStyle.Tex.GRASS, TerrainStyle.Tex.FOREST, TerrainStyle.Tex.TUNDRA,
-		TerrainStyle.Tex.SAVANNA, TerrainStyle.Tex.JUNGLE, TerrainStyle.Tex.TAIGA]
+## Ground texture -> [chance a 1 m cell gets a tuft, tint ramp step]. Arctic tufts are sparse
+## (A&D: about a third of the temperate density).
+const GRASS_SLOTS := {
+	TerrainStyle.Tex.GRASS: [1.0, 3], TerrainStyle.Tex.FOREST: [1.0, 3], TerrainStyle.Tex.SAVANNA: [1.0, 3],
+	TerrainStyle.Tex.JUNGLE: [1.0, 3], TerrainStyle.Tex.TAIGA: [1.0, 3],
+	TerrainStyle.Tex.TUNDRA: [0.4, 2], TerrainStyle.Tex.SNOW: [0.18, 3],
+}
 const BOULDER_SLOTS := [TerrainStyle.Tex.ROCK, TerrainStyle.Tex.TUNDRA, TerrainStyle.Tex.SNOW]
 
 ## Ring settings. Edit here to change how far and how dense things reach.
 var rings := {
-	"grass": {"radius": 60.0, "cell": 1.0, "chance": 0.8},
-	"props": {"radius": 400.0, "cell": 4.0, "chance": 0.35},
-	"boulders": {"radius": 2500.0, "cell": 40.0, "chance": 0.12},
+	"grass": {"radius": 32.0, "cell": 1.0, "chance": 0.8},
+	"props": {"radius": 160.0, "cell": 3.0, "chance": 0.35},
+	"boulders": {"radius": 900.0, "cell": 20.0, "chance": 0.12},
 }
 
 var camera: Camera3D
@@ -35,7 +41,6 @@ var _terrain: PlanetTerrain3D
 var _seed := 0
 var _centres := {}       # ring name -> Vector2 xz it was last built around
 var _clear := {}         # Vector2i (8 m cell) -> true
-var _focus_y := 0.0
 
 
 func setup(terrain: PlanetTerrain3D, seed_value: int) -> void:
@@ -78,15 +83,9 @@ func _process(_delta: float) -> void:
 			_rebuild(ring_name, focus)
 
 
-## The ground point at the centre of the camera's view.
+## The ground point at the centre of the camera's view (the terrain works it out).
 func _focus_point() -> Vector2:
-	var t := camera.global_transform
-	var forward := -t.basis.z
-	var p := t.origin
-	if forward.y < -0.01:
-		p += forward * ((t.origin.y - _focus_y) / -forward.y)
-	_focus_y = _terrain.height_at_world(p.x, p.z)
-	return Vector2(p.x, p.z)
+	return _terrain.focus_point()
 
 
 # --- building one ring --------------------------------------------------------------------
@@ -128,7 +127,7 @@ func _rebuild(ring_name: String, focus: Vector2) -> void:
 func _place(ring_name: String, slot: int, p: Vector3, rng: RandomNumberGenerator) -> Array:
 	match ring_name:
 		"grass":
-			if not GRASS_SLOTS.has(slot):
+			if not GRASS_SLOTS.has(slot) or rng.randf() > float(GRASS_SLOTS[slot][0]):
 				return []
 			var tex_index := rng.randi_range(1, 2) if rng.randf() < 0.25 else 0
 			return ["%d_%d" % [tex_index, slot], Transform3D(Basis(), p - Vector3(0, 0.02, 0))]
@@ -141,7 +140,10 @@ func _place(ring_name: String, slot: int, p: Vector3, rng: RandomNumberGenerator
 		"boulders":
 			if not BOULDER_SLOTS.has(slot):
 				return []
-			var s := rng.randf_range(4.0, 14.0)
+			var s := rng.randf_range(1.5, 5.0)
+			for side in [Vector2(s, 0), Vector2(-s, 0), Vector2(0, s), Vector2(0, -s)]:
+				if is_clear_blocked(Vector2(p.x, p.z) + side):
+					return []   # a big rock must not reach onto a trail or stop
 			var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.6, 1.3), s))
 			return ["rock", Transform3D(b, p - Vector3(0, s * 0.2, 0))]
 	return []
@@ -159,7 +161,7 @@ func _add_batch(ring_name: String, key: String, items: Array) -> void:
 		quad.size = Vector2(tex.get_width(), tex.get_height()) / GRASS_TEXELS_PER_M
 		quad.center_offset = Vector3(0, quad.size.y * 0.5, 0)
 		mm.mesh = quad
-		inst.material_override = PixelMaterials.grass(tex, Color(TerrainStyle.RAMPS[int(parts[1])][3]))
+		inst.material_override = PixelMaterials.grass(tex, Color(TerrainStyle.RAMPS[int(parts[1])][int(GRASS_SLOTS[int(parts[1])][1])]))
 		inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	else:
 		mm.mesh = PropMeshes.get_mesh(key)

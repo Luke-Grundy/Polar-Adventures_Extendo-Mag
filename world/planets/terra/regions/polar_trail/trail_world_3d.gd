@@ -111,7 +111,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 
-	_build_world(planet, GameState.current_landmark_id, false)
+	await _build_world(planet, GameState.current_landmark_id, false)
 	camera_rig.view = view
 	camera_rig.follow = rover
 	camera_rig.ground_height = func(p: Vector3) -> float:
@@ -162,7 +162,12 @@ func _build_world(planet: PlanetInfo, start_id: StringName, preview: bool) -> vo
 	_clear_generated()
 	if ClassDB.class_exists(&"Terrain3D"):
 		# loaded by path so this script still parses when the extension is missing
-		terrain = load(PLANET_TERRAIN_SCRIPT).create_for(planet, region, _terrain_root, view.camera)
+		# the trail map shapes the ground: level pads at stops, graded roads in valleys
+		var script: Script = load(PLANET_TERRAIN_SCRIPT)
+		if preview:
+			terrain = script.create_for(planet, region, _terrain_root, view.camera, trail_map)
+		else:   # in game the heavy data work runs on a worker thread, so the curtain animates
+			terrain = await script.create_for_async(planet, region, _terrain_root, view.camera, trail_map)
 	else:
 		terrain = RegionTerrain3D.new()
 		_terrain_root.add_child(terrain)
@@ -288,6 +293,7 @@ func _on_progressed(edge: TrailEdge, km_done: float) -> void:
 func _on_arrived(landmark_id: StringName) -> void:
 	GameState.current_landmark_id = landmark_id
 	camera_rig.micro_zoom = 1
+	_tilt_to_ground(rover)   # settle on the stop's level pad (the last drive step can't tilt)
 	if micro_at_stops:
 		camera_rig.set_mode(CameraRig.Mode.MICRO)
 	_place_crew()
@@ -504,8 +510,11 @@ func build_default_nodes() -> void:
 ## Pitches and rolls a vehicle so it sits on the slope under it instead of cutting into it.
 func _tilt_to_ground(node: Node3D, half_length := 3.0) -> void:
 	var p := node.position
-	var fwd := node.global_transform.basis.z.normalized()
-	var side := node.global_transform.basis.x.normalized()
+	# heading only: flatten the current axes, or an old tilt would carry over onto flat ground
+	var fwd := Vector3(node.global_transform.basis.z.x, 0.0, node.global_transform.basis.z.z).normalized()
+	var side := Vector3.UP.cross(fwd).normalized()
+	if node.global_transform.basis.x.dot(side) < 0.0:
+		side = -side   # keep the model's own handedness
 	var front := _ground_y(p + fwd * half_length)
 	var back := _ground_y(p - fwd * half_length)
 	var right := _ground_y(p + side * half_length * 0.5)

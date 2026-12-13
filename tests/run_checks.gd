@@ -121,6 +121,7 @@ func _initialize() -> void:
 	scene.arrival_panel_delay = 0.0
 	root.add_child(scene)
 	await process_frame
+	await _wait_for_world(scene)
 	scene.travel.km_per_second = 100000.0
 	scene.arrival_panel_delay = 0.0
 	var hud = scene.hud  # untyped: classes that use autoloads can't be typed in -s scripts
@@ -150,6 +151,7 @@ func _initialize() -> void:
 	scene.arrival_panel_delay = 0.0
 	root.add_child(scene)
 	await process_frame
+	await _wait_for_world(scene)
 	scene.travel.km_per_second = 100000.0
 	scene.arrival_panel_delay = 0.0
 	hud = scene.hud
@@ -182,3 +184,12 @@ func _finish() -> void:
 	else:
 		printerr("%d check(s) failed." % _failures.size())
 		quit(1)
+
+
+## The landscape is built on a worker thread behind the loading curtain: wait until it lifts.
+func _wait_for_world(scene: Node) -> void:
+	var curtain: Node = scene.get_node_or_null("LoadingCurtain")
+	for i in 3000:
+		if scene.terrain != null and (curtain == null or not curtain.visible):
+			return
+		await process_frame

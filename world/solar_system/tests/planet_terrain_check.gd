@@ -38,8 +38,8 @@ func _initialize() -> void:
 	t.build(PolarTerrain.region_sampler(planet, region))
 	t.set_camera(camera)
 
-	# scale: the trail map spans kilometres
-	_check(t.size_m().x >= 10000.0, "region is km-scale (%.0f m wide)" % t.size_m().x)
+	# scale: the trail map spans kilometres, but mountains stay in scale with 1.7 m people
+	_check(t.size_m().x >= 2000.0, "region is km-scale (%.0f m wide)" % t.size_m().x)
 	var lo := INF
 	var hi := -INF
 	for y in range(0, 400, 20):
@@ -47,18 +47,20 @@ func _initialize() -> void:
 			var h: float = t.height_at(Vector2(x, y))
 			lo = minf(lo, h)
 			hi = maxf(hi, h)
-	_check(hi - lo > 100.0, "relief over 100 m (%.0f..%.0f m)" % [lo, hi])
+	_check(hi - lo > 30.0, "relief over 30 m (%.0f..%.0f m)" % [lo, hi])
+	_check(hi < 250.0, "no peak taller than 250 m (%.0f m)" % hi)
 	# our grid agrees with Terrain3D's mesh
 	var worst := 0.0
-	for p in [Vector2(1000, 1000), Vector2(8000, 5000), Vector2(15000, 9000), Vector2(3300, 7100)]:
+	for f in [Vector2(0.1, 0.1), Vector2(0.5, 0.5), Vector2(0.9, 0.9), Vector2(0.2, 0.7)]:
+		var p: Vector2 = t.size_m() * f
 		var a: float = t.terrain.data.get_height(Vector3(p.x, 0, p.y))
 		if a > PlanetTerrain3D.WATER_Y:
 			worst = maxf(worst, absf(a - t._grid_height(p.x, p.y)))
 	_check(worst < 0.5, "vertex grid matches Terrain3D (worst %.3f m)" % worst)
 	# texture is the data: control map = our biome texture
 	var bad := 0
-	for y in range(0, 10000, 704):
-		for x in range(0, 16000, 704):
+	for y in range(0, int(t.size_m().y), 110):
+		for x in range(0, int(t.size_m().x), 110):
 			if t.texture_at(Vector3(x, 0, y)) != t.slot_at(x, y):
 				bad += 1
 	_check(bad == 0, "control map texture matches biome (%d off)" % bad)
