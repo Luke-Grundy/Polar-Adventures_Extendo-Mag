@@ -4,30 +4,46 @@ extends Control
 ## (polar_trail.gd): drive trails, pick routes at forks, events, landmark text, menu.
 ## The HUD stays 2D on top; place names are projected from 3D so they stay crisp.
 
+const PLANET_TERRAIN_SCRIPT := "res://world/solar_system/world/planet_terrain_3d.gd"
 const LIGHT := Color(0.75, 0.95, 1.0)
 const AMBER := Color("f2d16b")
 const ROUTE_KNOWN := Color(0.45, 0.85, 1.0)
 const ROUTE_DRIVEN := Color(1.0, 0.95, 0.7)
 
+# --- tuning (edit in the Inspector on the TrailWorld3D node) ---------------------------------------
+
+@export_group("Travel")
+## Rover speed in trail kilometres per real second.
+@export var km_per_second := 30.0
+## Integer zoom step while driving (1 m = 48 / drive_zoom px); stops show at zoom 1.
+@export_range(1, 8) var drive_zoom := 2
+
+@export_group("Arrival")
+## Seconds the crew get to walk out before the landmark panel opens.
+@export var arrival_panel_delay := 2.5
+## Crew walking speed (m/s), matched to the walk clip's stride.
+@export var crew_walk_speed := 1.4
+
+@export_group("Landmark props")
+## Direction (map metres) a landmark's prop sits from its stop: up-screen in the iso view.
+@export var prop_direction := Vector2(-0.7071, -0.7071)
+## Gap (m) between the parked rover and the prop's footprint.
+@export var prop_gap_m := 4.5
+
+@export_group("Keep clear of scatter")
+## Radii (m) kept free of scattered trees and rocks around stops, landmark props and trails.
+@export var clear_stop_m := 6.0
+@export var clear_prop_m := 7.0
+@export var clear_trail_m := 3.0
+
+# --- state --------------------------------------------------------------------------------------
+
 var region: RegionInfo
 var trail_map: TrailMap
-var travel  # RoverTravel node (untyped: its script uses autoloads, see CLAUDE.md)
-## Integer zoom step while driving (1 m = 48 / DRIVE_ZOOM px); landmarks show at zoom 1.
-const DRIVE_ZOOM := 2
-const PLANET_TERRAIN_SCRIPT := "res://world/solar_system/world/planet_terrain_3d.gd"
-## Landmark props sit up-screen of their stop (iso view), clear of the parked rover by their
-## own footprint plus PROP_GAP_M metres.
-const PROP_DIRECTION := Vector2(-0.7071, -0.7071)
-const PROP_GAP_M := 4.5
-## Seconds the crew get to walk out before the landmark panel opens.
-var arrival_panel_delay := 2.5
-## Radii (m) kept free of scattered terrain props around stops, landmark props and trails.
-const CLEAR_STOP_M := 6.0
-const CLEAR_PROP_M := 7.0
-const CLEAR_TRAIL_M := 3.0
-## Crew walking speed (m/s), matched to the walk clip's stride.
-const CREW_WALK_SPEED := 1.4
 
+# --- nodes (saved in trail_world_3d.tscn) ------------------------------------------------------
+
+var travel  # RoverTravel node (untyped: its script uses autoloads, see CLAUDE.md)
 var view: PixelWorldView
 ## PlanetTerrain3D (Terrain3D plugin) when the extension is loaded, else the RegionTerrain3D
 ## stand-in. Both offer build(), height_at(map_pos) and map_to_world(map_pos).
@@ -74,8 +90,8 @@ func _ready() -> void:
 		prop.rotation.y = float(hash(landmark.id) % 628) / 100.0
 		_landmarks.add_child(prop)
 		# set the prop back from the stop, by its own size, so the rover parks beside it
-		var reach := _footprint_radius(prop) + PROP_GAP_M
-		_prop_offset[landmark.id] = PROP_DIRECTION * reach
+		var reach := _footprint_radius(prop) + prop_gap_m
+		_prop_offset[landmark.id] = prop_direction * reach
 		prop.position = terrain.map_to_world(landmark.map_position + _prop_offset[landmark.id] * RegionTerrain3D.PX_PER_M)
 	_clear_scatter()
 	rover.position = terrain.map_to_world(trail_map.get_landmark(GameState.current_landmark_id).map_position)
@@ -86,7 +102,7 @@ func _ready() -> void:
 
 	travel.trail_map = trail_map
 	travel.event_deck = region.event_deck
-	travel.km_per_second = 30.0
+	travel.km_per_second = km_per_second
 	travel.progressed.connect(_on_progressed)
 	travel.event_happened.connect(func(text: String, _e): hud.flash_event(text); EventBus.travel_event.emit(text))
 	travel.arrived.connect(_on_arrived)
@@ -137,7 +153,7 @@ func _on_route_chosen(index: int) -> void:
 
 func _drive(edge: TrailEdge) -> void:
 	_driven.append(edge)
-	view.zoom = DRIVE_ZOOM
+	view.zoom = drive_zoom
 	crew.visible = false
 	travel.start_edge(edge)
 	var target := trail_map.get_landmark(edge.to_id)
@@ -265,7 +281,7 @@ func _place_crew() -> void:
 		member.look_at(Vector3(spot.x, start.y, spot.z), Vector3.UP, true)
 		CrewModel.play(member, "walk")
 		var t := create_tween()
-		t.tween_property(member, "position", spot, start.distance_to(spot) / CREW_WALK_SPEED)
+		t.tween_property(member, "position", spot, start.distance_to(spot) / crew_walk_speed)
 		t.tween_callback(func(): CrewModel.play(member, "idle"))
 
 
@@ -281,16 +297,16 @@ func _clear_scatter() -> void:
 	var keep: Array = []  # [Vector2 xz, radius]
 	for landmark in trail_map.landmarks:
 		var stop: Vector3 = terrain.map_to_world(landmark.map_position)
-		keep.append([Vector2(stop.x, stop.z), CLEAR_STOP_M])
+		keep.append([Vector2(stop.x, stop.z), clear_stop_m])
 		var off: Vector2 = _prop_offset.get(landmark.id, Vector2.ZERO)
 		var at: Vector3 = terrain.map_to_world(landmark.map_position + off * RegionTerrain3D.PX_PER_M)
-		keep.append([Vector2(at.x, at.z), maxf(CLEAR_PROP_M, off.length())])
+		keep.append([Vector2(at.x, at.z), maxf(clear_prop_m, off.length())])
 	for edge in trail_map.edges:
 		var a := trail_map.get_landmark(edge.from_id).map_position / RegionTerrain3D.PX_PER_M
 		var b := trail_map.get_landmark(edge.to_id).map_position / RegionTerrain3D.PX_PER_M
 		var steps := maxi(1, int(a.distance_to(b) / 2.0))
 		for i in steps + 1:
-			keep.append([a.lerp(b, float(i) / steps), CLEAR_TRAIL_M])
+			keep.append([a.lerp(b, float(i) / steps), clear_trail_m])
 	for inst: MultiMeshInstance3D in terrain.find_children("Props_*", "MultiMeshInstance3D", false, false):
 		var mm := inst.multimesh
 		for i in mm.instance_count:
