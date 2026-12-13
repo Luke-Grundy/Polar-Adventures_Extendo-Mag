@@ -35,8 +35,12 @@ const PREVIEW_PLANET := "res://world/planets/terra/planet.tres"
 @export_range(1, 8) var drive_zoom := 2
 
 @export_group("Camera")
+## Camera while driving: Macro (wide shot of the land ahead) or Micro (close iso).
+@export var travel_camera := CameraRig.Mode.MACRO
 ## Open the wide Macro shot automatically when the crew must pick the next route.
 @export var macro_at_route_choice := true
+## Switch to the close Micro shot when the rover arrives at a stop (crew walk-out, panel).
+@export var micro_at_stops := true
 
 @export_group("Arrival")
 ## Seconds the crew get to walk out before the landmark panel opens.
@@ -259,11 +263,11 @@ func _on_route_chosen(index: int) -> void:
 func _drive(edge: TrailEdge) -> void:
 	_driven.append(edge)
 	camera_rig.micro_zoom = drive_zoom
-	camera_rig.set_mode(CameraRig.Mode.MICRO)
+	camera_rig.set_mode(travel_camera)
 	crew.visible = false
 	travel.start_edge(edge)
 	var target := trail_map.get_landmark(edge.to_id)
-	# the Macro key (C) now looks toward where the rover is heading
+	# Macro looks out toward where the rover is heading
 	camera_rig.objectives = [terrain.map_to_world(target.map_position)]
 	hud.set_heading(target.display_name, edge.distance_km)
 	_rebuild_routes()
@@ -284,6 +288,8 @@ func _on_progressed(edge: TrailEdge, km_done: float) -> void:
 func _on_arrived(landmark_id: StringName) -> void:
 	GameState.current_landmark_id = landmark_id
 	camera_rig.micro_zoom = 1
+	if micro_at_stops:
+		camera_rig.set_mode(CameraRig.Mode.MICRO)
 	_place_crew()
 	GameState.visited.append(landmark_id)
 	EventBus.landmark_reached.emit(landmark_id)

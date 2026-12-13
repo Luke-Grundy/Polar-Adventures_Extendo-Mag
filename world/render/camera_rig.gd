@@ -5,9 +5,10 @@ extends Node3D
 ##
 ##   MICRO  close isometric view of the rover (orthographic, texel-snapped). Used while driving
 ##          and at stops.
-##   MACRO  wide shot for choosing where to go next. The camera pulls back from the rover, stays on
-##          a circle around it (radially locked) on the far side from the objectives, and pans up to
-##          look out over the landscape toward them (perspective lens).
+##   MACRO  wide travel shot. The camera pulls back from the rover, stays on a circle around it
+##          (radially locked) on the far side from the objectives, and looks out over the landscape
+##          toward them (perspective lens). Used while driving (objective = where the rover is
+##          heading) and at forks (objectives = the route choices).
 ##
 ## Switch with set_mode(Mode.MACRO) / set_mode(Mode.MICRO), toggle(), or the "camera_view" key.
 ##
@@ -42,18 +43,25 @@ signal mode_changed(mode: Mode)
 
 @export_group("Macro (wide shot)")
 ## Distance of the camera from the rover, measured along the ground (the orbit radius).
-@export var macro_orbit_radius := 28.0
+@export var macro_orbit_radius := 34.0
 ## Height of the camera above the rover.
-@export var macro_orbit_height := 12.0
+@export var macro_orbit_height := 13.0
 ## Where the rover sits in the Macro picture: 0 = centre, 1 = bottom edge. The rest of the
 ## frame above it is landscape and sky toward the objectives.
-@export_range(0.0, 0.95, 0.01) var macro_rover_screen_y := 0.6
+@export_range(0.0, 0.95, 0.01) var macro_rover_screen_y := 0.72
 ## Vertical field of view of the wide lens (degrees).
 @export_range(20.0, 90.0, 1.0) var macro_fov := 50.0
 ## How far past the rover the camera can see (raise this as the terrain gets bigger).
 @export var macro_view_distance := 12000.0
 ## Keeps the camera at least this high above the ground under it.
 @export var macro_ground_clearance := 3.0
+## Keeps the line from the camera to the rover this far above any hill in between, so the
+## rover never disappears behind a rise.
+@export var macro_sightline_clearance := 1.5
+## Seconds the camera takes to swing round when the heading changes (trail bends, forks).
+@export var macro_turn_seconds := 1.2
+## Seconds the camera takes to settle to a new height over bumpy ground.
+@export var macro_height_seconds := 0.6
 
 @export_group("Transition")
 ## Seconds a full Micro <-> Macro move takes.
@@ -72,6 +80,9 @@ var ground_height: Callable
 
 var mode := Mode.MICRO
 var _tween: Tween
+## Smoothed Macro heading (flat unit vector) and camera height; Vector3.ZERO / NAN = not set yet.
+var _macro_dir := Vector3.ZERO
+var _macro_y := NAN
 
 
 func _ready() -> void:
@@ -111,7 +122,7 @@ func toggle() -> void:
 	set_mode(Mode.MICRO if mode == Mode.MACRO else Mode.MACRO)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not (view and view.camera and follow):
 		return
 	var subject := follow.global_position
@@ -120,11 +131,13 @@ func _process(_delta: float) -> void:
 	view.zoom = micro_zoom  # keeps the view's own numbers in step (labels, defaults)
 
 	if macro_amount <= 0.0:
+		_macro_dir = Vector3.ZERO  # next Macro shot starts straight on its heading
+		_macro_y = NAN
 		view.show_ortho(micro_focus, micro_height, -micro_pitch, micro_yaw)
 		return
 
 	# --- the Macro shot: camera on the orbit circle, turned toward the objectives -------------
-	var macro_from := _macro_position(subject)
+	var macro_from := _macro_position(subject, delta)
 	var to_subject := subject - macro_from
 	var macro_yaw := rad_to_deg(atan2(-to_subject.x, -to_subject.z))
 	# tilt so the rover sits macro_rover_screen_y down the frame; landscape fills the rest
@@ -161,8 +174,9 @@ func _process(_delta: float) -> void:
 
 
 ## Camera position for the Macro shot: on the orbit circle around [param subject], on the far
-## side from the objectives (or behind the rover when there are none), raised above the ground.
-func _macro_position(subject: Vector3) -> Vector3:
+## side from the objectives (or behind the rover when there are none), raised above the ground
+## and above any hill between it and the rover. Heading and height ease in over [param delta].
+func _macro_position(subject: Vector3, delta: float) -> Vector3:
 	var direction := follow.global_transform.basis.z  # rover models face +Z
 	if not objectives.is_empty():
 		var middle := Vector3.ZERO
@@ -175,7 +189,31 @@ func _macro_position(subject: Vector3) -> Vector3:
 	direction = Vector3(direction.x, 0.0, direction.z).normalized()
 	if direction == Vector3.ZERO:
 		direction = Vector3.FORWARD
-	var from := subject - direction * macro_orbit_radius + Vector3.UP * macro_orbit_height
+
+	# swing round smoothly instead of snapping at every bend
+	if _macro_dir == Vector3.ZERO:
+		_macro_dir = direction
+	else:
+		_macro_dir = _macro_dir.slerp(direction, _ease(delta, macro_turn_seconds)).normalized()
+
+	var from := subject - _macro_dir * macro_orbit_radius + Vector3.UP * macro_orbit_height
 	if ground_height.is_valid():
 		from.y = maxf(from.y, ground_height.call(from) + macro_ground_clearance)
+		# lift until the sightline to the rover clears every rise in between
+		for i in range(1, 6):
+			var f := i / 6.0
+			var p := from.lerp(subject, f)
+			var ground: float = ground_height.call(p) + macro_sightline_clearance
+			if p.y < ground:
+				# raise the camera end so this point of the line moves up to the ground
+				from.y += (ground - p.y) / (1.0 - f)
+	# settle to new heights smoothly over bumpy ground (never below the ground, though)
+	var wanted_y := from.y
+	_macro_y = wanted_y if is_nan(_macro_y) else lerpf(_macro_y, wanted_y, _ease(delta, macro_height_seconds))
+	from.y = maxf(_macro_y, wanted_y - macro_orbit_height * 0.5)
 	return from
+
+
+## Fraction to move this frame for an exponential ease that settles in about [param seconds].
+static func _ease(delta: float, seconds: float) -> float:
+	return 1.0 if seconds <= 0.0 else 1.0 - exp(-delta * 3.0 / seconds)
