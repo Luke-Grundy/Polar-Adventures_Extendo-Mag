@@ -51,7 +51,7 @@ It also knows which cabin bay holds each unit:
   `enforce_capacity` on, a full rover turns supplies away and `EventBus.cargo_overflowed` fires
   (the HUD shows "Rover full: ...").
 - `RoverCondition.roll(spec, seed)`: wheel, hull and battery wear plus the call sign, rolled from the
-  run seed (`GameState.rover_condition()`), so saves only need the seed.
+  world seed's `"rover"` stream (`GameState.rover_condition()`), so saves only need the seed.
 
 `ui/rover_diagnostics/rover_diagnostics.tscn` is the diagnostics screen (Tab or I on the trail, or
 the expedition menu). Left: `RoverBlueprint`, a top-down x-ray of the truck drawn in lines, with a

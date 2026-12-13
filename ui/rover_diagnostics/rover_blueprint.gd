@@ -34,6 +34,11 @@ enum Focus { CARGO, DRIVE, LIFE, POWER }
 		rover_center = v
 		_redraw_all()
 
+## Dimension callouts. The drawing is a schematic; these are the real truck's size
+## (Modelling's haul-truck rover, assets/models/props/rover.tscn).
+@export var length_label := "14 m"
+@export var width_label := "8 m"
+
 @export_group("Look")
 @export var line_color := Color(0.45, 0.85, 1.0, 0.9)
 ## Lines of parts the current tab isn't about.
@@ -159,15 +164,15 @@ func _draw_dimensions() -> void:
 	draw_line(top, bottom, dim_color)
 	draw_line(top - Vector2(3, 0), top + Vector2(3, 0), dim_color)
 	draw_line(bottom - Vector2(3, 0), bottom + Vector2(3, 0), dim_color)
-	_text(Vector2(top.x - 6, (top.y + bottom.y) / 2.0 + 18), "5.0 m", dim_color, true)
+	_text(Vector2(top.x - 6, (top.y + bottom.y) / 2.0 + 18), length_label, dim_color, true)
 	# width, across the top
 	var l := to_px(-1.275, 2.75)
 	var r := to_px(1.275, 2.75)
 	draw_line(l, r, dim_color)
 	draw_line(l - Vector2(0, 3), l + Vector2(0, 3), dim_color)
 	draw_line(r - Vector2(0, 3), r + Vector2(0, 3), dim_color)
-	var w := font.get_string_size("2.6 m", HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x
-	_text(Vector2((l.x + r.x - w) / 2.0, l.y - 3), "2.6 m", dim_color)
+	var w := font.get_string_size(width_label, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x
+	_text(Vector2((l.x + r.x - w) / 2.0, l.y - 3), width_label, dim_color)
 	_text(to_px(-1.85, -2.75) - Vector2(0, -2), "FWD ^", dim_color)
 
 
