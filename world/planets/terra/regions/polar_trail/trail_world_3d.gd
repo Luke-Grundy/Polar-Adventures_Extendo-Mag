@@ -48,7 +48,7 @@ const PREVIEW_PLANET := "res://world/planets/terra/planet.tres"
 ## Crew walking speed (m/s), matched to the walk clip's stride.
 @export var crew_walk_speed := 1.4
 ## How far (m) from the rover's centre line the crew stand at a stop.
-@export var crew_stand_off_m := 3.4
+@export var crew_stand_off_m := 5.5
 ## Steepest the rover may tilt to follow the slope (degrees).
 @export_range(0.0, 45.0) var max_rover_tilt_deg := 12.0
 
