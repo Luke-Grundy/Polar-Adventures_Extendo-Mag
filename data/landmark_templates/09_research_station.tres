@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="LandmarkTemplate" format=3]
+
+[ext_resource type="Script" path="res://systems/travel/landmark_template.gd" id="1_qr3d0"]
+
+[resource]
+script = ExtResource("1_qr3d0")
+id = &"research_station"
+display_name = "Research station"
+icon = &"station"
+biomes = PackedStringArray("Tundra", "Taiga", "Snow", "Ice cap", "Sea ice", "Mountain")
+weight = 0.8
+description = "A battered research station emerges from the drifting snow, its metal walls rattling in the wind. Abandoned equipment lies scattered around the entrance, and a weathered antenna leans against the building. Inside, you discover notebooks, specimen containers, and geological maps left behind by earlier researchers. One notebook describes Arctic permafrost, ground that remains frozen for at least two consecutive years. Permafrost can preserve ancient organic material, including plants and animal remains, sometimes providing scientists with remarkable glimpses of past ecosystems. Your crew carefully examines the records, hoping to find useful information about the surrounding terrain. There may even be fossil evidence worth documenting. The station also provides an opportunity to review your supplies before the final leg. The North Pole Fuel Depot lies ahead, but the journey is not yet over."

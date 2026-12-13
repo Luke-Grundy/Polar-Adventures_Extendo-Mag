@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="LandmarkTemplate" format=3]
+
+[ext_resource type="Script" path="res://systems/travel/landmark_template.gd" id="1_7gx8f"]
+
+[resource]
+script = ExtResource("1_7gx8f")
+id = &"crash_tundra"
+display_name = "Crash site"
+kind = 0
+icon = &"crash"
+biomes = PackedStringArray("Tundra", "Taiga", "Grassland", "Forest", "Beach")
+max_count = 9
+blurb = "The same plants and animals you would find in the Arctic today, like caribou, muskox, Arctic foxes and lemmings. Solid ground for the rover."

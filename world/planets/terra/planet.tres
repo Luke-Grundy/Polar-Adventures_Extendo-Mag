@@ -8,4 +8,12 @@
 script = ExtResource("3_kddhi")
 id = &"terra"
 display_name = "Terra"
+scan_note = "Earth-like. Ice-age conditions at the poles. Distress beacon detected near the north pole."
+orbit_period_s = 40.0
+orbit_phase = 2.2
+size_px = 22
+palette = PackedColorArray()
+glow_color = Color(1, 1, 1, 1)
+atmosphere_color = Color(0.45, 0.7, 1, 0.65)
+terrain_seed = 1185
 regions = Array[ExtResource("1_1garw")]([ExtResource("2_p5l3p")])

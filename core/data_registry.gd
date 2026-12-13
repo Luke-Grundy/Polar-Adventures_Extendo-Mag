@@ -23,6 +23,7 @@ func reload() -> void:
 		var path := PLANETS_DIR.path_join(dir_name).path_join("planet.tres")
 		if ResourceLoader.exists(path):
 			planets.append(load(path))
+	planets.sort_custom(func(a, b): return a.orbit_radius < b.orbit_radius)
 
 
 func get_supply(id: StringName) -> SupplyType:

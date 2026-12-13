@@ -11,6 +11,8 @@ signal end_requested
 signal quiz_finished(correct: int, asked: int)
 
 const QUIZ_LENGTH := 3
+## Top of the HUD band: the 3D world view is 640x360 above it.
+const BAND_TOP := 360.0
 
 var question_bank: QuestionBank
 ## Which panel is showing: &"", &"route", &"landmark", &"pause", &"quiz", &"finish".
@@ -35,11 +37,18 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 
-	_heading.position = Vector2(8, 404)
+	var band := ColorRect.new()
+	band.color = Color(0.02, 0.04, 0.08, 0.9)
+	band.position = Vector2(0, BAND_TOP)
+	band.size = Vector2(640, 480 - BAND_TOP)
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(band)
+
+	_heading.position = Vector2(8, BAND_TOP + 8)
 	_heading.size = Vector2(624, 18)
 	root.add_child(_heading)
 
-	_supplies.position = Vector2(8, 424)
+	_supplies.position = Vector2(8, BAND_TOP + 30)
 	_supplies.size = Vector2(624, 18)
 	_supplies.add_theme_font_size_override("font_size", 10)
 	root.add_child(_supplies)
@@ -51,7 +60,7 @@ func _ready() -> void:
 	hint.modulate.a = 0.6
 	root.add_child(hint)
 
-	_event.position = Vector2(8, 440)
+	_event.position = Vector2(8, BAND_TOP + 56)
 	_event.size = Vector2(624, 16)
 	_event.add_theme_font_size_override("font_size", 10)
 	_event.add_theme_color_override("font_color", Color("f2d16b"))
@@ -60,6 +69,9 @@ func _ready() -> void:
 	_panel.position = Vector2(80, 40)
 	_panel.custom_minimum_size = Vector2(480, 0)
 	_panel.visible = false
+	var panel_style: StyleBoxFlat = _panel.get_theme_stylebox("panel").duplicate()
+	panel_style.bg_color = Color(0.02, 0.08, 0.14, 0.88)  # darker than the theme so long text stays readable
+	_panel.add_theme_stylebox_override("panel", panel_style)
 	_panel_box.add_theme_constant_override("separation", 6)
 	_panel.add_child(_panel_box)
 	root.add_child(_panel)
@@ -120,7 +132,7 @@ func show_finish(reached_goal: bool) -> void:
 	var body := "Your crew made it to the North Pole Fuel Depot. Secure the fuel and prepare for the return to the ship." if reached_goal else "The crew turns back toward the ship."
 	mode = &"finish"
 	_open_panel(title, body, true)
-	_add_button("Back to title", func(): get_tree().change_scene_to_file("res://ui/main_menu/main_menu.tscn"))
+	_add_button("File a new report", func(): get_tree().change_scene_to_file("res://ui/incident_report/incident_report.tscn"))
 
 
 func _open_pause() -> void:
@@ -207,7 +219,9 @@ func _add_button(text: String, action: Callable) -> void:
 
 func _fit_panel() -> void:
 	_panel.size = Vector2(_panel.custom_minimum_size.x, 0)
-	_panel.position.y = maxf(8.0, (400.0 - _panel.size.y) / 2.0)
+	await get_tree().process_frame  # wrapped labels know their height only after a layout pass
+	_panel.size = Vector2(_panel.custom_minimum_size.x, 0)
+	_panel.position.y = maxf(8.0, (BAND_TOP - _panel.size.y) / 2.0)
 
 
 func _close_panel() -> void:

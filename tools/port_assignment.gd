@@ -78,6 +78,34 @@ const EVENTS := [
 ]
 
 
+# Templates for generated maps: id, name, kind, icon, biomes, needs coast, max, weight,
+# description key (landmark file name) or blurb
+const TEMPLATES := [
+	["depot", "North Pole Fuel Depot", Landmark.Kind.GOAL, &"depot", [], false, 1, 1.0, "North Pole Fuel Depot", ""],
+	["crash_tundra", "Crash site", Landmark.Kind.LANDING_SITE, &"crash", ["Tundra", "Taiga", "Grassland", "Forest", "Beach"], false, 9, 1.0, "",
+		"The same plants and animals you would find in the Arctic today, like caribou, muskox, Arctic foxes and lemmings. Solid ground for the rover."],
+	["crash_mountain", "Crash site", Landmark.Kind.LANDING_SITE, &"crash", ["Mountain", "Snow"], false, 9, 1.0, "",
+		"Steep slopes and storms that roll in fast. Very little lives up here except lichens growing on the rocks."],
+	["crash_sea_ice", "Crash site", Landmark.Kind.LANDING_SITE, &"crash", ["Sea ice"], false, 9, 1.0, "",
+		"Flat sea ice makes for fast driving, but cracks in the ice can open into freezing water. Seals live under the ice and polar bears hunt them on top."],
+	["crash_glacier", "Crash site", Landmark.Kind.LANDING_SITE, &"crash", ["Ice cap"], false, 9, 1.0, "",
+		"A thick sheet of ice hiding deep crevasses. Almost nothing lives on the surface, but fossils and artifacts are frozen inside the ice."],
+	["ice_shelf_edge", "Ice shelf edge", Landmark.Kind.LANDMARK, &"ice_shelf", ["Ice cap", "Sea ice", "Snow"], true, 2, 1.5, "Ice shelf edge", ""],
+	["walrus_herd", "Walrus herd", Landmark.Kind.LANDMARK, &"herd", ["Sea ice", "Beach", "Tundra"], true, 2, 1.2, "Walrus herd", ""],
+	["caribou_herd", "Caribou herd", Landmark.Kind.LANDMARK, &"herd", ["Tundra", "Taiga", "Grassland"], false, 2, 1.2, "Caribou herd", ""],
+	["research_station", "Research station", Landmark.Kind.LANDMARK, &"station", ["Tundra", "Taiga", "Snow", "Ice cap", "Sea ice", "Mountain"], false, 2, 0.8, "Research station", ""],
+	["valley", "Valley", Landmark.Kind.LANDMARK, &"valley", ["Tundra", "Taiga", "Forest", "Grassland"], false, 2, 1.0, "Valley", ""],
+	["cliff_face", "Cliff Face", Landmark.Kind.LANDMARK, &"cliff", ["Mountain", "Snow"], false, 2, 1.0, "Cliff Face", ""],
+	["ravine", "Ravine", Landmark.Kind.LANDMARK, &"ravine", ["Mountain", "Tundra", "Snow"], false, 2, 0.8, "Ravine", ""],
+]
+
+const ICONS := {
+	"mountain_pass": &"crash", "frozen_sea": &"crash", "glacier_field": &"crash", "tundra_valley": &"crash",
+	"ice_shelf_edge": &"ice_shelf", "walrus_herd": &"herd", "caribou_herd": &"herd", "research_station": &"station",
+	"valley": &"valley", "cliff_face": &"cliff", "ravine": &"ravine", "north_pole_fuel_depot": &"depot",
+}
+
+
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.is_empty():
@@ -118,6 +146,7 @@ func _init() -> void:
 		landmark.biome = p[3]
 		landmark.map_position = p[4]
 		landmark.landing_blurb = p[5]
+		landmark.icon = ICONS.get(p[0], &"")
 		landmark.description = descriptions.get(p[1], "")
 		if landmark.kind != Landmark.Kind.LANDING_SITE and landmark.description.is_empty():
 			push_warning("No description found for " + p[1])
@@ -146,13 +175,34 @@ func _init() -> void:
 	bank.questions.assign(questions)
 	_save(bank, REGION_DIR.path_join("question_bank.tres"))
 
+	var templates: Array[LandmarkTemplate] = []
+	DirAccess.make_dir_recursive_absolute("res://data/landmark_templates")
+	for i in TEMPLATES.size():
+		var t = TEMPLATES[i]
+		var template := LandmarkTemplate.new()
+		template.id = t[0]
+		template.display_name = t[1]
+		template.kind = t[2]
+		template.icon = t[3]
+		template.biomes = PackedStringArray(t[4])
+		template.needs_coast = t[5]
+		template.max_count = t[6]
+		template.weight = t[7]
+		template.description = descriptions.get(t[8], "")
+		template.blurb = t[9]
+		var path := "res://data/landmark_templates/%02d_%s.tres" % [i + 1, t[0]]
+		_save(template, path)
+		templates.append(load(path))
+
 	var region := RegionInfo.new()
+	region.landmark_templates = templates
 	region.id = &"polar_trail"
 	region.display_name = "Polar Adventures: the trail to the North Pole Fuel Depot"
 	region.summary = "The crew's ship is stranded in an ice-age future Arctic. Drive the rover across the ice to the North Pole Fuel Depot and bring back fuel, documenting wildlife and fossils on the way."
-	region.lon = 0.0
-	region.lat = deg_to_rad(80.0)  # high Arctic, just below the pole
-	region.scene_path = REGION_DIR.path_join("polar_trail.tscn")
+	# The region runs from the pole (the depot) out along this bearing, toward the coast.
+	region.lon = deg_to_rad(133.0)
+	region.lat = deg_to_rad(78.0)
+	region.scene_path = REGION_DIR.path_join("trail_world_3d.tscn")
 	region.trail_map = load(REGION_DIR.path_join("trail_map.tres"))
 	region.event_deck = load(REGION_DIR.path_join("event_deck.tres"))
 	region.question_bank = load(REGION_DIR.path_join("question_bank.tres"))
@@ -161,6 +211,9 @@ func _init() -> void:
 	var planet := PlanetInfo.new()
 	planet.id = &"terra"
 	planet.display_name = "Terra"
+	planet.profile_name = "Terra"
+	planet.terrain_seed = 1185
+	planet.polar_span_deg = 40.0
 	planet.regions.append(load(REGION_DIR.path_join("region.tres")))
 	_save(planet, "res://world/planets/terra/planet.tres")
 

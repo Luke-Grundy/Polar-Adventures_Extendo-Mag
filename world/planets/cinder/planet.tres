@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="PlanetInfo" format=3]
+
+[ext_resource type="Script" path="res://systems/world/region_info.gd" id="1_cr2px"]
+[ext_resource type="Script" path="res://systems/world/planet_info.gd" id="2_hp0fd"]
+
+[resource]
+script = ExtResource("2_hp0fd")
+id = &"cinder"
+display_name = "Cinder"
+look = 3
+scan_note = "Molten surface. Surface temperature well past rover limits. No signal."
+orbit_radius = 46.0
+orbit_period_s = 24.0
+orbit_phase = 0.4
+size_px = 14
+palette = PackedColorArray(0.16470589, 0.101960786, 0.12156863, 1, 0.2901961, 0.16862746, 0.16862746, 1, 0.43137255, 0.23137255, 0.18431373, 1, 0.56078434, 0.3529412, 0.23529412, 1)
+glow_color = Color(1, 0.6901961, 0.23137255, 1)
+atmosphere_color = Color(1, 0.5, 0.2, 0)

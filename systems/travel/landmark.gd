@@ -8,6 +8,8 @@ enum Kind { LANDING_SITE, LANDMARK, GOAL }
 @export var display_name: String
 @export var kind: Kind = Kind.LANDMARK
 @export var biome: StringName
+## Map icon (see ui/screen/map_icons.gd): crash, depot, station, herd, cliff, ravine, valley, ice_shelf...
+@export var icon: StringName
 ## Where the place sits on the region map, in map pixels (640x480 reference).
 @export var map_position: Vector2
 ## Shown on the landing-site picker. Empty for landmarks.

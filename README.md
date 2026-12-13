@@ -8,8 +8,9 @@ A Godot 4.7 project that rebuilds COMP 1405 Assignment 6 (Polar Adventures) as t
 ## Run it
 
 1. Open `project.godot` in Godot 4.7 or newer.
-2. Press F5. Pick a crew role, season and landing site, then set off.
-3. In game: Esc or Space opens the expedition menu (quiz, save, end), and F3 toggles debug.
+2. Press F5. You're in the control room filling out an incident report for the stranded ship.
+3. The wall screen narrows down where to land: click the planet with the beacon (or REFINE), then REFINE through the planet and the north pole, and pick a landing site on the grid. Fill in the report on the right and press SUBMIT REPORT.
+4. On the trail: Esc or Space opens the expedition menu (quiz, save, end), and F3 toggles debug.
 
 Debug mode from the command line: `godot --path . -- --debug-mode`
 
@@ -32,7 +33,7 @@ Prints `All checks passed.` and exits 0. It validates the data and drives a full
 | `world/solar_system/` | The pixel solar system generator (plugs in here) | Solar system thread |
 | `assets/` | Concepts, models (.glb), sprites, audio | Art & Design / Modelling |
 | `source_art/` | .blend files and other sources (Godot ignores this folder) | Modelling |
-| `ui/` | Menus, HUD, theme | Art & Design (look) / Systems (logic) |
+| `ui/` | Incident report (opening scene), wall-screen overlay, HUD, theme | Art & Design (look) / Systems (logic) |
 | `docs/` | Architecture, asset pipeline spec, department guides | Everyone |
 | `tools/` | `port_assignment.gd` regenerates the data from the original assignment | Systems |
 

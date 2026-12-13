@@ -5,75 +5,75 @@ content_margin_left = 8.0
 content_margin_top = 6.0
 content_margin_right = 8.0
 content_margin_bottom = 6.0
-bg_color = Color(0.0784314, 0.117647, 0.231373, 0.94)
+bg_color = Color(0.1, 0.35, 0.55, 0.16)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.921569, 0.882353, 0.823529, 1)
+border_color = Color(0.45, 0.85, 1, 0.85)
 
 [sub_resource type="StyleBoxFlat" id="button_normal"]
 content_margin_left = 6.0
 content_margin_top = 3.0
 content_margin_right = 6.0
 content_margin_bottom = 3.0
-bg_color = Color(0.113725, 0.168627, 0.32549, 1)
+bg_color = Color(0.1, 0.35, 0.55, 0.2)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.921569, 0.882353, 0.823529, 1)
+border_color = Color(0.45, 0.85, 1, 0.85)
 
 [sub_resource type="StyleBoxFlat" id="button_hover"]
 content_margin_left = 6.0
 content_margin_top = 3.0
 content_margin_right = 6.0
 content_margin_bottom = 3.0
-bg_color = Color(0.27451, 0.372549, 0.54902, 1)
+bg_color = Color(0.3, 0.7, 0.95, 0.4)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.921569, 0.882353, 0.823529, 1)
+border_color = Color(0.45, 0.85, 1, 0.85)
 
 [sub_resource type="StyleBoxFlat" id="button_pressed"]
 content_margin_left = 6.0
 content_margin_top = 3.0
 content_margin_right = 6.0
 content_margin_bottom = 3.0
-bg_color = Color(0.921569, 0.882353, 0.823529, 1)
+bg_color = Color(0.55, 0.9, 1, 0.85)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.921569, 0.882353, 0.823529, 1)
+border_color = Color(0.45, 0.85, 1, 0.85)
 
 [sub_resource type="StyleBoxFlat" id="line_edit"]
 content_margin_left = 4.0
 content_margin_top = 2.0
 content_margin_right = 4.0
 content_margin_bottom = 2.0
-bg_color = Color(0.0784314, 0.117647, 0.231373, 1)
+bg_color = Color(0.05, 0.2, 0.35, 0.35)
 border_width_bottom = 1
-border_color = Color(0.921569, 0.882353, 0.823529, 1)
+border_color = Color(0.45, 0.85, 1, 0.85)
 
 [resource]
 default_font_size = 12
-Button/colors/font_color = Color(0.921569, 0.882353, 0.823529, 1)
+Button/colors/font_color = Color(0.75, 0.95, 1, 1)
 Button/colors/font_hover_color = Color(1, 1, 1, 1)
-Button/colors/font_pressed_color = Color(0.113725, 0.168627, 0.32549, 1)
+Button/colors/font_pressed_color = Color(0.02, 0.1, 0.2, 1)
 Button/colors/font_focus_color = Color(1, 1, 1, 1)
 Button/styles/normal = SubResource("button_normal")
 Button/styles/hover = SubResource("button_hover")
 Button/styles/pressed = SubResource("button_pressed")
 Button/styles/focus = SubResource("button_hover")
-Label/colors/font_color = Color(0.921569, 0.882353, 0.823529, 1)
-LineEdit/colors/font_color = Color(0.921569, 0.882353, 0.823529, 1)
+Label/colors/font_color = Color(0.75, 0.95, 1, 1)
+LineEdit/colors/font_color = Color(0.75, 0.95, 1, 1)
 LineEdit/styles/normal = SubResource("line_edit")
 LineEdit/styles/focus = SubResource("line_edit")
-OptionButton/colors/font_color = Color(0.921569, 0.882353, 0.823529, 1)
+OptionButton/colors/font_color = Color(0.75, 0.95, 1, 1)
 OptionButton/styles/normal = SubResource("button_normal")
 OptionButton/styles/hover = SubResource("button_hover")
 OptionButton/styles/pressed = SubResource("button_pressed")
 PanelContainer/styles/panel = SubResource("panel")
-RichTextLabel/colors/default_color = Color(0.921569, 0.882353, 0.823529, 1)
+RichTextLabel/colors/default_color = Color(0.75, 0.95, 1, 1)

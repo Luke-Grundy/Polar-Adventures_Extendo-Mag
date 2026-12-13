@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="LandmarkTemplate" format=3]
+
+[ext_resource type="Script" path="res://systems/travel/landmark_template.gd" id="1_44hxb"]
+
+[resource]
+script = ExtResource("1_44hxb")
+id = &"ravine"
+display_name = "Ravine"
+icon = &"ravine"
+biomes = PackedStringArray("Mountain", "Tundra", "Snow")
+weight = 0.8
+description = "The tundra suddenly breaks apart into a deep ravine, its steep walls disappearing into shadow. Snow has drifted across parts of the opening, disguising the dangerous drop beneath. The rover's instruments detect uneven ground, and the crew must carefully assess the terrain before proceeding. Frozen landscapes are constantly changing, and temperature fluctuations can weaken ice and create hidden hazards beneath apparently solid surfaces. Along the exposed rock walls, your researchers discover layers of sediment containing ancient plant impressions. These fossils may reveal what vegetation once grew here under very different Arctic conditions. Two possible routes lie ahead. A longer trail leads toward the Research station, offering access to its records and equipment before continuing to the depot. A narrower passage heads directly toward the North Pole Fuel Depot, saving considerable distance but carrying greater risk. One mistake could leave the expedition stranded."

@@ -28,6 +28,21 @@ func _initialize() -> void:
 	_check(region.question_bank.reward_for(3, 3) == {"food": 30, "water": 15, "equipment": 1}, "quiz reward matches assignment")
 	_check(region.event_deck.events.size() == 9, "9 travel events")
 
+	# Solar system: one landable Earth-like planet, every other planet a distinct look.
+	_check(registry.planets.size() == 5, "5 planets in the system")
+	var looks := {}
+	var landable := 0
+	for p in registry.planets:
+		looks[p.look] = true
+		if p.is_landable():
+			landable += 1
+			_check(p.look == PlanetInfo.Look.EARTH_LIKE and p.terrain_seed != 0, "landable planet is Earth-like with a terrain seed")
+	_check(looks.size() == 5, "each planet has its own look")
+	_check(landable == 1, "exactly one landable planet (the beacon)")
+	var image_rect := Rect2(0, 0, PolarTerrain.IMAGE_SIZE, PolarTerrain.IMAGE_SIZE)
+	_check(image_rect.encloses(PolarTerrain.region_rect(region)), "trail region fits on the polar map")
+	_check(GridRef.label(Vector2(236, 366)) == "F10", "grid refs: Frozen Sea is F10")
+
 	# Every landing site must reach the depot by always taking the first trail.
 	for site in region.trail_map.landing_sites():
 		var here: StringName = site.id
@@ -37,8 +52,27 @@ func _initialize() -> void:
 			steps += 1
 		_check(region.trail_map.is_goal(here), site.display_name + " reaches the depot")
 
-	# Drive the real scene end to end with the rover sped up.
-	state.new_run(registry.crew_roles[0], PackedStringArray(["A", "B", "C", "D", "E"]), &"spring", &"mountain_pass")
+	# Generated maps: valid for many seeds, with crash sites, POIs and a single goal on the grid.
+	var planet: PlanetInfo = registry.get_planet(&"terra")
+	for seed_value in [1, 2, 3, 42, 1405, 99999, 123456, 7777777]:
+		var generated: TrailMap = region.make_trail_map(planet, seed_value)
+		var gp: PackedStringArray = generated.validate()
+		_check(gp.is_empty(), "generated map %d valid %s" % [seed_value, gp])
+		_check(generated.landing_sites().size() >= 3, "generated map %d has crash sites" % seed_value)
+		_check(generated.landmarks.size() >= 9, "generated map %d has points of interest" % seed_value)
+		var cells := {}
+		for landmark in generated.landmarks:
+			var c := GridRef.cell_of(landmark.map_position)
+			_check(not cells.has(c), "one place per grid cell (%d, %s)" % [seed_value, c])
+			cells[c] = true
+			_check(landmark.icon != &"", "icon for " + landmark.display_name)
+	var again: TrailMap = region.make_trail_map(planet, 42)
+	var first: TrailMap = region.make_trail_map(planet, 42)
+	_check(again.landmarks.size() == first.landmarks.size() and again.edges.size() == first.edges.size() \
+		and again.landmarks[3].map_position == first.landmarks[3].map_position, "same seed, same map")
+
+	# Drive the real scene end to end with the rover sped up (classic hand-made map).
+	state.new_run(registry.crew_roles[0], PackedStringArray(["A", "B", "C", "D", "E"]), &"spring", &"mountain_pass", region.trail_map)
 	var scene: Node = load(region.scene_path).instantiate()
 	root.add_child(scene)
 	await process_frame
@@ -59,6 +93,30 @@ func _initialize() -> void:
 				hud.landmark_closed.emit()
 	_check(finished[0], "Mountain Pass run reaches the depot")
 	_check(state.visited == [&"mountain_pass", &"ice_shelf_edge", &"cliff_face", &"north_pole_fuel_depot"], "visited path recorded " + str(state.visited))
+	scene.queue_free()
+	await process_frame
+
+	# And a generated map, from its first crash site.
+	var gen_map: TrailMap = region.make_trail_map(planet, 1405)
+	state.new_run(registry.crew_roles[1], PackedStringArray(["A", "B", "C", "D", "E"]), &"winter", gen_map.landing_sites()[0].id, gen_map, 1405)
+	scene = load(region.scene_path).instantiate()
+	root.add_child(scene)
+	await process_frame
+	scene.travel.km_per_second = 100000.0
+	hud = scene.hud
+	finished[0] = false
+	for i in 200:
+		await process_frame
+		if finished[0]:
+			break
+		match hud.mode:
+			&"route":
+				hud._close_panel()
+				hud.route_chosen.emit(0)
+			&"landmark":
+				hud._close_panel()
+				hud.landmark_closed.emit()
+	_check(finished[0], "generated map run reaches the depot " + str(state.visited))
 	_finish()
 
 

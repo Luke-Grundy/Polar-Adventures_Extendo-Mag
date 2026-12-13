@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="LandmarkTemplate" format=3]
+
+[ext_resource type="Script" path="res://systems/travel/landmark_template.gd" id="1_6iphf"]
+
+[resource]
+script = ExtResource("1_6iphf")
+id = &"depot"
+display_name = "North Pole Fuel Depot"
+kind = 2
+icon = &"depot"
+biomes = PackedStringArray()
+max_count = 1
+description = "At last, the North Pole Fuel Depot rises from the endless white horizon. Its weather-beaten structures stand against the Arctic wind, their faded markings barely visible beneath layers of frost. After days of dangerous travel, the sight of the depot brings renewed hope to the exhausted crew. This remote facility was established to store fuel for expeditions operating in the polar region. Its supplies could finally bring your stranded ship back to life. As the crew approaches, your researchers notice unusual tracks and scattered fragments of old equipment near the entrance. These artifacts may offer clues about previous expeditions and the people who once travelled through this unforgiving landscape. The journey to the depot is complete, but the mission is not finished. Secure the fuel, document anything of scientific importance, and prepare for the return to the ship."
