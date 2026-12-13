@@ -214,11 +214,15 @@ func _process(delta: float) -> void:
 		var c := cabin_amount
 		var cabin_from: Vector3 = cabin[0]
 		var cabin_look: Vector3 = cabin[1]
-		# outdoors the camera looks at `focus`; aim at a point the same distance away inside
-		from = from.lerp(cabin_from, c)
-		focus = focus.lerp(cabin_look, c)
+		# position closes in fast then settles (the gap shrinks like (1 - c)^2.5), so the rover
+		# grows steadily on screen instead of staying tiny until the last moment
+		var k := 1.0 - pow(1.0 - c, 2.5)
+		from = from.lerp(cabin_from, k)
+		focus = focus.lerp(cabin_look, k)
 		fov = lerpf(fov, cabin_fov, c)
 		near = lerpf(near if near > 0.0 else clampf(dist * 0.02, 0.05, 50.0), 0.05, c)
+		# never let the near plane reach the rover while flying in
+		near = maxf(0.05, minf(near, from.distance_to(subject) * 0.25))
 	view.show_perspective(from, focus, fov, macro_view_distance, near)
 
 
