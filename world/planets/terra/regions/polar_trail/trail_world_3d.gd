@@ -39,8 +39,8 @@ const PREVIEW_PLANET := "res://world/planets/terra/planet.tres"
 @export var travel_camera := CameraRig.Mode.MACRO
 ## Open the wide Macro shot automatically when the crew must pick the next route.
 @export var macro_at_route_choice := true
-## Switch to the close Micro shot when the rover arrives at a stop (crew walk-out, panel).
-@export var micro_at_stops := true
+## Camera at stops: CABIN (inside the rover, Luke's choice), MICRO (close iso) or MACRO.
+@export var stop_camera := CameraRig.Mode.CABIN
 
 @export_group("Arrival")
 ## Seconds the crew get to walk out before the landmark panel opens.
@@ -294,8 +294,7 @@ func _on_arrived(landmark_id: StringName) -> void:
 	GameState.current_landmark_id = landmark_id
 	camera_rig.micro_zoom = 1
 	_tilt_to_ground(rover)   # settle on the stop's level pad (the last drive step can't tilt)
-	if micro_at_stops:
-		camera_rig.set_mode(CameraRig.Mode.MICRO)
+	camera_rig.set_mode(stop_camera)
 	_place_crew()
 	GameState.visited.append(landmark_id)
 	EventBus.landmark_reached.emit(landmark_id)
