@@ -233,6 +233,7 @@ func _initialize() -> void:
 		await process_frame
 		worst = maxf(worst, hud.panel_rise())
 		_check(is_equal_approx(panel.get_global_rect().end.y, band_bottom), "landmark panel is docked to the bottom (%s)" % template.display_name)
+		_check(hud._body.max_lines_visible == -1, "landmark text fits without cutting lines (%s): shorten it or raise panel_max_rise" % template.display_name)
 		hud._close_panel()
 	_check(worst <= hud.panel_max_rise, "landmark panels rise at most %d px over the world view (worst %d)" % [hud.panel_max_rise, worst])
 	print("  longest landmark panel rises %d px over the world view" % worst)
