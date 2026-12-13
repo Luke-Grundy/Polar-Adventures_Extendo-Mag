@@ -1,4 +1,4 @@
-# Style guide: Arctic (v1)
+# Style guide: Arctic (v1.1, 3D pixel art)
 
 - **Owner:** Art & Design
 - **Status:** draft, waiting on Luke's review (items marked **GUESS** are not confirmed)
@@ -24,23 +24,51 @@ A cold, quiet, sunlit-or-aurora-lit Arctic where the only warm colours are peopl
 | Aurora | deepgreen `#147a63`, aurora `#2fd18a`, mint `#9df5c4` | Night skies only, plus faint reflections on ice. |
 | Rover | rovernavy `#235f80`, rover `#3d9cc4`, roversky `#8fd0e8` | Expedition vehicle livery (from the blue 8-wheel truck). Reserved for the player's vehicle and gear so it reads as "ours". |
 
-## 3. Pixel density and scale
+## 3. 3D pixel art: camera, density, budgets
 
-Two scales. **GUESS: confirm both.**
+**Direction (Luke, Dec 13): the whole game world is 3D with an isometric camera, rendered as 3D pixel art.** Low-poly meshes with small hand-made textures, rendered at low resolution with no filtering, plus an outline shader. References: David Holland's 3D pixel art rendering article (Godot) and the "3D models, then 32x32 textures, then 360p + outline" breakdown.
 
-**Scene scale** (intro room, landmark scenes, station interiors, any close view), from Luke's character sheet:
+**GUESS until Luke picks on the decision card:** 76 px crew at a 960x540 render.
 
-- Crew: **76 px tall** (about 20 to 24 px wide) = 1.8 m, about 42 px per metre.
-- Buildings are compressed, as in most pixel games: door 96 px, one storey 112 px, crate 34 px, rover about 210 px long (real truck is ~8 m; we show it ~5 m), polar bear about 100 px.
-- At the 640x480 viewport, a crew member is about one sixth of screen height. A three-storey station fills most of the screen, so stations are framed from a distance or partly off screen.
-- No mixed resolutions: every sprite is drawn at 1x and scaled by whole numbers only (project uses integer scaling).
+| Setting | Value |
+|---|---|
+| Render | SubViewport 960x540, nearest upscale x2 to 1920x1080 (integer only) |
+| Camera | Camera3D orthographic, pitch -30 deg, yaw 45 deg (matches the crew pipeline's 30 deg renders), size 11.25 m (= 540 px / 48 px per m) |
+| Pixel snap | Snap the camera to the texel grid, then shift the output back by the snap error in screen space (no shimmering) |
+| Density | 1 m = 48 screen px; crew 1.8 m = 76 px tall on screen |
+| Texel density | **48 texels per metre** on all surfaces, so 1 texel is about 1 screen pixel. Never mix densities. |
+| Textures | Tileable materials 48x48 (1 m) or 96x96 (2 m). Unique parts packed in a 256x256 or 512x512 atlas per asset. Only palette colours. Nearest filter, mipmaps off, no normal maps. |
+| Outlines | Screen-space, 1 px: depth edges draw a dark line (the darkest step of that material's ramp, or void), convex normal edges draw a 1 px highlight (one ramp step lighter). |
+| Lighting | One directional sun, toon-shaded into 3 bands (lit, mid, shadow) that map onto ramp steps. Shadow colour is tinted blue (night ramp), never grey. Smooth the shadow edge to stop flicker. |
+| Grass, snow tufts, leaves | Camera-facing billboard quads lit like the ground under them |
+| Water and ice | Refraction plus planar reflection; wave lines from one procedural texture |
 
-**Trail / planet map scale** (the iso world from Planet Systems):
+### Poly budgets (triangles)
 
-- Iso tiles 32x16, map icons 16x16, landmark icons 32 to 64 px wide.
-- A landmark on the map is a simplified silhouette of its scene-scale design (same colours, same main shape).
+The low-res render hides detail, so keep silhouettes strong and polygons few. Bevels and small details go in the texture, not the mesh.
 
-Sheet: `assets/concepts/style/density.png`.
+| Asset | Budget |
+|---|---|
+| Crew member | 1,000 to 2,000 (rigged) |
+| Rover | 2,000 to 4,000 (8 wheels as separate objects for the rig) |
+| Small prop (crate, barrel, pole, rock) | 50 to 300 |
+| Medium prop (fuel tank, sled, dish, mast) | 300 to 800 |
+| Building (station block set, drum, habitat) | 1,500 to 5,000 each |
+| Geodesic dome | 2,000 to 4,000 (lattice as geometry, glass as one inner shell) |
+| Terrain | Heightmap terrain (terrain thread), about 1 vertex per metre |
+
+### Modelling deliverables per asset
+
+- `.blend` in `source_art/<area>/`, `.glb` in `assets/models/<area>/` (Blender 5.2, 1 unit = 1 m, origin at the base centre, +Y up in Godot).
+- Materials named after their palette ramp (e.g. `concrete`, `snow`, `rover`) so the toon shader can pick ramp steps.
+- Texture PNGs at 48 texels per metre, indexed to the palette.
+- A test render through the pixel camera, next to the 76 px crew, for the handoff checklist.
+
+### Scale cheats
+
+Buildings are slightly compressed (doors 2.0 m = 96 px, storeys 2.6 m) so a three-storey station is not taller than the screen. Map view (planet zoom) keeps the 32x32 iso tile grid as coordinates; the same 3D world is shown from further away.
+
+Sheet: `assets/concepts/style/density.png` (2D scale lineup; the concept sheets are 2D mood paintings, not model sheets).
 
 ## 4. Lighting
 
@@ -50,7 +78,7 @@ Sheet: `assets/concepts/style/density.png`.
   - *Midnight sun*: warm `light` band on the horizon, sun disc with dithered halo, long shadows. (Landing site)
   - *Overcast / whiteout*: flat, low contrast, fog dither over distance, accents faded. (Fuel depot)
   - *Polar night*: night ramp sky, stars, aurora; interior windows and beacons become the key light and spill warm `light` and `lamp` dither onto the snow. (Dome habitat, Frozen Lake)
-- **Gradients** use ordered (Bayer 4x4) dithering between neighbouring ramp colours only, never across ramps.
+- **Gradients** in textures and skies use ordered (Bayer 4x4) dithering between neighbouring ramp colours only. In 3D, lighting bands come from the toon shader, not from painted gradients.
 
 ## 5. Material language
 

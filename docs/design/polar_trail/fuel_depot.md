@@ -23,8 +23,8 @@ A low ribbed drum with a snow-loaded dome roof and a small tank farm, half lost 
 - Silhouette and key shapes: Wide flat drum under a snow-capped lid; two stacked horizontal fuel tanks to the right; scattered barrels and a sled to the left.
 - Palette (hex): Overcast: frost-to-rime sky, bone/ash/cement metal, faded ember `#c4472f` band (dithered at 55%), one lit window (lamp).
 - Materials / textures: Vertical metal ribbing every 6 px, faded livery, heavy snow load on the roof, fog dither over everything distant.
-- Scale (metres) and sprite size (px): Drum about 25 m across. Scene sprite drum about 220x110 px, tanks 110x28 px. Map icon 48x24 px.
-- Views needed: top-down map icon, scene-scale side sprite, iso tile for the world map. GUESS: no 3D model needed yet; Modelling may build one to render the sprites.
+- Scale (metres) and poly budget: Drum 14 m across, 4 m wall plus a 1.5 m dome lid. Tanks 8 m long, 2 m across. Drum about 2,000 tris, tank 400 to 800 each, barrels and sled under 300 each.
+- Views needed: 3D model (.glb, low-poly, 48 texels/m, budget in style guide section 3), test render through the iso pixel camera next to the 76 px crew. The concept image is a 2D mood painting, not a model sheet.
 
 ## Parts list
 

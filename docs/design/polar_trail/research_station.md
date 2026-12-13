@@ -24,8 +24,8 @@ A brutalist concrete station, stacked and cantilevered blocks with a long lit ob
 - Silhouette and key shapes: Three stacked blocks: long low wing (left), tall core with a cantilevered upper volume overhanging left, slim tower (right). Two masts on the cantilever, one on the tower.
 - Palette (hex): ash `#9499a3` / cement `#6b7180` / basalt `#474d5b` / char `#2c303b` concrete, white `#ebf3fa` caps, lamp `#ffc56b` + glow `#ffe9b0` windows, ember `#c4472f` livery panel and beacons.
 - Materials / textures: Board-formed concrete (16x12 seams, stains, grime band). Glass bands with mullions every 8 to 10 px. Snow drifts banked on the left walls.
-- Scale (metres) and sprite size (px): Footprint about 40x15 m. Scene sprite about 440x270 px (fits the 640x480 view at a distance). Map icon 48x32 px.
-- Views needed: top-down map icon, scene-scale side sprite, iso tile for the world map. GUESS: no 3D model needed yet; Modelling may build one to render the sprites.
+- Scale (metres) and poly budget: Footprint about 40x15 m, tallest block 3 storeys (about 8 m, storeys 2.6 m). Budget 1,500 to 5,000 tris per block, 5 blocks. Larger than one screen (about 20 m across), so it is seen in parts or from the map zoom.
+- Views needed: 3D model (.glb, low-poly, 48 texels/m, budget in style guide section 3), test render through the iso pixel camera next to the 76 px crew. The concept image is a 2D mood painting, not a model sheet.
 
 ## Parts list
 

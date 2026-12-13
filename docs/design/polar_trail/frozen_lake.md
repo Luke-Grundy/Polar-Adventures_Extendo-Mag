@@ -23,8 +23,8 @@ Black lake ice like a mirror under a green aurora, with a snow peak doubled in i
 - Silhouette and key shapes: Central snow peak with lower shoulders, flat shoreline, mirror image below, cracks crossing the ice.
 - Palette (hex): Night ramp sky, aurora greens, snow peak in powder/rime with glacier/dusk shadows, ice in abyss/storm/glacier/melt.
 - Materials / textures: Mirror reflection with 2 px wobble, faded downwards; crack lines (abyss) with melt highlights; snow bank in the foreground.
-- Scale (metres) and sprite size (px): Lake fills the view; bear about 100 px long; crew 76 px on the near bank. Map icon 32x16 px (a mirrored peak).
-- Views needed: top-down map icon, scene-scale side sprite, iso tile for the world map. GUESS: no 3D model needed yet; Modelling may build one to render the sprites.
+- Scale (metres) and poly budget: Lake 60 to 150 m across (terrain feature), peak as distant terrain. Polar bear 2.4 m long, 1,000 to 1,500 tris (rigged). Ice crack decals as textures, not geometry.
+- Views needed: 3D model (.glb, low-poly, 48 texels/m, budget in style guide section 3), test render through the iso pixel camera next to the 76 px crew. The concept image is a 2D mood painting, not a model sheet.
 
 ## Parts list
 

@@ -24,8 +24,8 @@ A geodesic glass dome dug into a snow ridge under the aurora, with a cylindrical
 - Silhouette and key shapes: Half-ellipse dome set into a dark cut in a ridge; a short barrel-vault airlock in front; a tall white cylinder on legs to the right with a guyed mast.
 - Palette (hex): Night ramp sky (void to dusk), dome glass abyss `#141d3f` / storm `#1d2b53` with bone `#c3c1ba` lattice, glint `#a3e1f0` and lamp `#ffc56b` panels, aurora greens above.
 - Materials / textures: Triangulated lattice (bone main struts, ash diagonals). Glass dark with scattered glints by night. Cylinder in white/rime/powder with seams.
-- Scale (metres) and sprite size (px): Dome about 20 m across. Scene sprite dome about 172x80 px, cylinder 46x84 px on 14 px legs. Map icon 32x24 px.
-- Views needed: top-down map icon, scene-scale side sprite, iso tile for the world map. GUESS: no 3D model needed yet; Modelling may build one to render the sprites.
+- Scale (metres) and poly budget: Dome 12 m across, 6 m high. Cylinder habitat 4 m wide, 5 m tall on 1 m legs. Dome 2,000 to 4,000 tris, cylinder about 800.
+- Views needed: 3D model (.glb, low-poly, 48 texels/m, budget in style guide section 3), test render through the iso pixel camera next to the 76 px crew. The concept image is a 2D mood painting, not a model sheet.
 
 ## Parts list
 

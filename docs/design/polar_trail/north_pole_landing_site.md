@@ -1,6 +1,6 @@
 # Design doc: North Pole landing site
 
-- **Area / region:** terra / polar_trail. Trail entry: GUESS: the single landing site the intro selects (Luke: 'always the north pole of the Earth-like planet')
+- **Area / region:** terra / polar_trail. Trail entry: GUESS: the single landing site the intro selects (Luke: "always the north pole of the Earth-like planet")
 - **Type:** location
 - **Status:** draft (v1, waiting on Luke's review)
 - **Requested by:** Luke, 2026-12-13
@@ -23,8 +23,8 @@ Flat sea ice in midnight sun, a landing pad marked out with orange poles and fla
 - Silhouette and key shapes: Low horizon with jagged pressure ridges, a big red-and-white striped pole with a globe (the Pole), a perspective square of orange poles.
 - Palette (hex): Midnight sun: frost/powder/rime sky with a warm light `#ebe1d2` horizon band, sun disc glow, ember pad markings, rover blues, five crate colours: food lamp `#ffc56b`, water rover `#3d9cc4`, fuel ember `#c4472f`, oxygen white `#ebf3fa`, equipment cement `#6b7180` (same hues as Modelling's placeholders, snapped to the palette).
 - Materials / textures: Flat snow with sastrugi, sun glare dither on the horizon, ice ridges in white/melt/berg.
-- Scale (metres) and sprite size (px): Pad about 30 m square. Rover 210 px. Crates 22 to 34 px. Pole marker about 110 px tall. Map icon 16 px pole plus flag.
-- Views needed: top-down map icon, scene-scale side sprite, iso tile for the world map. GUESS: no 3D model needed yet; Modelling may build one to render the sprites.
+- Scale (metres) and poly budget: Pad 20 m square (fills most of a screen), poles 1.5 m, Pole marker 3 m. Crates 0.8 m cubes, under 150 tris each. Rover about 8 m long, 2,000 to 4,000 tris.
+- Views needed: 3D model (.glb, low-poly, 48 texels/m, budget in style guide section 3), test render through the iso pixel camera next to the 76 px crew. The concept image is a 2D mood painting, not a model sheet.
 
 ## Parts list
 
