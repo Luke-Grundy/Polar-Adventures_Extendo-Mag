@@ -1,3 +1,4 @@
+@tool
 class_name TrailGenerator
 extends RefCounted
 ## Builds a new TrailMap for a region from a seed: crash sites near the edge of the map, points

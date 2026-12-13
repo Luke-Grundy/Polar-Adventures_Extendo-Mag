@@ -1,3 +1,4 @@
+@tool
 class_name RegionInfo
 extends Resource
 ## A playable area on a planet. Polar Adventures' trail is the first one.

@@ -1,3 +1,4 @@
+@tool
 class_name TerrainScatter
 extends Node3D
 ## Trees, rocks and grass on a PlanetTerrain3D, streamed in rings around the camera.

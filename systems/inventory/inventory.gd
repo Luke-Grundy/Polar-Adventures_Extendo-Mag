@@ -1,3 +1,4 @@
+@tool
 class_name Inventory
 extends RefCounted
 ## Supply quantities keyed by SupplyType id. Replaces the assignment's supplies dictionary.

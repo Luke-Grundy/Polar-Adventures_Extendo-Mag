@@ -1,3 +1,4 @@
+@tool
 extends Control
 ## Polar trail in 3D: the region's terrain as a 3D world seen through an isometric orthographic
 ## camera, rendered as pixel art (PixelWorldView). Same game loop as the 2D map version
@@ -9,6 +10,21 @@ const LIGHT := Color(0.75, 0.95, 1.0)
 const AMBER := Color("f2d16b")
 const ROUTE_KNOWN := Color(0.45, 0.85, 1.0)
 const ROUTE_DRIVEN := Color(1.0, 0.95, 0.7)
+
+const PREVIEW_REGION := "res://world/planets/terra/regions/polar_trail/region.tres"
+const PREVIEW_PLANET := "res://world/planets/terra/planet.tres"
+
+# --- editor preview -----------------------------------------------------------------------------
+
+@export_group("Editor preview")
+## Build the terrain, landmarks, rover, crew and routes in the editor so the scene can be
+## inspected in the 3D viewport. Preview nodes are rebuilt when the game runs.
+@export var preview_in_editor := true
+## Trail-map seed for the preview (the game uses the seed from the incident report).
+@export var preview_seed := 1405
+## Rebuild the preview with the current seed and settings.
+@export_tool_button("Regenerate preview", "Reload") var regenerate_preview := _editor_preview
+@export_group("")
 
 # --- tuning (edit in the Inspector on the TrailWorld3D node) ---------------------------------------
 
@@ -74,16 +90,11 @@ var _overlay: CrtOverlay
 func _ready() -> void:
 	if not has_node("View"):
 		build_default_nodes()
-	view = $View
-	_terrain_root = $View/SubViewport/World/Terrain
-	_landmarks = $View/SubViewport/World/Landmarks
-	rover = $View/SubViewport/World/Rover
-	camera_rig = $View/SubViewport/World/CameraRig
-	crew = $View/SubViewport/World/Crew
-	_routes = $View/SubViewport/World/Routes
-	_labels = $Labels
-	_overlay = $CrtOverlay
-	travel = $RoverTravel
+	_bind_nodes()
+	if Engine.is_editor_hint():
+		if preview_in_editor:
+			_editor_preview.call_deferred()
+		return
 
 	region = GameState.current_region()
 	trail_map = GameState.trail_map if GameState.trail_map else region.trail_map
@@ -96,31 +107,11 @@ func _ready() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 
-	if ClassDB.class_exists(&"Terrain3D"):
-		# loaded by path so this script still parses when the extension is missing
-		terrain = load(PLANET_TERRAIN_SCRIPT).create_for(planet, region, _terrain_root, view.camera)
-	else:
-		terrain = RegionTerrain3D.new()
-		_terrain_root.add_child(terrain)
-		terrain.build(PolarTerrain.region_sampler(planet, region))
-	for landmark in trail_map.landmarks:
-		var prop := PropFactory.make(landmark.icon, hash(landmark.id))
-		prop.rotation.y = float(hash(landmark.id) % 628) / 100.0
-		_landmarks.add_child(prop)
-		# set the prop back from the stop, by its own size, so the rover parks beside it
-		var reach := _footprint_radius(prop) + prop_gap_m
-		_prop_offset[landmark.id] = prop_direction * reach
-		prop.position = terrain.map_to_world(landmark.map_position + _prop_offset[landmark.id] * terrain.px_per_m)
-	_clear_scatter()
-	rover.position = terrain.map_to_world(trail_map.get_landmark(GameState.current_landmark_id).map_position)
-	_tilt_to_ground(rover)
-	_build_crew()
-	_place_crew()
+	_build_world(planet, GameState.current_landmark_id, false)
 	camera_rig.view = view
 	camera_rig.follow = rover
 	camera_rig.ground_height = func(p: Vector3) -> float:
 		return _ground_y(p)
-	_routes.mesh = ImmediateMesh.new()
 	_labels.draw.connect(_draw_labels)
 
 	travel.trail_map = trail_map
@@ -148,7 +139,90 @@ func _ready() -> void:
 	_next_leg()
 
 
+func _bind_nodes() -> void:
+	view = $View
+	_terrain_root = $View/SubViewport/World/Terrain
+	_landmarks = $View/SubViewport/World/Landmarks
+	rover = $View/SubViewport/World/Rover
+	camera_rig = $View/SubViewport/World/CameraRig
+	crew = $View/SubViewport/World/Crew
+	_routes = $View/SubViewport/World/Routes
+	_labels = $Labels
+	_overlay = $CrtOverlay
+	travel = $RoverTravel
+
+
+## Builds everything generated from game data: terrain, landmark props, rover and crew at the
+## start, and the route lines. Shared by the game and the editor preview.
+func _build_world(planet: PlanetInfo, start_id: StringName, preview: bool) -> void:
+	_clear_generated()
+	if ClassDB.class_exists(&"Terrain3D"):
+		# loaded by path so this script still parses when the extension is missing
+		terrain = load(PLANET_TERRAIN_SCRIPT).create_for(planet, region, _terrain_root, view.camera)
+	else:
+		terrain = RegionTerrain3D.new()
+		_terrain_root.add_child(terrain)
+		terrain.build(PolarTerrain.region_sampler(planet, region))
+	terrain.name = "GeneratedTerrain"
+	_show_in_scene_tree(terrain, preview)
+	_prop_offset.clear()
+	for landmark in trail_map.landmarks:
+		var prop := PropFactory.make(landmark.icon, hash(landmark.id))
+		prop.name = String(landmark.id).to_pascal_case()
+		prop.rotation.y = float(hash(landmark.id) % 628) / 100.0
+		_landmarks.add_child(prop)
+		_show_in_scene_tree(prop, preview)
+		# set the prop back from the stop, by its own size, so the rover parks beside it
+		var reach := _footprint_radius(prop) + prop_gap_m
+		_prop_offset[landmark.id] = prop_direction * reach
+		prop.position = terrain.map_to_world(landmark.map_position + _prop_offset[landmark.id] * terrain.px_per_m)
+	_clear_scatter()
+	rover.position = terrain.map_to_world(trail_map.get_landmark(start_id).map_position)
+	_tilt_to_ground(rover)
+	_build_crew()
+	_place_crew(preview)
+	_routes.mesh = ImmediateMesh.new()
+	_rebuild_routes(preview)
+
+
+## Removes generated content (also any preview content saved with the scene).
+func _clear_generated() -> void:
+	for holder in [_terrain_root, _landmarks]:
+		for child in holder.get_children():
+			holder.remove_child(child)
+			child.queue_free()
+
+
+## In the editor, generated top-level nodes get the scene as owner so they appear in the Scene
+## dock. Their insides stay unowned, so saving the scene stores only light placeholders that the
+## game clears and rebuilds.
+func _show_in_scene_tree(node: Node, preview: bool) -> void:
+	if preview and Engine.is_editor_hint() and is_inside_tree():
+		node.owner = get_tree().edited_scene_root if get_tree().edited_scene_root else self
+
+
+## Editor only: build the world for preview_seed and point the camera at the rover.
+func _editor_preview() -> void:
+	if not Engine.is_editor_hint() or not is_inside_tree():
+		return
+	_bind_nodes()
+	region = load(PREVIEW_REGION)
+	var planet: PlanetInfo = load(PREVIEW_PLANET)
+	trail_map = region.make_trail_map(planet, preview_seed)
+	var sites := trail_map.landing_sites()
+	_build_world(planet, sites[0].id if sites.size() > 0 else trail_map.landmarks[0].id, true)
+	# the CameraRig runs in the editor too: Micro framing on the rover; drag its Macro Amount
+	# slider in the Inspector to preview the wide shot
+	camera_rig.view = view
+	camera_rig.follow = rover
+	camera_rig.ground_height = func(p: Vector3) -> float:
+		return _ground_y(p)
+	view.rig_controlled = true
+
+
 func _process(_delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
 	_labels.queue_redraw()
 
 
@@ -240,19 +314,15 @@ func _end_journey(reached_goal: bool) -> void:
 # --- drawing ------------------------------------------------------------------------------------
 
 ## Known routes as lines draped over the terrain (routes out of places the crew has reached).
-func _rebuild_routes() -> void:
+## Draws known routes (all routes when show_all, e.g. in the editor preview).
+func _rebuild_routes(show_all := false) -> void:
 	var mesh: ImmediateMesh = _routes.mesh
 	mesh.clear_surfaces()
-	var any := false
-	for edge in trail_map.edges:
-		if GameState.is_trail_known(edge) or edge in _driven:
-			any = true
-	if not any:
+	var shown := trail_map.edges.filter(func(edge): return show_all or GameState.is_trail_known(edge) or edge in _driven)
+	if shown.is_empty():
 		return
 	mesh.surface_begin(Mesh.PRIMITIVE_LINES)
-	for edge in trail_map.edges:
-		if not (GameState.is_trail_known(edge) or edge in _driven):
-			continue
+	for edge in shown:
 		var color := ROUTE_DRIVEN if edge in _driven else ROUTE_KNOWN
 		var a := trail_map.get_landmark(edge.from_id).map_position
 		var b := trail_map.get_landmark(edge.to_id).map_position
@@ -294,6 +364,8 @@ func _build_crew() -> void:
 	for member in crew.get_children():
 		by_role[StringName(member.name.to_snake_case())] = member
 		CrewModel.stylize(member)
+	if Engine.is_editor_hint():
+		return
 	if GameState.crew_role and by_role.has(GameState.crew_role.id):
 		crew.move_child(by_role[GameState.crew_role.id], 0)
 	for role in DataRegistry.crew_roles:  # roles added as data but missing from the scene
@@ -301,7 +373,7 @@ func _build_crew() -> void:
 			crew.add_child(CrewModel.spawn(String(role.id)))
 
 
-func _place_crew() -> void:
+func _place_crew(instant := false) -> void:
 	crew.visible = true
 	# flatten the rover's axes so a tilted rover doesn't push the crew into the ground or wheels
 	var side := Vector3(rover.global_transform.basis.x.x, 0.0, rover.global_transform.basis.x.z).normalized()
@@ -315,6 +387,10 @@ func _place_crew() -> void:
 		start.y = _ground_y(start)
 		member.position = start
 		member.look_at(Vector3(spot.x, start.y, spot.z), Vector3.UP, true)
+		if instant:
+			member.position = spot
+			CrewModel.play(member, "idle")
+			continue
 		CrewModel.play(member, "walk")
 		var t := create_tween()
 		t.tween_property(member, "position", spot, start.distance_to(spot) / crew_walk_speed)

@@ -1,3 +1,4 @@
+@tool
 class_name CrewModel
 extends RefCounted
 ## Loads a crew glb (assets/models/crew/<role>.glb), gives every surface the shared toon

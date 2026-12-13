@@ -1,3 +1,4 @@
+@tool
 class_name PixelWorldView
 extends SubViewportContainer
 ## 3D pixel-art view: the world renders into a low-res SubViewport, then scales up without

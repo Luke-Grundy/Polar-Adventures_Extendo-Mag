@@ -1,3 +1,4 @@
+@tool
 class_name TerrainStyle
 extends RefCounted
 ## Art & Design terrain look (art-design/docs/terrain_look.md) as data:

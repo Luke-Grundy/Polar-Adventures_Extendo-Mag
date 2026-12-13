@@ -1,3 +1,4 @@
+@tool
 class_name PolarTerrain
 extends RefCounted
 ## Top-down (azimuthal) view of a planet's north pole, sampled from the same TerrainGenerator the

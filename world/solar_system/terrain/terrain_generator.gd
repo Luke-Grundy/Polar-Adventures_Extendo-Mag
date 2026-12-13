@@ -1,3 +1,4 @@
+@tool
 class_name TerrainGenerator
 extends RefCounted
 ## Samples an Earth-like surface on the unit sphere.

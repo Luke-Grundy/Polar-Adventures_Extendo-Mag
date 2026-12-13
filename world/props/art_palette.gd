@@ -1,3 +1,4 @@
+@tool
 class_name ArtPalette
 extends RefCounted
 ## Art & Design master palette v1 (docs/design/style_guide.md). Use these instead of ad-hoc hex

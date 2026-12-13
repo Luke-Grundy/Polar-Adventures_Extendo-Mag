@@ -1,3 +1,4 @@
+@tool
 class_name GridRef
 extends RefCounted
 ## Square-grid coordinates for placing and naming locations (columns A, B, C... rows 1, 2, 3...).

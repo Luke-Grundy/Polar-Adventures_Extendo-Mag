@@ -1,3 +1,4 @@
+@tool
 class_name PlanetInfo
 extends Resource
 ## The link between the solar system generator and the game world.

@@ -1,3 +1,4 @@
+@tool
 class_name CrewRole
 extends Resource
 ## A crew specialty the player can lead as (Scientist, Historian, Ship Engineer).

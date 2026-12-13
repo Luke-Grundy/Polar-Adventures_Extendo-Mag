@@ -1,3 +1,4 @@
+@tool
 class_name PixelMaterials
 extends RefCounted
 ## Materials for the 3D pixel-art world, built on the shared shader stack in assets/shaders/

@@ -1,3 +1,4 @@
+@tool
 class_name ArtProps
 extends RefCounted
 ## Palette-true low-poly props from the Art & Design design docs (docs/design/polar_trail/).

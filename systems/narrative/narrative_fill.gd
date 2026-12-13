@@ -1,3 +1,4 @@
+@tool
 class_name NarrativeFill
 extends RefCounted
 ## Fills {tokens} in Narrative text and builds the arrival text for a generated trail place:

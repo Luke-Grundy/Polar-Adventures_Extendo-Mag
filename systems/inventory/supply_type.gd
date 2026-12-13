@@ -1,3 +1,4 @@
+@tool
 class_name SupplyType
 extends Resource
 ## One kind of supply the crew can carry (food, water, fuel, oxygen, equipment).

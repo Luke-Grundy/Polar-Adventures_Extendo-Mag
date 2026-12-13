@@ -1,3 +1,4 @@
+@tool
 class_name CameraRig
 extends Node3D
 ## The outdoor camera. Drives the PixelWorldView's Camera3D with two shots and blends between them:
@@ -82,6 +83,8 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if Engine.is_editor_hint():
+		return
 	if InputMap.has_action(&"camera_view") and event.is_action_pressed(&"camera_view"):
 		toggle()
 		get_viewport().set_input_as_handled()

@@ -1,3 +1,4 @@
+@tool
 class_name TrailMap
 extends Resource
 ## The assignment's adjacency list as data: places plus one-way trails.

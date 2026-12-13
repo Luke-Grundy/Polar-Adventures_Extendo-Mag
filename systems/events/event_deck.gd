@@ -1,3 +1,4 @@
+@tool
 class_name EventDeck
 extends Resource
 ## A weighted set of TravelEvents for a region.
