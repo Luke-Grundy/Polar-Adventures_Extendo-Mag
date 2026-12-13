@@ -14,6 +14,8 @@ var trail_map: TrailMap
 var travel := RoverTravel.new()
 ## Integer zoom step while driving (1 m = 48 / DRIVE_ZOOM px); landmarks show at zoom 1.
 const DRIVE_ZOOM := 2
+## Crew walking speed (m/s), matched to the walk clip's stride.
+const CREW_WALK_SPEED := 1.4
 
 var view := PixelWorldView.new()
 var terrain := RegionTerrain3D.new()
@@ -217,7 +219,7 @@ func _build_crew() -> void:
 		if role.id not in roles:
 			roles.append(role.id)
 	for role_id in roles:
-		crew.add_child(CrewFactory.make(role_id))
+		crew.add_child(CrewModel.spawn(String(role_id)))
 
 
 func _place_crew() -> void:
@@ -226,7 +228,18 @@ func _place_crew() -> void:
 	var back := rover.global_transform.basis.z.normalized()
 	for i in crew.get_child_count():
 		var member: Node3D = crew.get_child(i)
-		var p := rover.position - side * 2.4 + back * (1.0 * i - 1.0) - side * (0.5 * (i % 2))
-		p.y = terrain.height_at(Vector2(p.x, p.z) * RegionTerrain3D.PX_PER_M)
-		member.position = p
-		member.rotation.y = rover.rotation.y + PI * 0.15 * (i - 1)
+		var spot := rover.position - side * 2.4 + back * (1.0 * i - 1.0) - side * (0.5 * (i % 2))
+		spot.y = _ground_y(spot)
+		# climb out next to the rover, then walk to the spot (walk clip has no root motion)
+		var start := rover.position - side * 1.2
+		start.y = _ground_y(start)
+		member.position = start
+		member.look_at(Vector3(spot.x, start.y, spot.z), Vector3.UP, true)
+		CrewModel.play(member, "walk")
+		var t := create_tween()
+		t.tween_property(member, "position", spot, start.distance_to(spot) / CREW_WALK_SPEED)
+		t.tween_callback(func(): CrewModel.play(member, "idle"))
+
+
+func _ground_y(p: Vector3) -> float:
+	return terrain.height_at(Vector2(p.x, p.z) * RegionTerrain3D.PX_PER_M)
