@@ -1,5 +1,7 @@
 # Narrative & Science
 
+> Fresh thread? Read `docs/CONTEXT.md` first; this guide only adds what is specific to this team.
+
 **Owns:** landmark text (`data/landmark_templates/*.tres`: `description`, `blurb`, `role_notes`), fixed game copy (`data/narrative/narrative.tres`), crew role text (`data/crew_roles/*.tres` `description`), travel events (`event_deck.tres`), quiz questions (`question_bank.tres`), and the future codex/journal.
 
 **Job:** the words and the science. The original game is educational (Arctic ecology, fossils, permafrost), so facts should be checkable. Keep a source for any science fact in [sources.md](sources.md).

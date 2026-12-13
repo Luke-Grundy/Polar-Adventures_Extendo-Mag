@@ -25,6 +25,7 @@ extends RefCounted
 ##   "narrative"          which crew member arrival text mentions
 ##   "camera"             any camera shake or idle drift
 ##   "rover"              rover wear (wheels, hull, battery) and call sign
+##   "asteroids"          asteroids drifting across the wall screen's space view
 
 
 ## Seed for one named stream. 64-bit SplitMix64 mix of the world seed and the name's hash:

@@ -1,6 +1,8 @@
 # Notes for Claude sessions working in this repo
 
-This repo is shared by several "department" threads (Integration & Systems, Planets & Terrain, Camera & Rendering, Modelling, Art & Design, Narrative & Science, Rover & Inventory, QA). Read `docs/architecture.md`, `docs/workflow.md` and your department's README in `docs/departments/` before changing anything.
+This repo is shared by several "department" threads (Integration & Systems, Planets & Terrain, Camera & Rendering, Modelling, Art & Design, Narrative & Science, Rover & Inventory, QA).
+
+**Start here:** read `docs/CONTEXT.md` (one-page map, conventions, test and screenshot recipes) and your team guide in `docs/departments/<team>/README.md`. That is all you need up front. Open `docs/architecture.md`, `docs/workflow.md` or `docs/reports/*` only when your task touches that area, and prefer `grep` over reading docs. Save context for code.
 
 ## Rules
 
@@ -24,7 +26,7 @@ Scripts run with `-s` compile before autoloads are registered, so in tests don't
 
 `pixel_planet.gdshader` needs `effect_map` and `marker_map` set, or the planet renders washed-out white. Use `PlanetSprite`, which handles it.
 
-Screenshots without the Godot MCP: write a throwaway `-s` script that saves `root.get_texture().get_image()` and run it with `xvfb-run godot --rendering-driver vulkan --resolution 640x480 -s <script>`. The project uses Forward+ (the outline shader needs the normal-roughness buffer); in a cloud container install `mesa-vulkan-drivers` first so Vulkan runs on llvmpipe.
+Screenshots and cloud Godot setup: see `docs/CONTEXT.md`.
 
 3D materials come from `PixelMaterials` (world/render/pixel_materials.gd), which wraps the shared shaders in `assets/shaders/`. Don't add StandardMaterial3D or new toon/outline shaders for world content.
 

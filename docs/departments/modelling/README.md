@@ -1,5 +1,7 @@
 # Modelling
 
+> Fresh thread? Read `docs/CONTEXT.md` first; this guide only adds what is specific to this team.
+
 **Owns:** `source_art/` (.blend sources), `assets/models/` (.glb), `assets/sprites/` (renders and sheets).
 
 **Job:** build assets from design docs in `docs/design/`, to the spec in `docs/pipeline/asset_spec.md`.

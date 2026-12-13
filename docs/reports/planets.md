@@ -12,7 +12,7 @@ for the system, and `planet:<id>` for each planet's look. The same seed always g
 
 | # | Stage | What you see | Node that draws it |
 |---|---|---|---|
-| 1 | SYSTEM | Star, seeded planets on squashed orbits, depth sorted | `StarSprite`, `PlanetSprite` |
+| 1 | SYSTEM | Star, seeded planets on tilted orbits, depth sorted, asteroids drifting across the edges | `OrbitView` at its overview pose |
 | 2 | ORBIT | Locked onto Terra's orbit: Terra in front, sun behind with a lens flare, other planets, orbit path and trail | `OrbitView` |
 | 3 | PLANET | 3D Terra globe turning to the beacon, with a dotted flight path and an outlined rocket | `PlanetGlobe` |
 | 4 | REGION | Top-down north pole from the terrain generator | `RegionMap.polar_image` |
@@ -30,6 +30,19 @@ Screen effects are material shaders, not overlay rectangles: the map grid and th
 static are uniforms on the wall screen's `hologram_texture.gdshader`. The space stages have a
 solid backing, so the room no longer shows through behind the planets. The map stages keep the
 see-through hologram.
+
+## Update after prototype-v2 (Dec 13 evening)
+
+- SYSTEM and ORBIT are now one renderer: `OrbitView` starts at the overview pose and REFINE flies
+  the same camera to the lock. Fixes planets vanishing above the star's line (they had negative
+  z_index and drew under the screen backing).
+- Home orbit dots are spaced by angle, flow round the star (`path_flow_speed`) and fade with their
+  distance round the orbit from the planet (`path_far_alpha`, `path_fade_angle`).
+- Trail is `OrbitTrailDraw`: rasterised per screen pixel, 4 Bayer-dithered brightness levels,
+  lanes with travelling gusts and a swaying tail (Trail group on OrbitView).
+- All Deep-Fold types are planet kinds (adds OCEAN, ISLANDS, ASTEROID); orbits 46-190 with
+  golden-angle starting phases; `AsteroidDrift` rocks cross the screen edges (seed stream
+  `asteroids`). Wall-screen text uses a pixel font (`MapScreen.screen_font`).
 
 ## Systems
 

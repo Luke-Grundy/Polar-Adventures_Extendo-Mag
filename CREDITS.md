@@ -10,3 +10,4 @@
 - Crew animations: Adobe Mixamo (mixamo.com), used under Adobe's terms (free for use in games; the raw file in `source_art/animation/` must not be redistributed outside this private repo).
 - Terrain3D 1.1.0 (`addons/terrain_3d`): MIT licence, by Cory Petkovsek, Roope Palmroos and contributors, https://github.com/TokisanGames/Terrain3D
 - Pixel Planets (`world/solar_system/pixel_planets/`) by Deep-Fold, MIT licence, https://github.com/Deep-Fold/PixelPlanets
+- Pixel fonts (`assets/fonts/`), SIL Open Font License 1.1 (licence texts beside them): Silkscreen by Jason Kottke, Press Start 2P by CodeMan38, Micro 5 by Prayitno (via Google Fonts). Imported with anti-aliasing off so each glyph pixel is one screen pixel.

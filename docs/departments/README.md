@@ -21,10 +21,11 @@ Shared, everyone reads: `assets/shaders/` (Luke's shader stack, use through `Pix
 
 ## Starting a fresh thread for a department
 
-Read, in order: `CLAUDE.md`, `docs/architecture.md`, `docs/workflow.md`, your guide below, your
-report in `docs/reports/`, your `inbox/`, and `docs/backlog.md` for items with your name. Then
-cut a branch from `claude/godot-base`, run the checks, and work. Ask Luke questions as
-multiple-choice cards. The department panel (see project memory) shows your section.
+Read `docs/CONTEXT.md` and your guide below, then check your `inbox/`. Stop reading there:
+open `docs/architecture.md`, `docs/workflow.md`, your report in `docs/reports/` or
+`docs/backlog.md` only when the task needs them, and grep the code rather than the docs. Cut a
+branch from `claude/godot-base`, run the checks, and work. Ask Luke questions as multiple-choice
+cards. The department panel (see project memory) shows your section.
 
 ## Typical flow
 

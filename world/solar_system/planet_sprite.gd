@@ -16,6 +16,9 @@ const DEEP_FOLD_SCENES := {
 	PlanetInfo.Look.LAVA: "LavaWorld/LavaWorld.tscn",
 	PlanetInfo.Look.ICE: "IceWorld/IceWorld.tscn",
 	PlanetInfo.Look.DRY: "DryTerran/DryTerran.tscn",
+	PlanetInfo.Look.OCEAN: "Rivers/Rivers.tscn",
+	PlanetInfo.Look.ISLANDS: "LandMasses/LandMasses.tscn",
+	PlanetInfo.Look.ASTEROID: "Asteroids/Asteroid.tscn",
 }
 
 static var _surface_cache := {}
