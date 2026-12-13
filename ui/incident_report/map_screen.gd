@@ -1,8 +1,8 @@
 class_name MapScreen
 extends Node2D
 ## What the control-room wall screen shows while the incident report is filled in.
-## It narrows down where the crew lands in four steps:
-##   SYSTEM (star and planets) -> PLANET (Terra, turned to the beacon) -> REGION (north pole,
+## It narrows down where the crew lands in five steps:
+##   SYSTEM (star and planets) -> ORBIT (locked onto Terra's orbit, star behind) -> PLANET (Terra, turned to the beacon) -> REGION (north pole,
 ##   square grid) -> SITE (the trail region, pick a landing site).
 ## Lives inside a 400x300 SubViewport. Talks to the report through signals only.
 ## Saved in map_screen.tscn: Content (planets and maps, rebuilt per stage), Labels (drawn
@@ -12,7 +12,7 @@ signal stage_changed(stage: Stage)
 signal status(text: String)
 signal site_selected(site: Landmark)
 
-enum Stage { SYSTEM, PLANET, REGION, SITE }
+enum Stage { SYSTEM, ORBIT, PLANET, REGION, SITE }
 
 const SIZE := Vector2(400, 300)
 const CENTER := Vector2(200, 150)
@@ -33,6 +33,8 @@ const SITE_ORIGIN := Vector2(0, 25)
 @export var star_seed := 1405
 ## Vertical squash of the orbit ellipses (1 = circles).
 @export_range(0.1, 1.0) var orbit_squash := 0.42
+## Star size on the system view (px across). Planets are 10-42 px.
+@export var star_diameter := 64
 @export_range(0.0, 1.0) var orbit_alpha := 0.18
 ## Tint on the terrain map at the site stage, so the icons on top stay readable.
 @export var site_terrain_tint := Color(0.5, 0.5, 0.55)
@@ -55,10 +57,15 @@ var stage: Stage = Stage.SYSTEM
 var planet: PlanetInfo        # the landable planet with the beacon
 var region: RegionInfo
 var selected_site: Landmark
-## The generated map for this report (rebuilt when the survey is rerolled).
+## The generated map for this report, built from WorldSeed's "trail_map" stream.
 var trail_map: TrailMap
 var map_seed: int = 0
+## Seed for which planets are in the system (SolarSystemGen). Same seed, same system.
+var system_seed: int = 0
+## The planets in this system, inner to outer (generated from system_seed).
+var system_planets: Array[PlanetInfo] = []
 var _planet_sprites: Array[PlanetSprite] = []
+var _orbit_view: OrbitView     # ORBIT stage
 var _big_planet: PlanetGlobe   # 3D layered planet: surface, atmosphere, lon/lat grid
 var _stars := PackedVector2Array()
 var _time := 0.0
@@ -83,6 +90,10 @@ func _ready() -> void:
 	for p in DataRegistry.planets:
 		if p.is_landable() and planet == null:
 			planet = p
+	_pick_system()
+	var world_seed := get_node_or_null("/root/WorldSeed")
+	if world_seed:
+		world_seed.seed_changed.connect(_on_seed_changed)
 	region = planet.regions[0] if planet else null
 	if not has_node("Content"):
 		build_default_nodes()
@@ -99,6 +110,8 @@ func _process(delta: float) -> void:
 	if stage == Stage.SYSTEM:
 		for sprite in _planet_sprites:
 			sprite.position = _orbit_position(sprite.planet)
+			# depth: the orbits are tilted, so lower on screen = nearer the viewer = drawn on top
+			sprite.z_index = int(round((sprite.position.y - CENTER.y) * 4.0))
 			# light each planet from the star's side
 			var to_star := (CENTER - sprite.position).normalized()
 			sprite.set_light_dir(to_star)
@@ -120,18 +133,31 @@ func _draw() -> void:
 	for s in _stars:
 		draw_rect(Rect2(s, Vector2.ONE), star_color)
 	if stage == Stage.SYSTEM:
-		for p in DataRegistry.planets:
+		for p in system_planets:
 			var pts := PackedVector2Array()
 			for i in 65:
 				var a := TAU * i / 64.0
 				pts.append(CENTER + Vector2(cos(a), sin(a) * orbit_squash) * p.orbit_radius)
 			draw_polyline(pts, Color(LIGHT, orbit_alpha), 1.0)
 
+## Which planets are in the system: SolarSystemGen from the world seed's "solar_system" stream.
+func _pick_system() -> void:
+	var world_seed := get_node_or_null("/root/WorldSeed")
+	system_seed = world_seed.sub_seed("solar_system") if world_seed else GameState.world_seed
+	system_planets = SolarSystemGen.planets_for(system_seed, planet)
+
+
+func _on_seed_changed(_new_seed: int) -> void:
+	_pick_system()
+	if stage == Stage.SYSTEM:
+		_show_stage(Stage.SYSTEM)
+
 # --- public API (the incident report's console buttons) -----------------------------------------
 
-## New survey: a fresh generated map of crash sites and points of interest.
+## Rebuilds the survey (crash sites and points of interest) from the current world seed.
+## The incident report calls this after the seed changes (RESCAN or a typed seed).
 func reroll() -> void:
-	map_seed = randi()
+	map_seed = WorldSeed.sub_seed("trail_map")
 	trail_map = region.make_trail_map(planet, map_seed) if region else null
 	selected_site = null
 	if stage == Stage.SITE:
@@ -145,8 +171,10 @@ func refine() -> void:
 	match stage:
 		Stage.SYSTEM:
 			for sprite in _planet_sprites:
-				if sprite.planet == planet:
-					_zoom_into(sprite.position, Stage.PLANET)
+				if sprite.planet.id == planet.id:
+					_zoom_into(sprite.position, Stage.ORBIT)
+		Stage.ORBIT:
+			_zoom_into(_orbit_view.home_position(), Stage.PLANET)
 		Stage.PLANET:
 			_zoom_into(CENTER, Stage.REGION)
 		Stage.REGION:
@@ -189,10 +217,13 @@ func _show_stage(next: Stage) -> void:
 		child.queue_free()
 	_planet_sprites.clear()
 	_big_planet = null
+	_orbit_view = null
 	_hover = null
 	match stage:
 		Stage.SYSTEM:
 			_build_system()
+		Stage.ORBIT:
+			_build_orbit()
 		Stage.PLANET:
 			_build_planet()
 		Stage.REGION:
@@ -206,16 +237,29 @@ func _show_stage(next: Stage) -> void:
 func _build_system() -> void:
 	_overlay.set_grid(space_grid_cell, Vector2.ZERO, space_grid_opacity)
 	var star := StarSprite.new()
-	star.setup(30, 7)
+	star.setup(star_diameter, system_seed)
+	star.z_index = 0   # planets in front of the star get z > 0, behind it z < 0
 	star.position = CENTER
 	_content.add_child(star)
-	for p in DataRegistry.planets:
+	for p in system_planets:
 		var sprite := PlanetSprite.new()
 		sprite.setup(p, p.size_px)
 		sprite.position = _orbit_position(p)
 		_content.add_child(sprite)
 		_planet_sprites.append(sprite)
 	status.emit(NarrativeFill.copy().scan_system)
+
+
+## Locked onto the home planet's orbit: planet in front, star behind to one side, the other
+## planets in the background (OrbitView does the camera maths).
+func _build_orbit() -> void:
+	_overlay.set_grid(space_grid_cell, Vector2.ZERO, 0.0)
+	_orbit_view = OrbitView.new()
+	_orbit_view.name = "OrbitView"
+	_orbit_view.screen_center = CENTER
+	_orbit_view.setup(system_planets, planet.id, system_seed, _time)
+	_content.add_child(_orbit_view)
+	status.emit("Locked onto %s's orbit. %s Press REFINE to approach." % [planet.display_name, planet.scan_note])
 
 
 func _build_planet() -> void:
@@ -225,7 +269,7 @@ func _build_planet() -> void:
 	_big_planet.position = CENTER
 	_big_planet.set_light_dir(Vector2(-0.6, -0.4), 0.9)
 	_big_planet.set_grid(true)
-	_big_planet.set_marker(true, region.lon, region.lat, 0.1)
+	_big_planet.set_flight_path(true, region.lon, region.lat)   # dotted path + rocket to the beacon
 	_content.add_child(_big_planet)
 	# turn the planet so the beacon (near the north pole) faces the screen
 	var start_lon := _big_planet.current_lon()
@@ -272,9 +316,12 @@ func _click(pos: Vector2) -> void:
 			if sprite == null:
 				return
 			if sprite.planet.is_landable():
-				_zoom_into(sprite.position, Stage.PLANET)
+				_zoom_into(sprite.position, Stage.ORBIT)
 			else:
 				status.emit("%s. %s" % [sprite.planet.display_name, sprite.planet.scan_note])
+		Stage.ORBIT:
+			if pos.distance_to(_orbit_view.home_position()) < _orbit_view.home_radius() + 4:
+				refine()
 		Stage.PLANET:
 			if pos.distance_to(CENTER) < 105:
 				refine()
@@ -316,6 +363,8 @@ func _draw_labels() -> void:
 					_labels.draw_rect(Rect2(pos - Vector2(r, r), Vector2(r, r) * 2), AMBER, false, 1.0)
 					_labels.draw_string(font, pos + Vector2(r + 3, 4), p.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, AMBER)
 			_header("SYSTEM SCAN")
+		Stage.ORBIT:
+			_header("%s  //  ORBIT LOCK" % planet.display_name.to_upper())
 		Stage.PLANET:
 			_header("%s  //  BEACON %s" % [planet.display_name.to_upper(), _lonlat_text(region.lon, region.lat)])
 		Stage.REGION:

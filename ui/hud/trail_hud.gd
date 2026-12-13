@@ -187,7 +187,7 @@ func show_landmark(title: String, description: String, is_goal: bool) -> void:
 
 func show_finish(reached_goal: bool) -> void:
 	var copy := NarrativeFill.copy()
-	var tokens := NarrativeFill.tokens_for(GameState.crew_names, GameState.crew_role)
+	var tokens := NarrativeFill.tokens_for(GameState.crew_names, GameState.crew_role, null, GameState.narrative_rng)
 	var title := NarrativeFill.fill(copy.finish_goal_title if reached_goal else copy.finish_quit_title, tokens)
 	var body := NarrativeFill.fill(copy.finish_goal_body if reached_goal else copy.finish_quit_body, tokens)
 	mode = &"finish"
@@ -213,7 +213,7 @@ func _close_pause() -> void:
 
 
 func _start_quiz() -> void:
-	_quiz = question_bank.pick(quiz_length) if question_bank else []
+	_quiz = question_bank.pick(quiz_length, GameState.quiz_rng) if question_bank else []
 	_quiz_index = 0
 	_quiz_correct = 0
 	_show_question()

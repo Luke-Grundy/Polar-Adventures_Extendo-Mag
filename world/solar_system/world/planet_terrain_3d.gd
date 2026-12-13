@@ -110,6 +110,7 @@ var trail_map: TrailMap
 var terrain: Terrain3D
 var scatter: TerrainScatter
 var _seed := 0
+var _scatter_seed := 0
 # Vertex grid: one value per Terrain3D vertex, starting at world x/z _grid_origin.
 var _heights := PackedFloat32Array()
 var _slots := PackedByteArray()
@@ -151,8 +152,21 @@ static func _make(planet: PlanetInfo, parent: Node3D) -> PlanetTerrain3D:
 	var t := PlanetTerrain3D.new()
 	t.name = "PlanetTerrain3D"
 	parent.add_child(t)
-	t._seed = planet.terrain_seed
+	t._seed = _seed_for(planet, "terrain")
+	t._scatter_seed = _seed_for(planet, "scatter")
 	return t
+
+
+## The run's world seed picks this planet's terrain and scatter ("terrain:<id>", "scatter:<id>"
+## streams, see core/seeds.gd). Without a run (editor preview) the planet's own terrain_seed is used.
+static func _seed_for(planet: PlanetInfo, stream: String) -> int:
+	var state: Node = null
+	if not Engine.is_editor_hint():
+		state = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("GameState")
+	var world_seed: int = state.world_seed if state else 0
+	if world_seed == 0:
+		return planet.terrain_seed
+	return Seeds.derive(world_seed, "%s:%s" % [stream, planet.id])
 
 
 ## [param sampler]: Callable(map_pos: Vector2) -> Vector2(height, biome), as PolarTerrain makes.
@@ -202,7 +216,7 @@ func _finish(t0: int) -> void:
 		scatter = TerrainScatter.new()
 		scatter.name = "Scatter"
 		add_child(scatter)
-		scatter.setup(self, _seed)
+		scatter.setup(self, _scatter_seed)
 	print("[PlanetTerrain3D] %.2f x %.2f km region, %d x %d vertices at %.0f m, %d ms" % [
 		size_m().x / 1000.0, size_m().y / 1000.0, _gw, _gh, vertex_spacing, Time.get_ticks_msec() - t0])
 

@@ -54,7 +54,7 @@ func _roll_events() -> void:
 		biome = destination.biome
 	while _km_rolled < floori(km_done):
 		_km_rolled += 1
-		var event := event_deck.roll(biome, Debug.enabled)
+		var event := event_deck.roll(biome, Debug.enabled, GameState.events_rng)
 		if event:
 			GameState.inventory.apply_effects(event.effects)
-			event_happened.emit(event.format_text(GameState.crew_names), event)
+			event_happened.emit(event.format_text(GameState.crew_names, GameState.events_rng), event)

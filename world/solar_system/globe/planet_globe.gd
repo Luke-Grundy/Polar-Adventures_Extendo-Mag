@@ -17,6 +17,9 @@ extends Node2D
 ##         Surface     (MeshInstance3D, globe_surface.gdshader)
 ##         Atmosphere  (MeshInstance3D, globe_atmosphere.gdshader: rim glow + clouds)
 ##         Grid        (MeshInstance3D, globe_grid.gdshader: lon/lat lines)
+##       FlightPath (Node3D, set_flight_path(): dotted arc + rocket flying down to a spot)
+##         Dots   (MultiMeshInstance3D)
+##         Rocket (Node3D: body, nose, fins, flame)
 ##     Display (Sprite2D showing the Viewport, nearest filtering)
 ##
 ## Usage:
@@ -30,11 +33,14 @@ const SURFACE_SHADER := preload("res://world/solar_system/globe/globe_surface.gd
 const ATMOSPHERE_SHADER := preload("res://world/solar_system/globe/globe_atmosphere.gdshader")
 const GRID_SHADER := preload("res://world/solar_system/globe/globe_grid.gdshader")
 const MARKER_COLOR := Color("f2d16b")
+const FLIGHT_SHADER := preload("res://world/solar_system/globe/globe_flight.gdshader")
 
 @export_group("Size")
 ## Atmosphere sphere radius, relative to the surface (1.0). Also sets how much space is
 ## left around the planet in the viewport.
 @export var atmosphere_scale := 1.08
+## Room around the planet in the viewport, in planet radii (the flight path flies out here).
+@export var view_scale := 1.7
 ## Grid sphere radius, relative to the surface. Just above it so lines sit on top.
 @export var grid_scale := 1.004
 ## Render at diameter / pixel_size and scale up by pixel_size: 2 = chunkier pixels.
@@ -58,6 +64,24 @@ const MARKER_COLOR := Color("f2d16b")
 ## 0 = clear sky. Earth-like planets only.
 @export_range(0.0, 1.0) var cloud_cover := 0.35
 
+@export_group("Flight path")
+## Seconds the rocket takes from orbit down to the landing spot (then it starts again).
+@export var flight_seconds := 7.0
+## Pause at the landing spot before the next run (s).
+@export var flight_hold_seconds := 1.2
+## Where the path starts, as a screen direction from the landing spot (x right, y down)
+## and a height above the surface in planet radii.
+@export var flight_start_dir := Vector2(-1.0, -0.7)
+@export var flight_start_height := 0.6
+## How far round the planet the path travels (radians of arc).
+@export var flight_arc := 0.9
+## Number of dots along the path, and the size of each dot in screen pixels.
+@export var flight_dots := 34
+@export var flight_dot_px := 2.0
+## Rocket length in screen pixels.
+@export var rocket_px := 18.0
+@export var flight_color := Color("ffe9b0")   # paler than the grid so the path stands out
+
 var planet: PlanetInfo
 var diameter: int = 210
 
@@ -73,6 +97,11 @@ var _display: Sprite2D
 var _lon := 0.0
 var _lat := 0.0
 var _spinning := true
+var _flight: Node3D            # FlightPath node, null until set_flight_path(true, ...)
+var _flight_dots: MultiMeshInstance3D
+var _rocket: Node3D
+var _flight_lonlat := Vector2.ZERO
+var _flight_time := 0.0
 
 
 # --- Building ----------------------------------------------------------------------------------
@@ -85,7 +114,7 @@ func setup(p_planet: PlanetInfo, p_diameter: int) -> void:
 	for child in get_children():
 		child.free()
 	var render_diameter := maxi(8, diameter / pixel_size)
-	var vp_px := _even(ceili(render_diameter * atmosphere_scale) + 2)
+	var vp_px := _even(ceili(render_diameter * maxf(atmosphere_scale, view_scale)) + 2)
 
 	_viewport = _build_viewport(vp_px)
 	_camera = _build_camera(vp_px, render_diameter)
@@ -222,6 +251,9 @@ func _process(delta: float) -> void:
 	if _spinning and _globe:
 		_lon = wrapf(_lon + delta * spin_speed, -PI, PI)
 		_apply_rotation()
+	if _flight and _flight.visible:
+		_flight_time += delta
+		_update_flight()
 
 
 ## Turn the globe so (lon, lat) faces the viewer. Stops the spin.
@@ -261,6 +293,120 @@ func set_marker(on: bool, lon := 0.0, lat := 0.0, radius := 0.08) -> void:
 	mat.set_shader_parameter("marker_lonlat", Vector2(lon, lat))
 	mat.set_shader_parameter("marker_radius", radius)
 	mat.set_shader_parameter("marker_color", MARKER_COLOR)
+
+
+# --- Flight path ---------------------------------------------------------------------------------
+
+## Dotted flight path from orbit down to (lon, lat), with a small rocket slowly flying along it.
+## Replaces the old amber ring marker on the planet zoom.
+func set_flight_path(on: bool, lon := 0.0, lat := 0.0) -> void:
+	if on and _flight == null:
+		_build_flight()
+	if _flight:
+		_flight.visible = on
+	_flight_lonlat = Vector2(lon, lat)
+	_flight_time = 0.0
+	if on:
+		_update_flight()
+
+
+func _build_flight() -> void:
+	var px := 2.0 / (diameter / float(pixel_size))   # one screen pixel in world units
+	_flight = Node3D.new()
+	_flight.name = "FlightPath"
+	_viewport.add_child(_flight)
+
+	var dot := QuadMesh.new()
+	dot.size = Vector2.ONE * px * flight_dot_px
+	dot.material = _flat(flight_color)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = dot
+	mm.instance_count = flight_dots
+	_flight_dots = MultiMeshInstance3D.new()
+	_flight_dots.name = "Dots"
+	_flight_dots.multimesh = mm
+	_flight.add_child(_flight_dots)
+
+	# Rocket built along +Y (nose up), then pointed along the path each frame.
+	var length := px * rocket_px
+	_rocket = Node3D.new()
+	_rocket.name = "Rocket"
+	_flight.add_child(_rocket)
+	_rocket_part("Body", _cylinder(length * 0.16, length * 0.55), Vector3.ZERO, Color("ebf3fa"))
+	_rocket_part("Nose", _cone(length * 0.16, length * 0.3), Vector3(0, length * 0.42, 0), Color("c4472f"))
+	_rocket_part("Fins", _cone(length * 0.3, length * 0.22), Vector3(0, -length * 0.25, 0), Color("c4472f"))
+	var flame := _rocket_part("Flame", _cone(length * 0.12, length * 0.3), Vector3(0, -length * 0.5, 0), Color("ffc56b"))
+	flame.rotation.x = PI   # point the flame cone backwards
+	(flame.material_override as ShaderMaterial).set_shader_parameter("flicker_rate", 8.0)
+
+
+## Positions dots and rocket for this frame. Everything is in the view's space, so the path
+## follows the landing spot while the globe turns.
+func _update_flight() -> void:
+	var target := _globe.basis * _lonlat_to_unit(_flight_lonlat.x, _flight_lonlat.y)
+	# start: off to one side of the target on screen, raised above the surface
+	var side := Vector3(flight_start_dir.x, -flight_start_dir.y, 0.0).normalized()
+	var axis := target.cross(side)
+	var start_dir := target.rotated(axis.normalized(), flight_arc) if axis.length() > 0.01 else target
+	var cycle := flight_seconds + flight_hold_seconds
+	var t := minf(fmod(_flight_time, cycle) / flight_seconds, 1.0)
+	var mm := _flight_dots.multimesh
+	for i in flight_dots:
+		var u := float(i) / (flight_dots - 1)
+		mm.set_instance_transform(i, Transform3D(Basis(), _flight_point(start_dir, target, u)))
+	var here := _flight_point(start_dir, target, t)
+	var ahead := _flight_point(start_dir, target, minf(t + 0.02, 1.0))
+	if t >= 1.0:
+		ahead = here + (here - _flight_point(start_dir, target, 0.98))
+	var forward := (ahead - here).normalized()
+	_rocket.position = here
+	_rocket.basis = Basis(Quaternion(Vector3.UP, forward)) if forward.length() > 0.5 else Basis()
+
+
+## Point on the path at u (0 = start in orbit, 1 = on the landing spot): the direction swings
+## from start to target while the height eases down, like a descent from orbit.
+func _flight_point(start_dir: Vector3, target: Vector3, u: float) -> Vector3:
+	var dir := start_dir.slerp(target, u)
+	var height := flight_start_height * pow(1.0 - u, 1.6)
+	return dir * (1.0 + 0.012 + height)
+
+
+## Generator convention: lon = atan2(x, z), lat = asin(y), on the unit sphere.
+static func _lonlat_to_unit(lon: float, lat: float) -> Vector3:
+	return Vector3(cos(lat) * sin(lon), sin(lat), cos(lat) * cos(lon))
+
+
+func _rocket_part(part_name: String, mesh: Mesh, offset: Vector3, color: Color) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = part_name
+	mi.mesh = mesh
+	mi.position = offset
+	mi.material_override = _flat(color)
+	_rocket.add_child(mi)
+	return mi
+
+
+func _flat(color: Color) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = FLIGHT_SHADER
+	mat.set_shader_parameter("color", color)
+	return mat
+
+
+static func _cylinder(r: float, h: float) -> CylinderMesh:
+	var c := CylinderMesh.new()
+	c.top_radius = r
+	c.bottom_radius = r
+	c.height = h
+	c.radial_segments = 8
+	return c
+
+
+static func _cone(r: float, h: float) -> CylinderMesh:
+	var c := _cylinder(r, h)
+	c.top_radius = 0.0
+	return c
 
 
 ## Where the light comes from on screen (x right, y down), like PlanetSprite's light_dir.

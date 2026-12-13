@@ -20,7 +20,7 @@ const PREVIEW_PLANET := "res://world/planets/terra/planet.tres"
 ## Build the terrain, landmarks, rover, crew and routes in the editor so the scene can be
 ## inspected in the 3D viewport. Preview nodes are rebuilt when the game runs.
 @export var preview_in_editor := true
-## Trail-map seed for the preview (the game uses the seed from the incident report).
+## World seed for the preview (same meaning as the WORLD SEED on the incident report).
 @export var preview_seed := 1405
 ## Rebuild the preview with the current seed and settings.
 @export_tool_button("Regenerate preview", "Reload") var regenerate_preview := _editor_preview
@@ -35,8 +35,12 @@ const PREVIEW_PLANET := "res://world/planets/terra/planet.tres"
 @export_range(1, 8) var drive_zoom := 2
 
 @export_group("Camera")
+## Camera while driving: Macro (wide shot of the land ahead) or Micro (close iso).
+@export var travel_camera := CameraRig.Mode.MACRO
 ## Open the wide Macro shot automatically when the crew must pick the next route.
 @export var macro_at_route_choice := true
+## Camera at stops: CABIN (inside the rover, Luke's choice), MICRO (close iso) or MACRO.
+@export var stop_camera := CameraRig.Mode.CABIN
 
 @export_group("Arrival")
 ## Seconds the crew get to walk out before the landmark panel opens.
@@ -44,7 +48,7 @@ const PREVIEW_PLANET := "res://world/planets/terra/planet.tres"
 ## Crew walking speed (m/s), matched to the walk clip's stride.
 @export var crew_walk_speed := 1.4
 ## How far (m) from the rover's centre line the crew stand at a stop.
-@export var crew_stand_off_m := 3.4
+@export var crew_stand_off_m := 5.5
 ## Steepest the rover may tilt to follow the slope (degrees).
 @export_range(0.0, 45.0) var max_rover_tilt_deg := 12.0
 
@@ -213,7 +217,7 @@ func _editor_preview() -> void:
 	_bind_nodes()
 	region = load(PREVIEW_REGION)
 	var planet: PlanetInfo = load(PREVIEW_PLANET)
-	trail_map = region.make_trail_map(planet, preview_seed)
+	trail_map = region.make_trail_map(planet, Seeds.derive(preview_seed, "trail_map"))
 	var sites := trail_map.landing_sites()
 	_build_world(planet, sites[0].id if sites.size() > 0 else trail_map.landmarks[0].id, true)
 	# the CameraRig runs in the editor too: Micro framing on the rover; drag its Macro Amount
@@ -264,11 +268,11 @@ func _on_route_chosen(index: int) -> void:
 func _drive(edge: TrailEdge) -> void:
 	_driven.append(edge)
 	camera_rig.micro_zoom = drive_zoom
-	camera_rig.set_mode(CameraRig.Mode.MICRO)
+	camera_rig.set_mode(travel_camera)
 	crew.visible = false
 	travel.start_edge(edge)
 	var target := trail_map.get_landmark(edge.to_id)
-	# the Macro key (C) now looks toward where the rover is heading
+	# Macro looks out toward where the rover is heading
 	camera_rig.objectives = [terrain.map_to_world(target.map_position)]
 	hud.set_heading(target.display_name, edge.distance_km)
 	_rebuild_routes()
@@ -290,6 +294,7 @@ func _on_arrived(landmark_id: StringName) -> void:
 	GameState.current_landmark_id = landmark_id
 	camera_rig.micro_zoom = 1
 	_tilt_to_ground(rover)   # settle on the stop's level pad (the last drive step can't tilt)
+	camera_rig.set_mode(stop_camera)
 	_place_crew()
 	GameState.visited.append(landmark_id)
 	EventBus.landmark_reached.emit(landmark_id)
@@ -301,7 +306,8 @@ func _on_arrived(landmark_id: StringName) -> void:
 	while hud.mode != &"":  # the player opened the menu or quiz during the walk-out: wait
 		await get_tree().process_frame
 	hud.show_landmark("%s (grid %s)" % [landmark.display_name, GridRef.label(landmark.map_position)],
-		NarrativeFill.arrival_text(landmark, trail_map, GameState.crew_names, GameState.crew_role),
+		NarrativeFill.arrival_text(landmark, trail_map, GameState.crew_names, GameState.crew_role,
+			GameState.narrative_rng),
 		landmark.kind == Landmark.Kind.GOAL)
 
 

@@ -29,7 +29,7 @@ func set_colors(colors):
 	set_colors_on_shader($Land.material, colors)
 
 func randomize_colors():
-	var seed_colors = _generate_new_colorscheme(5 + randi()%3, randf_range(0.3, 0.65), 1.0)
+	var seed_colors = _generate_new_colorscheme(5 + rng.randi()%3, rng.randf_range(0.3, 0.65), 1.0)
 	var cols=[]
 	for i in 5:
 		var new_col = seed_colors[i].darkened(i/5.0)

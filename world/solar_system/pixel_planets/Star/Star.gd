@@ -78,7 +78,7 @@ func set_colors(colors):
 
 
 func randomize_colors():
-	var seed_colors = _generate_new_colorscheme(4, randf_range(0.2, 0.4), 2.0)
+	var seed_colors = _generate_new_colorscheme(4, rng.randf_range(0.2, 0.4), 2.0)
 	var cols = []
 	for i in 4:
 		var new_col = seed_colors[i].darkened((i/4.0) * 0.9)

@@ -16,8 +16,8 @@ func mentions_crew() -> bool:
 	return text.contains("{crew}")
 
 
-func format_text(crew_names: PackedStringArray) -> String:
+func format_text(crew_names: PackedStringArray, rng: RandomNumberGenerator = null) -> String:
 	if not mentions_crew() or crew_names.size() < 2:
 		return text.replace("{crew}", "A crew member")
-	var index := randi_range(1, crew_names.size() - 1)
+	var index := rng.randi_range(1, crew_names.size() - 1) if rng else randi_range(1, crew_names.size() - 1)
 	return text.replace("{crew}", crew_names[index])

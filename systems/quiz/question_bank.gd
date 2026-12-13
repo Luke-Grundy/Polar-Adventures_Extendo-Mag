@@ -10,9 +10,13 @@ extends Resource
 @export var perfect_bonus: Dictionary = {"equipment": 1}
 
 
-func pick(count: int) -> Array[QuizQuestion]:
+## Pass the run's "quiz" generator (GameState.quiz_rng) so the same world seed asks the same questions.
+func pick(count: int, rng: RandomNumberGenerator = null) -> Array[QuizQuestion]:
 	var shuffled := questions.duplicate()
-	shuffled.shuffle()
+	if rng:
+		Seeds.shuffle(shuffled, rng)
+	else:
+		shuffled.shuffle()
 	var result: Array[QuizQuestion] = []
 	for i in mini(count, shuffled.size()):
 		result.append(shuffled[i])

@@ -1,6 +1,9 @@
 extends Control
 
 var time = 1000.0
+## All randomness in these planets comes from this generator (local change, not in the original):
+## PlanetSprite seeds it from the world seed ("planet:<id>" stream) so colours repeat per seed.
+var rng := RandomNumberGenerator.new()
 var override_time = false
 var original_colors
 @export var relative_scale : float = 1.0
@@ -54,8 +57,8 @@ func _generate_new_colorscheme(n_colors, hue_diff = 0.9, saturation = 0.5):
 	var a = Vector3(0.5,0.5,0.5)
 #	var b = Vector3(rand_range(0.1, 0.6), rand_range(0.1, 0.6), rand_range(0.1, 0.6))
 	var b = Vector3(0.5,0.5,0.5) * saturation
-	var c = Vector3(randf_range(0.5, 1.5), randf_range(0.5, 1.5), randf_range(0.5, 1.5)) * hue_diff
-	var d = Vector3(randf_range(0.0, 1.0), randf_range(0.0, 1.0), randf_range(0.0, 1.0)) * randf_range(1.0, 3.0)
+	var c = Vector3(rng.randf_range(0.5, 1.5), rng.randf_range(0.5, 1.5), rng.randf_range(0.5, 1.5)) * hue_diff
+	var d = Vector3(rng.randf_range(0.0, 1.0), rng.randf_range(0.0, 1.0), rng.randf_range(0.0, 1.0)) * rng.randf_range(1.0, 3.0)
 
 	var cols = PackedColorArray()
 	var n = float(n_colors - 1.0)

@@ -50,7 +50,7 @@ func set_colors(colors):
 	set_colors_on_shader($LavaRivers.material, colors.slice(5, 8))
 
 func randomize_colors():
-	var seed_colors = _generate_new_colorscheme(randi()%3+2, randf_range(0.6, 1.0), randf_range(0.7, 0.8))
+	var seed_colors = _generate_new_colorscheme(rng.randi()%3+2, rng.randf_range(0.6, 1.0), rng.randf_range(0.7, 0.8))
 	var land_colors = []
 	var lava_colors = []
 	for i in 3:
