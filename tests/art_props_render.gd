@@ -2,7 +2,7 @@ extends SceneTree
 ## Renders each Art & Design prop through the pixel camera (640x360, ortho, pitch 30, yaw 45)
 ## to user://art_props_<kind>.png. Run: godot --path . -s tests/art_props_render.gd
 
-const KINDS := [&"station", &"depot", &"crash", &"ice_shelf", &"rover"]
+const KINDS := [&"station", &"depot", &"crash", &"ice_shelf", &"rover", &"herd", &"cliff", &"ravine", &"valley"]
 
 func _initialize() -> void:
 	var vp := SubViewport.new()

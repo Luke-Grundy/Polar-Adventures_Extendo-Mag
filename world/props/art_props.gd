@@ -16,6 +16,10 @@ static func build(kind: StringName, root: Node3D, seed_value := 0) -> void:
 		&"crash": _crash(root, rng)
 		&"ice_shelf": _ice_shelf(root, rng)
 		&"rover": _rover(root)
+		&"herd": _herd(root, rng)
+		&"cliff": _cliff(root, rng)
+		&"ravine": _ravine(root, rng)
+		&"valley": _valley(root, rng)
 		_: push_warning("ArtProps: unknown kind %s" % kind)
 
 
@@ -140,6 +144,75 @@ static func _rover(r: Node3D) -> void:
 		_part(r, _box(Vector3(0.22, 0.22, 0.05)), Vector3(side, 1.35, 2.37), Vector3.ZERO, P.GLOW)  # headlights
 	_part(r, _cyl(0.025, 1.6, 4), Vector3(0.8, 3.2, -1.8), Vector3(0, 0, -6), P.BONE)              # antenna
 	_part(r, _box(Vector3(0.05, 0.35, 0.35)), Vector3(1.02, 1.7, -1.2), Vector3.ZERO, P.EMBER)      # emblem
+
+
+# Herd (caribou / walrus stops): a loose group of low-poly animals with snow scuffs.
+static func _herd(r: Node3D, rng: RandomNumberGenerator) -> void:
+	for i in 7:
+		var a := Node3D.new()
+		r.add_child(a)
+		a.position = Vector3(rng.randf_range(-3.2, 3.2), 0, rng.randf_range(-2.2, 2.2))
+		a.rotation.y = rng.randf_range(-0.5, 0.5) + 0.8
+		var body := P.FLINT if i % 3 else P.SHALE
+		_part(a, _box(Vector3(0.55, 0.5, 1.15)), Vector3(0, 0.75, 0), Vector3.ZERO, body)
+		_part(a, _box(Vector3(0.57, 0.18, 0.5)), Vector3(0, 0.82, 0.32), Vector3.ZERO, P.BONE)   # pale neck ruff
+		_part(a, _box(Vector3(0.28, 0.3, 0.42)), Vector3(0, 1.05, 0.72), Vector3(-20, 0, 0), body)
+		for side in [-0.18, 0.18]:
+			_part(a, _cyl(0.025, 0.5, 4), Vector3(side, 1.38, 0.66), Vector3(-15, 0, side * 120), P.BONE)  # antlers
+		for lx in [-0.18, 0.18]:
+			for lz in [-0.4, 0.4]:
+				_part(a, _box(Vector3(0.1, 0.5, 0.1)), Vector3(lx, 0.25, lz), Vector3.ZERO, P.COAL)
+		_part(r, _box(Vector3(0.5, 0.03, 0.4)), a.position + Vector3(0.3, 0.01, -0.6), Vector3(0, rng.randf() * 90, 0), P.POWDER)  # dug snow / lichen
+
+
+# Cliff face: dark rock columns, snow only on the flat tops, a narrow trail at the foot.
+static func _cliff(r: Node3D, rng: RandomNumberGenerator) -> void:
+	for i in 6:
+		var h := rng.randf_range(2.5, 5.5)
+		var s := Vector3(rng.randf_range(1.2, 2.0), h, rng.randf_range(1.2, 2.2))
+		var pos := Vector3(i * 1.3 - 3.4, 0, rng.randf_range(-0.8, -0.2))
+		var rot := Vector3(rng.randf_range(-4, 4), rng.randf_range(-20, 20), rng.randf_range(-4, 4))
+		_part(r, _box(s), pos + Vector3(0, h * 0.5, 0), rot, [P.SHALE, P.COAL, P.FLINT][i % 3])
+		_part(r, _box(Vector3(s.x + 0.06, 0.16, s.z + 0.06)), pos + Vector3(0, h + 0.05, 0), rot, P.WHITE)
+	for i in 5:
+		_part(r, _box(Vector3(0.35, 0.25, 0.3)), Vector3(rng.randf_range(-3.5, 3.5), 0.12, rng.randf_range(0.6, 1.4)), Vector3(0, rng.randf() * 90, 0), P.FLINT)  # fallen debris
+	_part(r, _box(Vector3(8.0, 0.04, 0.7)), Vector3(0, 0.02, 1.0), Vector3.ZERO, P.POWDER)  # trail
+
+
+# Ravine: two rock walls with snow lips over a dark gap, and a snow bridge across it.
+static func _ravine(r: Node3D, rng: RandomNumberGenerator) -> void:
+	_part(r, _box(Vector3(1.6, 0.1, 7.0)), Vector3(0, -0.3, 0), Vector3.ZERO, P.ABYSS)
+	for side in [-1, 1]:
+		for i in 4:
+			var h := rng.randf_range(1.0, 2.0)
+			var pos := Vector3(side * (1.3 + rng.randf_range(0, 0.3)), h * 0.5 - 0.3, i * 1.7 - 2.6)
+			var rot := Vector3(0, rng.randf_range(-15, 15), side * -8)
+			_part(r, _box(Vector3(1.0, h, 1.7)), pos, rot, P.SHALE if (i + side) % 2 else P.COAL)
+			_part(r, _box(Vector3(1.6, 0.25, 1.75)), Vector3(side * 1.6, h - 0.25, i * 1.7 - 2.6), Vector3(0, rot.y, 0), P.WHITE)
+	var bridge := _part(r, _box(Vector3(3.2, 0.3, 1.2)), Vector3(0, 0.95, 0.4), Vector3.ZERO, P.RIME)
+	bridge.scale = Vector3(1, 1, 1)
+	_part(r, _box(Vector3(3.0, 0.08, 1.0)), Vector3(0, 1.12, 0.4), Vector3.ZERO, P.WHITE)
+	_pole(r, Vector3(-2.2, 0.9, 1.2), 1.4)
+	_pole(r, Vector3(2.2, 0.9, -0.4), 1.4)
+
+
+# Sheltered valley: snow hollow with low shrubs and moss, an Arctic fox, a survey flag.
+static func _valley(r: Node3D, rng: RandomNumberGenerator) -> void:
+	for side in [-1, 1]:
+		_drift(r, Vector3(side * 3.2, 0, 0), Vector3(2.2, 1.4, 6.0))
+	for i in 9:
+		_part(r, _sphere(rng.randf_range(0.25, 0.45), 6, 3), Vector3(rng.randf_range(-2.2, 2.2), 0.15, rng.randf_range(-2.5, 2.5)), Vector3.ZERO, P.DEEPGREEN if i % 3 else P.FLINT)
+	for i in 5:
+		var m := _part(r, _cyl(rng.randf_range(0.3, 0.6), 0.03, 6), Vector3(rng.randf_range(-2, 2), 0.02, rng.randf_range(-2.5, 2.5)), Vector3.ZERO, P.DEEPGREEN)
+	var fox := Node3D.new()
+	r.add_child(fox)
+	fox.position = Vector3(1.0, 0, 1.4)
+	fox.rotation.y = 2.2
+	_part(fox, _box(Vector3(0.22, 0.22, 0.5)), Vector3(0, 0.3, 0), Vector3.ZERO, P.WHITE)
+	_part(fox, _box(Vector3(0.18, 0.18, 0.22)), Vector3(0, 0.42, 0.3), Vector3.ZERO, P.WHITE)
+	_part(fox, _box(Vector3(0.12, 0.12, 0.4)), Vector3(0, 0.38, -0.38), Vector3(30, 0, 0), P.RIME)
+	_part(fox, _box(Vector3(0.04, 0.04, 0.04)), Vector3(0, 0.42, 0.42), Vector3.ZERO, P.CHAR)
+	_pole(r, Vector3(-0.6, 0, -1.0), 1.6, true)
 
 
 # ---------- helpers ----------
