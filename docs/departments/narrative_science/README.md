@@ -1,7 +1,5 @@
 # Narrative & Science
 
-> Fresh thread? Read `docs/CONTEXT.md` first; this guide only adds what is specific to this team.
-
 **Owns:** landmark text (`data/landmark_templates/*.tres`: `description`, `blurb`, `role_notes`), fixed game copy (`data/narrative/narrative.tres`), crew role text (`data/crew_roles/*.tres` `description`), travel events (`event_deck.tres`), quiz questions (`question_bank.tres`), and the future codex/journal.
 
 **Job:** the words and the science. The original game is educational (Arctic ecology, fossils, permafrost), so facts should be checkable. Keep a source for any science fact in [sources.md](sources.md).
@@ -28,5 +26,7 @@ Text is filled by `NarrativeFill` (`systems/narrative/narrative_fill.gd`):
 Fields in `narrative.tres` list any extra tokens (`{routes}`, `{count}`, `{planet}`...). Travel events use `{crew}` and `effects` for supply changes, as before.
 
 Arrival text = description + the role's note + "Trails lead on from here to the Valley (30 km) and ...". `tests/run_checks.gd` checks every token gets filled on generated maps.
+
+Report: `docs/reports/narrative.md`.
 
 **Next up:** codex entries per animal and fossil, landing-site arrival texts, a quiz pass in the same voice, and role-specific travel events (needs a `roles` filter on `TravelEvent` from Systems).

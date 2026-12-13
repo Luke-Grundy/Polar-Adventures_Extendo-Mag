@@ -29,7 +29,7 @@ Prints `All checks passed.` and exits 0. It validates the data, checks the world
 | `core/` | Autoloads: WorldSeed, EventBus, DataRegistry, GameState, SaveSystem, Debug; `Seeds` helper | Integration & Systems |
 | `systems/` | Logic and resource classes (travel, inventory, crew, events, quiz, world) | Systems |
 | `data/` | Game-wide data: supplies, crew roles | Systems / Narrative |
-| `world/planets/<planet>/regions/<region>/` | A region's scene, trail map, events, quiz | World & Level |
+| `world/planets/<planet>/regions/<region>/` | A region's scene, trail map, events, quiz | Integration & Systems |
 | `world/solar_system/` | Wall-screen solar system, pixel planets, 3D terrain (`PlanetTerrain3D`) | Planets & Terrain |
 | `world/render/` | Pixel world view, materials, `CameraRig` | Integration / Camera & Rendering |
 | `systems/rover/`, `ui/rover_diagnostics/` | Rover cargo, wear, diagnostics screen | Rover & Inventory |
@@ -39,4 +39,4 @@ Prints `All checks passed.` and exits 0. It validates the data, checks the world
 | `docs/` | Architecture, asset pipeline spec, department guides | Everyone |
 | `tools/` | `port_assignment.gd` regenerates the data from the original assignment | Systems |
 
-Start with [docs/architecture.md](docs/architecture.md), then the guide for your department in [docs/departments/](docs/departments/).
+Start with [docs/CONTEXT.md](docs/CONTEXT.md), then the guide for your department in [docs/departments/](docs/departments/).
