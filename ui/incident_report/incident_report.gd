@@ -2,14 +2,33 @@ extends Control
 ## Opening scene: the player sits in the control room filling out an incident report for the
 ## stranded ship. The wall screen (MapScreen) narrows down the landing site; the report on the
 ## right collects the crew details. Submitting zooms into the screen and starts the trail.
+##
+## Nodes are saved in incident_report.tscn; the ones this script uses are %UniqueNames, so they
+## can be moved around in the editor. Text that comes from game data (narrative copy, crew
+## roles) is filled in at runtime.
 
 const SEASONS := ["spring", "summer", "fall", "winter"]
+const LOCATION_FIELDS := ["System", "Planet", "Region", "Crash site", "Grid ref"]
 const SCREEN_RECT := Rect2(12, 12, 400, 300)
 const FORM_RECT := Rect2(424, 12, 204, 456)
+## Colours used when building the default nodes (to restyle, edit the saved nodes or the theme).
 const AMBER := Color("f2d16b")
 const HOLO := Color(0.55, 0.9, 1.0)
 
-# Saved in incident_report.tscn (built in code only when the script is used without the scene).
+# --- tuning (edit in the Inspector on the IncidentReport node) ----------------------------------
+
+@export_group("Submit transition")
+## Seconds the wall screen takes to zoom in before the trail loads.
+@export var zoom_in_seconds := 0.7
+## How far the wall screen scales up during the zoom.
+@export var zoom_in_scale := 1.6
+
+# --- state --------------------------------------------------------------------------------------
+
+var _site: Landmark
+
+# --- nodes (saved in incident_report.tscn; built in code only without the scene) ---------------
+
 var _screen_box: SubViewportContainer
 var _viewport: SubViewport
 var _map: MapScreen
@@ -23,11 +42,9 @@ var _season: OptionButton
 var _submit: Button
 var _crew: Array[LineEdit] = []
 var _loc := {}  # field name -> Label
-var _site: Landmark
-
-const LOCATION_FIELDS := ["System", "Planet", "Region", "Crash site", "Grid ref"]
 
 
+# --- lifecycle ----------------------------------------------------------------------------------
 
 func _ready() -> void:
 	if not has_node("%ScreenBox"):
@@ -74,13 +91,67 @@ func _fill_from_data() -> void:
 	if holo:
 		holo.set_shader_parameter("size_px", SCREEN_RECT.size)
 
+# --- public API ---------------------------------------------------------------------------------
 
-func _own_all(node: Node) -> void:
-	for child in node.get_children():
-		if child.owner == null:
-			child.owner = self
-		_own_all(child)
+func crew_names() -> PackedStringArray:
+	var names := PackedStringArray()
+	var edits: Array[LineEdit] = [_leader]
+	edits.append_array(_crew)
+	for i in edits.size():
+		var clean := edits[i].text.strip_edges()
+		if clean == "":
+			clean = GameState.DEFAULT_CREW[i]
+		names.append(clean.left(1).to_upper() + clean.substr(1))
+	return names
 
+# --- signal handlers ----------------------------------------------------------------------------
+
+func _on_stage_changed(stage: MapScreen.Stage) -> void:
+	_back.disabled = stage == MapScreen.Stage.SYSTEM
+	_refine.disabled = not _map.can_refine()
+	_rescan.visible = stage == MapScreen.Stage.SITE
+	_loc["System"].text = "Home system" if stage >= MapScreen.Stage.SYSTEM else "-"
+	_loc["Planet"].text = _map.planet.display_name if stage >= MapScreen.Stage.PLANET else "-"
+	_loc["Region"].text = "North pole" if stage >= MapScreen.Stage.REGION else "-"
+	if stage < MapScreen.Stage.SITE:
+		_set_site(null)
+	elif _map.selected_site:
+		_set_site(_map.selected_site)
+
+
+func _on_role_selected(index: int) -> void:
+	var role: CrewRole = DataRegistry.crew_roles[index]
+	_prompt.text = "> " + NarrativeFill.fill(NarrativeFill.copy().role_prompt,
+		{"role": role.display_name, "description": role.description})
+
+
+func _on_site_selected(site: Landmark) -> void:
+	_set_site(site)
+
+
+func _set_site(site: Landmark) -> void:
+	_site = site
+	_loc["Crash site"].text = "Located" if site else "-"
+	_loc["Grid ref"].text = GridRef.label(site.map_position) if site else "-"
+	_submit.disabled = site == null
+
+
+func _on_submit() -> void:
+	if _site == null:
+		return
+	GameState.planet_id = _map.planet.id
+	GameState.region_id = _map.region.id
+	GameState.new_run(DataRegistry.crew_roles[_role.selected], crew_names(),
+		StringName(SEASONS[_season.selected]), _site.id, _map.trail_map, _map.map_seed)
+	_submit.disabled = true
+	# zoom into the wall screen until it fills the view, then hand over to the trail
+	_screen_box.pivot_offset = Vector2.ZERO
+	var tween := create_tween().set_parallel()
+	tween.tween_property(_screen_box, "position", Vector2.ZERO, zoom_in_seconds).set_trans(Tween.TRANS_CUBIC)
+	tween.tween_property(_screen_box, "scale", Vector2.ONE * zoom_in_scale, zoom_in_seconds).set_trans(Tween.TRANS_CUBIC)
+	tween.chain().tween_callback(func(): get_tree().change_scene_to_file(_map.region.scene_path))
+
+# --- default node tree (tools/bake_scenes.gd saves it as incident_report.tscn) ------------------
 
 ## Builds the default node tree (tools/bake_scenes.gd saves it as incident_report.tscn).
 ## Key nodes are unique names (%Name), so they can be moved around in the editor.
@@ -92,12 +163,6 @@ func build_default_nodes() -> void:
 	_build_screen()
 	_build_console()
 	_build_form()
-
-
-func _unique(node: Node, node_name: String) -> Node:
-	node.name = node_name
-	node.unique_name_in_owner = true
-	return node
 
 
 func _build_screen() -> void:
@@ -205,6 +270,13 @@ func _build_form() -> void:
 	submit.disabled = true
 	box.add_child(submit)
 
+# --- helpers ------------------------------------------------------------------------------------
+
+func _unique(node: Node, node_name: String) -> Node:
+	node.name = node_name
+	node.unique_name_in_owner = true
+	return node
+
 
 func _small(text: String) -> Label:
 	var label := Label.new()
@@ -238,59 +310,8 @@ func _field(caption: String, control: Control) -> HBoxContainer:
 	return row
 
 
-func _on_stage_changed(stage: MapScreen.Stage) -> void:
-	_back.disabled = stage == MapScreen.Stage.SYSTEM
-	_refine.disabled = not _map.can_refine()
-	_rescan.visible = stage == MapScreen.Stage.SITE
-	_loc["System"].text = "Home system" if stage >= MapScreen.Stage.SYSTEM else "-"
-	_loc["Planet"].text = _map.planet.display_name if stage >= MapScreen.Stage.PLANET else "-"
-	_loc["Region"].text = "North pole" if stage >= MapScreen.Stage.REGION else "-"
-	if stage < MapScreen.Stage.SITE:
-		_set_site(null)
-	elif _map.selected_site:
-		_set_site(_map.selected_site)
-
-
-func _on_role_selected(index: int) -> void:
-	var role: CrewRole = DataRegistry.crew_roles[index]
-	_prompt.text = "> " + NarrativeFill.fill(NarrativeFill.copy().role_prompt,
-		{"role": role.display_name, "description": role.description})
-
-
-func _on_site_selected(site: Landmark) -> void:
-	_set_site(site)
-
-
-func _set_site(site: Landmark) -> void:
-	_site = site
-	_loc["Crash site"].text = "Located" if site else "-"
-	_loc["Grid ref"].text = GridRef.label(site.map_position) if site else "-"
-	_submit.disabled = site == null
-
-
-func crew_names() -> PackedStringArray:
-	var names := PackedStringArray()
-	var edits: Array[LineEdit] = [_leader]
-	edits.append_array(_crew)
-	for i in edits.size():
-		var clean := edits[i].text.strip_edges()
-		if clean == "":
-			clean = GameState.DEFAULT_CREW[i]
-		names.append(clean.left(1).to_upper() + clean.substr(1))
-	return names
-
-
-func _on_submit() -> void:
-	if _site == null:
-		return
-	GameState.planet_id = _map.planet.id
-	GameState.region_id = _map.region.id
-	GameState.new_run(DataRegistry.crew_roles[_role.selected], crew_names(),
-		StringName(SEASONS[_season.selected]), _site.id, _map.trail_map, _map.map_seed)
-	_submit.disabled = true
-	# zoom into the wall screen until it fills the view, then hand over to the trail
-	_screen_box.pivot_offset = Vector2.ZERO
-	var tween := create_tween().set_parallel()
-	tween.tween_property(_screen_box, "position", Vector2.ZERO, 0.7).set_trans(Tween.TRANS_CUBIC)
-	tween.tween_property(_screen_box, "scale", Vector2(1.6, 1.6), 0.7).set_trans(Tween.TRANS_CUBIC)
-	tween.chain().tween_callback(func(): get_tree().change_scene_to_file(_map.region.scene_path))
+func _own_all(node: Node) -> void:
+	for child in node.get_children():
+		if child.owner == null:
+			child.owner = self
+		_own_all(child)

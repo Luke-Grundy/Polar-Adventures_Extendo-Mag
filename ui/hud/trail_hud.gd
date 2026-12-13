@@ -1,8 +1,9 @@
 class_name TrailHud
 extends CanvasLayer
 ## All trail UI: heading, event toast, supplies bar, route choice, landmark arrival, pause menu,
-## field quiz and the finish screen. Built in code for v1 and styled by ui/theme/polar_theme.tres,
-## so Art & Design can restyle it without touching logic.
+## field quiz and the finish screen. The nodes are saved in trail_hud.tscn (Root > Band, Heading,
+## Supplies, Hint, Event, Panel > PanelBox) and styled by ui/theme/polar_theme.tres, so Art &
+## Design can restyle it without touching logic. Panel contents are built per popup at runtime.
 
 signal route_chosen(index: int)
 signal landmark_closed
@@ -10,20 +11,32 @@ signal pause_toggled(open: bool)
 signal end_requested
 signal quiz_finished(correct: int, asked: int)
 
-const QUIZ_LENGTH := 3
 ## Top of the HUD band: the 3D world view is 640x360 above it.
 const BAND_TOP := 360.0
+
+# --- tuning (edit in the Inspector on the TrailHud node) -----------------------------------------
+
+@export_group("Gameplay")
+## Questions per field quiz.
+@export var quiz_length := 3
+## Seconds an event message stays in the HUD band.
+@export var event_seconds := 3.5
+
+@export_group("Popup panel")
+## Panel background: darker than the theme so long text stays readable.
+@export var panel_bg_color := Color(0.02, 0.08, 0.14, 0.88)
+@export var panel_title_font_size := 16
+@export var panel_body_font_size := 10
+## Width (px) that body text wraps at inside the panel.
+@export var panel_text_width := 460.0
+## Smallest gap (px) between the panel and the top of the screen.
+@export var panel_top_margin := 8.0
+
+# --- state --------------------------------------------------------------------------------------
 
 var question_bank: QuestionBank
 ## Which panel is showing: &"", &"route", &"landmark", &"pause", &"quiz", &"finish".
 var mode: StringName = &""
-
-# saved in trail_hud.tscn (built in code only when the script is used without the scene)
-var _heading: Label
-var _event: Label
-var _supplies: Label
-var _panel: PanelContainer
-var _panel_box: VBoxContainer
 var _event_timer := 0.0
 var _pause_open := false
 var _modal_open := false
@@ -31,6 +44,17 @@ var _quiz: Array[QuizQuestion] = []
 var _quiz_index := 0
 var _quiz_correct := 0
 
+# --- nodes (saved in trail_hud.tscn; built in code only when the script is used without it) ------
+
+var _heading: Label
+var _event: Label
+var _supplies: Label
+var _panel: PanelContainer
+var _panel_box: VBoxContainer
+
+
+
+# --- lifecycle ----------------------------------------------------------------------------------
 
 func _ready() -> void:
 	if not has_node("Root"):
@@ -43,9 +67,26 @@ func _ready() -> void:
 	_panel.visible = false
 	if not _panel.has_theme_stylebox_override("panel"):
 		var panel_style: StyleBoxFlat = _panel.get_theme_stylebox("panel").duplicate()
-		panel_style.bg_color = Color(0.02, 0.08, 0.14, 0.88)  # darker than the theme so long text stays readable
+		panel_style.bg_color = panel_bg_color
 		_panel.add_theme_stylebox_override("panel", panel_style)
 
+
+func _process(delta: float) -> void:
+	if _event_timer > 0.0:
+		_event_timer -= delta
+		_event.visible = _event_timer > 0.0
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause_menu") and not _modal_open:
+		get_viewport().set_input_as_handled()
+		if _pause_open:
+			_close_pause()
+		else:
+			_open_pause()
+
+
+# --- default node tree (tools/bake_scenes.gd saves it as trail_hud.tscn) ----------------------
 
 ## Builds the default node tree (tools/bake_scenes.gd saves it as trail_hud.tscn).
 func build_default_nodes() -> void:
@@ -104,21 +145,6 @@ func build_default_nodes() -> void:
 	panel.add_child(box)
 
 
-func _process(delta: float) -> void:
-	if _event_timer > 0.0:
-		_event_timer -= delta
-		_event.visible = _event_timer > 0.0
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("pause_menu") and not _modal_open:
-		get_viewport().set_input_as_handled()
-		if _pause_open:
-			_close_pause()
-		else:
-			_open_pause()
-
-
 # --- status -----------------------------------------------------------------------------------
 
 func set_heading(destination: String, km_left: int) -> void:
@@ -133,7 +159,7 @@ func set_location(place: String) -> void:
 func flash_event(text: String) -> void:
 	_event.text = text
 	_event.visible = true
-	_event_timer = 3.5
+	_event_timer = event_seconds
 
 
 func show_supplies(inventory: Inventory) -> void:
@@ -187,7 +213,7 @@ func _close_pause() -> void:
 
 
 func _start_quiz() -> void:
-	_quiz = question_bank.pick(QUIZ_LENGTH) if question_bank else []
+	_quiz = question_bank.pick(quiz_length) if question_bank else []
 	_quiz_index = 0
 	_quiz_correct = 0
 	_show_question()
@@ -227,15 +253,15 @@ func _open_panel(title: String, body: String, modal: bool) -> void:
 		child.queue_free()
 	var heading := Label.new()
 	heading.text = title
-	heading.add_theme_font_size_override("font_size", 16)
+	heading.add_theme_font_size_override("font_size", panel_title_font_size)
 	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_panel_box.add_child(heading)
 	if body != "":
 		var text := Label.new()
 		text.text = body
 		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		text.custom_minimum_size.x = 460
-		text.add_theme_font_size_override("font_size", 10)
+		text.custom_minimum_size.x = panel_text_width
+		text.add_theme_font_size_override("font_size", panel_body_font_size)
 		_panel_box.add_child(text)
 	_panel.visible = true
 	_panel.size = Vector2.ZERO
@@ -255,7 +281,7 @@ func _fit_panel() -> void:
 	_panel.size = Vector2(_panel.custom_minimum_size.x, 0)
 	await get_tree().process_frame  # wrapped labels know their height only after a layout pass
 	_panel.size = Vector2(_panel.custom_minimum_size.x, 0)
-	_panel.position.y = maxf(8.0, (BAND_TOP - _panel.size.y) / 2.0)
+	_panel.position.y = maxf(panel_top_margin, (BAND_TOP - _panel.size.y) / 2.0)
 
 
 func _close_panel() -> void:

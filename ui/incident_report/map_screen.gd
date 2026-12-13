@@ -5,6 +5,8 @@ extends Node2D
 ##   SYSTEM (star and planets) -> PLANET (Terra, turned to the beacon) -> REGION (north pole,
 ##   square grid) -> SITE (the trail region, pick a landing site).
 ## Lives inside a 400x300 SubViewport. Talks to the report through signals only.
+## Saved in map_screen.tscn: Content (planets and maps, rebuilt per stage), Labels (drawn
+## markers and text) and CrtOverlay.
 
 signal stage_changed(stage: Stage)
 signal status(text: String)
@@ -16,11 +18,38 @@ const SIZE := Vector2(400, 300)
 const CENTER := Vector2(200, 150)
 const AMBER := Color("f2d16b")
 const LIGHT := Color(0.921569, 0.882353, 0.823529)
-const ORBIT_SQUASH := 0.42
 const POLAR_SCALE := 288.0 / PolarTerrain.IMAGE_SIZE
 const POLAR_ORIGIN := Vector2(56, 6)
 const SITE_SCALE := 0.625  # trail map 640x400 -> 400x250
 const SITE_ORIGIN := Vector2(0, 25)
+
+# --- tuning (edit in the Inspector on the MapScreen node) ---------------------------------------
+
+@export_group("Look")
+## Faint backing so the hologram reads as a surface; the room shows through.
+@export var backing_color := Color(0.02, 0.06, 0.12, 0.35)
+@export var star_color := Color(1, 1, 1, 0.5)
+@export var star_count := 90
+@export var star_seed := 1405
+## Vertical squash of the orbit ellipses (1 = circles).
+@export_range(0.1, 1.0) var orbit_squash := 0.42
+@export_range(0.0, 1.0) var orbit_alpha := 0.18
+## Tint on the terrain map at the site stage, so the icons on top stay readable.
+@export var site_terrain_tint := Color(0.5, 0.5, 0.55)
+
+@export_group("Grid overlay")
+@export var space_grid_cell := 25.0
+@export_range(0.0, 1.0) var space_grid_opacity := 0.35
+@export_range(0.0, 1.0) var map_grid_opacity := 0.6
+
+@export_group("Transitions")
+## How far Content scales up when refining into the next stage, and how long it takes (s).
+@export var refine_zoom := 4.0
+@export var refine_seconds := 0.6
+## Seconds the planet takes to turn to face the beacon.
+@export var planet_turn_seconds := 2.2
+
+# --- state --------------------------------------------------------------------------------------
 
 var stage: Stage = Stage.SYSTEM
 var planet: PlanetInfo        # the landable planet with the beacon
@@ -29,11 +58,6 @@ var selected_site: Landmark
 ## The generated map for this report (rebuilt when the survey is rerolled).
 var trail_map: TrailMap
 var map_seed: int = 0
-
-# saved in map_screen.tscn: Content (planets, maps; rebuilt per stage), Labels, CrtOverlay
-var _content: Node2D
-var _labels: Node2D
-var _overlay: CrtOverlay
 var _planet_sprites: Array[PlanetSprite] = []
 var _big_planet: PlanetSprite
 var _stars := PackedVector2Array()
@@ -42,11 +66,19 @@ var _hover: PlanetSprite
 var _busy := false
 var _turn_tween: Tween
 
+# --- nodes (saved in map_screen.tscn; built in code only without the scene) --------------------
+
+var _content: Node2D
+var _labels: Node2D
+var _overlay: CrtOverlay
+
+
+# --- lifecycle ----------------------------------------------------------------------------------
 
 func _ready() -> void:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 1405
-	for i in 90:
+	rng.seed = star_seed
+	for i in star_count:
 		_stars.append(Vector2(rng.randf() * SIZE.x, rng.randf() * SIZE.y))
 	for p in DataRegistry.planets:
 		if p.is_landable() and planet == null:
@@ -62,17 +94,6 @@ func _ready() -> void:
 	_show_stage(Stage.SYSTEM)
 
 
-## Builds the default node tree (tools/bake_scenes.gd saves it as map_screen.tscn).
-func build_default_nodes() -> void:
-	for holder in ["Content", "Labels"]:
-		var n := Node2D.new()
-		n.name = holder
-		add_child(n)
-	var overlay := CrtOverlay.new()
-	overlay.name = "CrtOverlay"
-	add_child(overlay)
-
-
 func _process(delta: float) -> void:
 	_time += delta
 	if stage == Stage.SYSTEM:
@@ -84,10 +105,29 @@ func _process(delta: float) -> void:
 	_labels.queue_redraw()
 
 
-func _orbit_position(p: PlanetInfo) -> Vector2:
-	var a := p.orbit_phase + _time * TAU / p.orbit_period_s
-	return CENTER + Vector2(cos(a), sin(a) * ORBIT_SQUASH) * p.orbit_radius
+func _unhandled_input(event: InputEvent) -> void:
+	if _busy:
+		return
+	if event is InputEventMouseMotion and stage == Stage.SYSTEM:
+		_hover = _planet_at(event.position)
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_click(event.position)
 
+
+func _draw() -> void:
+	# faint backing so the hologram reads as a surface; the room shows through
+	draw_rect(Rect2(Vector2.ZERO, SIZE), backing_color)
+	for s in _stars:
+		draw_rect(Rect2(s, Vector2.ONE), star_color)
+	if stage == Stage.SYSTEM:
+		for p in DataRegistry.planets:
+			var pts := PackedVector2Array()
+			for i in 65:
+				var a := TAU * i / 64.0
+				pts.append(CENTER + Vector2(cos(a), sin(a) * orbit_squash) * p.orbit_radius)
+			draw_polyline(pts, Color(LIGHT, orbit_alpha), 1.0)
+
+# --- public API (the incident report's console buttons) -----------------------------------------
 
 ## New survey: a fresh generated map of crash sites and points of interest.
 func reroll() -> void:
@@ -98,8 +138,6 @@ func reroll() -> void:
 		_overlay.flash()
 		_show_stage(Stage.SITE)
 
-
-# --- navigation --------------------------------------------------------------------------------
 
 func refine() -> void:
 	if _busy:
@@ -125,13 +163,14 @@ func back() -> void:
 func can_refine() -> bool:
 	return stage != Stage.SITE
 
+# --- stages -------------------------------------------------------------------------------------
 
 func _zoom_into(point: Vector2, next: Stage) -> void:
 	_busy = true
 	var tween := create_tween().set_parallel()
-	var zoom := 4.0
-	tween.tween_property(_content, "scale", Vector2(zoom, zoom), 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	tween.tween_property(_content, "position", CENTER - point * zoom, 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	var zoom := refine_zoom
+	tween.tween_property(_content, "scale", Vector2(zoom, zoom), refine_seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tween.tween_property(_content, "position", CENTER - point * zoom, refine_seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	tween.chain().tween_callback(func():
 		_overlay.flash()
 		_show_stage(next)
@@ -164,10 +203,8 @@ func _show_stage(next: Stage) -> void:
 	stage_changed.emit(stage)
 
 
-# --- stages ------------------------------------------------------------------------------------
-
 func _build_system() -> void:
-	_overlay.set_grid(25.0, Vector2.ZERO, 0.35)
+	_overlay.set_grid(space_grid_cell, Vector2.ZERO, space_grid_opacity)
 	var star := StarSprite.new()
 	star.setup(30, 7)
 	star.position = CENTER
@@ -182,7 +219,7 @@ func _build_system() -> void:
 
 
 func _build_planet() -> void:
-	_overlay.set_grid(25.0, Vector2.ZERO, 0.35)
+	_overlay.set_grid(space_grid_cell, Vector2.ZERO, space_grid_opacity)
 	_big_planet = PlanetSprite.new()
 	_big_planet.setup(planet, 210)
 	_big_planet.position = CENTER
@@ -195,13 +232,13 @@ func _build_planet() -> void:
 	_turn_tween = create_tween()
 	_turn_tween.tween_method(func(t: float):
 		_big_planet.face(lerp_angle(start_lon, region.lon, t), lerpf(0.0, region.lat - 0.25, t)),
-		0.0, 1.0, 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		0.0, 1.0, planet_turn_seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	status.emit(NarrativeFill.fill(NarrativeFill.copy().scan_planet, {
 		"planet": planet.display_name, "scan_note": planet.scan_note, "coords": _lonlat_text(region.lon, region.lat)}))
 
 
 func _build_region() -> void:
-	_overlay.set_grid(64.0 * POLAR_SCALE, POLAR_ORIGIN, 0.6)
+	_overlay.set_grid(64.0 * POLAR_SCALE, POLAR_ORIGIN, map_grid_opacity)
 	var map := Sprite2D.new()
 	map.centered = false
 	map.texture = PolarTerrain.texture_for(planet, region.lon)
@@ -212,11 +249,11 @@ func _build_region() -> void:
 
 
 func _build_site() -> void:
-	_overlay.set_grid(GridRef.CELL * SITE_SCALE, SITE_ORIGIN, 0.6)
+	_overlay.set_grid(GridRef.CELL * SITE_SCALE, SITE_ORIGIN, map_grid_opacity)
 	var map := Sprite2D.new()
 	map.centered = false
 	map.texture = PolarTerrain.region_texture(planet, region)
-	map.modulate = Color(0.5, 0.5, 0.55)
+	map.modulate = site_terrain_tint
 	map.scale = Vector2(SITE_SCALE, SITE_SCALE)
 	map.position = SITE_ORIGIN
 	_content.add_child(map)
@@ -225,17 +262,7 @@ func _build_site() -> void:
 	else:
 		status.emit(NarrativeFill.fill(NarrativeFill.copy().scan_sites, {"count": trail_map.landing_sites().size()}))
 
-
-# --- input -------------------------------------------------------------------------------------
-
-func _unhandled_input(event: InputEvent) -> void:
-	if _busy:
-		return
-	if event is InputEventMouseMotion and stage == Stage.SYSTEM:
-		_hover = _planet_at(event.position)
-	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		_click(event.position)
-
+# --- input --------------------------------------------------------------------------------------
 
 func _click(pos: Vector2) -> void:
 	match stage:
@@ -271,35 +298,7 @@ func _planet_at(pos: Vector2) -> PlanetSprite:
 			return sprite
 	return null
 
-
-# --- drawing -----------------------------------------------------------------------------------
-
-func _region_rect_on_screen() -> Rect2:
-	var r := PolarTerrain.region_rect(region)
-	return Rect2(POLAR_ORIGIN + r.position * POLAR_SCALE, r.size * POLAR_SCALE)
-
-
-func _site_to_screen(map_pos: Vector2) -> Vector2:
-	return SITE_ORIGIN + map_pos * SITE_SCALE
-
-
-func _blink(rate := 2.0) -> bool:
-	return fmod(_time * rate, 1.0) < 0.6
-
-
-func _draw() -> void:
-	# faint backing so the hologram reads as a surface; the room shows through
-	draw_rect(Rect2(Vector2.ZERO, SIZE), Color(0.02, 0.06, 0.12, 0.35))
-	for s in _stars:
-		draw_rect(Rect2(s, Vector2.ONE), Color(1, 1, 1, 0.5))
-	if stage == Stage.SYSTEM:
-		for p in DataRegistry.planets:
-			var pts := PackedVector2Array()
-			for i in 65:
-				var a := TAU * i / 64.0
-				pts.append(CENTER + Vector2(cos(a), sin(a) * ORBIT_SQUASH) * p.orbit_radius)
-			draw_polyline(pts, Color(LIGHT, 0.18), 1.0)
-
+# --- drawing ------------------------------------------------------------------------------------
 
 func _draw_labels() -> void:
 	var font := ThemeDB.fallback_font
@@ -366,7 +365,37 @@ func _header(text: String) -> void:
 	_labels.draw_string(font, Vector2(4, 10), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, AMBER)
 
 
+func _region_rect_on_screen() -> Rect2:
+	var r := PolarTerrain.region_rect(region)
+	return Rect2(POLAR_ORIGIN + r.position * POLAR_SCALE, r.size * POLAR_SCALE)
+
+
+func _site_to_screen(map_pos: Vector2) -> Vector2:
+	return SITE_ORIGIN + map_pos * SITE_SCALE
+
+
+func _orbit_position(p: PlanetInfo) -> Vector2:
+	var a := p.orbit_phase + _time * TAU / p.orbit_period_s
+	return CENTER + Vector2(cos(a), sin(a) * orbit_squash) * p.orbit_radius
+
+
+func _blink(rate := 2.0) -> bool:
+	return fmod(_time * rate, 1.0) < 0.6
+
+
 func _lonlat_text(lon: float, lat: float) -> String:
 	var ns := "N" if lat >= 0 else "S"
 	var ew := "E" if lon >= 0 else "W"
 	return "%d°%s %d°%s" % [absi(roundi(rad_to_deg(lat))), ns, absi(roundi(rad_to_deg(lon))), ew]
+
+# --- default node tree (tools/bake_scenes.gd saves it as map_screen.tscn) -----------------------
+
+## Builds the default node tree (tools/bake_scenes.gd saves it as map_screen.tscn).
+func build_default_nodes() -> void:
+	for holder in ["Content", "Labels"]:
+		var n := Node2D.new()
+		n.name = holder
+		add_child(n)
+	var overlay := CrtOverlay.new()
+	overlay.name = "CrtOverlay"
+	add_child(overlay)
