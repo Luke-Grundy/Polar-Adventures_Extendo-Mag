@@ -1,7 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/incident_report/map_screen.gd" id="1_cusbc"]
-[ext_resource type="Script" path="res://ui/screen/crt_overlay.gd" id="2_arcas"]
 
 [node name="MapScreen" type="Node2D" unique_id=2037844144]
 script = ExtResource("1_cusbc")
@@ -10,6 +9,3 @@ script = ExtResource("1_cusbc")
 
 [node name="Labels" type="Node2D" parent="." unique_id=1911141354]
 
-[node name="CrtOverlay" type="CanvasLayer" parent="." unique_id=821415948]
-layer = 50
-script = ExtResource("2_arcas")

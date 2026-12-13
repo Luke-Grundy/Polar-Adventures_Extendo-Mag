@@ -153,6 +153,21 @@ func setup(p_planet: PlanetInfo, p_diameter: int) -> void:
 	_apply_rotation()
 
 
+## Redraw at a new on-screen size (the camera got closer or further) while keeping one texel
+## per screen pixel. Only the viewport and its camera change, so this is cheap enough to call
+## every frame during a camera flight. Does nothing if the size is unchanged.
+func set_diameter(p_diameter: int) -> void:
+	p_diameter = maxi(8, p_diameter)
+	if p_diameter == diameter or _viewport == null:
+		return
+	diameter = p_diameter
+	@warning_ignore("integer_division")
+	var render_diameter := maxi(8, diameter / pixel_size)
+	var vp_px := _even(ceili(render_diameter * maxf(atmosphere_scale, view_scale)) + 2)
+	_viewport.size = Vector2i(vp_px, vp_px)
+	_camera.size = 2.0 * vp_px / render_diameter
+
+
 func _build_viewport(vp_px: int) -> SubViewport:
 	var vp := SubViewport.new()
 	vp.name = "Viewport"
