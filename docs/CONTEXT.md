@@ -26,7 +26,7 @@ One universal world seed (`WorldSeed` autoload) builds everything deterministica
 | Terrain | `world/solar_system/world/`, `.../terrain/`, `addons/terrain_3d/` (1.1.0) | `PlanetTerrain3D`, `TerrainScatter`, `TerrainGenerator.sample(lon, lat)`, `PolarTerrain` |
 | 3D trail | `world/planets/terra/regions/polar_trail/trail_world_3d.tscn`, `world/render/` | `PixelWorldView` (640x360 SubViewport), `CameraRig` (Micro/Macro/Cabin), `PixelMaterials` |
 | Props/models | `assets/models/`, `world/props/` | `PropFactory` (drop `assets/models/props/<icon>.tscn`), `CrewModel`, rover.tscn, depot.tscn |
-| HUD | `ui/hud/trail_hud.tscn` | `TrailHud` |
+| HUD | `ui/hud/trail_hud.tscn` | `TrailHud`: all text and popups live in the 640x120 band under the world view (never over it; `panel_max_rise`) |
 | Shaders | `assets/shaders/` (Luke's toon/outline/water), `world/solar_system/shaders/` | only via `PixelMaterials` |
 | Fonts | `assets/fonts/`, `ui/theme/pixel_text_theme.tres` | Silkscreen 8 body (theme default), Press Start 2P 8 headings via type variations `Heading` / `HeadingButton`; native 8 px, no size overrides |
 | Tests | `tests/run_checks.gd` (must pass), `tests/qa_matrix.gd`, `world/solar_system/tests/solar_system_check.gd`, `tests/camera_check.gd` (Vulkan) | |

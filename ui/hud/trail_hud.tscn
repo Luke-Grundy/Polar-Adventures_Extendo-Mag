@@ -1,68 +1,78 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://ui/hud/trail_hud.gd" id="1_llkvv"]
+[ext_resource type="Script" path="res://ui/hud/trail_hud.gd" id="1_8dbv5"]
+[ext_resource type="Theme" path="res://ui/theme/pixel_text_theme.tres" id="2_7eua4"]
 
-[node name="TrailHud" type="CanvasLayer" unique_id=1944435044]
-script = ExtResource("1_llkvv")
+[node name="TrailHud" type="CanvasLayer" unique_id=1793237657]
+script = ExtResource("1_8dbv5")
 
-[node name="Root" type="Control" parent="." unique_id=226912139]
+[node name="Root" type="Control" parent="." unique_id=1250327104]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="Band" type="ColorRect" parent="Root" unique_id=694927231]
+[node name="Band" type="ColorRect" parent="Root" unique_id=1132751445]
 layout_mode = 0
 offset_top = 360.0
 offset_right = 640.0
 offset_bottom = 480.0
 mouse_filter = 2
+theme = ExtResource("2_7eua4")
 color = Color(0.02, 0.04, 0.08, 0.9)
 
-[node name="Heading" type="Label" parent="Root" unique_id=513138462]
+[node name="Status" type="VBoxContainer" parent="Root/Band" unique_id=688436099]
 layout_mode = 0
 offset_left = 8.0
-offset_top = 368.0
+offset_top = 8.0
 offset_right = 632.0
-offset_bottom = 386.0
+offset_bottom = 88.0
+mouse_filter = 2
+theme_override_constants/separation = 6
 
-[node name="Supplies" type="Label" parent="Root" unique_id=432725257]
-layout_mode = 0
-offset_left = 8.0
-offset_top = 390.0
-offset_right = 632.0
-offset_bottom = 408.0
-theme_override_font_sizes/font_size = 10
+[node name="Heading" type="Label" parent="Root/Band/Status" unique_id=1107488090]
+layout_mode = 2
+theme_type_variation = &"Heading"
 
-[node name="Hint" type="Label" parent="Root" unique_id=1833055225]
+[node name="Supplies" type="Label" parent="Root/Band/Status" unique_id=1815954276]
+layout_mode = 2
+
+[node name="Event" type="Label" parent="Root/Band/Status" unique_id=1268391169]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9490196, 0.81960785, 0.41960785, 1)
+
+[node name="Hint" type="Label" parent="Root/Band" unique_id=708749415]
 modulate = Color(1, 1, 1, 0.6)
 layout_mode = 0
 offset_left = 8.0
-offset_top = 462.0
-offset_right = 8.0
-offset_bottom = 462.0
-theme_override_font_sizes/font_size = 9
+offset_top = 102.0
+offset_right = 632.0
+offset_bottom = 119.0
 text = "Esc / Space: expedition menu    Tab: rover diagnostics    F3: debug"
 
-[node name="Event" type="Label" parent="Root" unique_id=306188765]
-layout_mode = 0
-offset_left = 8.0
-offset_top = 416.0
-offset_right = 632.0
-offset_bottom = 433.0
-theme_override_colors/font_color = Color(0.9490196, 0.81960785, 0.41960785, 1)
-theme_override_font_sizes/font_size = 10
-
-[node name="Panel" type="PanelContainer" parent="Root" unique_id=140417286]
+[node name="Panel" type="PanelContainer" parent="Root/Band" unique_id=56755636]
 visible = false
-custom_minimum_size = Vector2(480, 0)
+custom_minimum_size = Vector2(640, 120)
 layout_mode = 0
-offset_left = 80.0
-offset_top = 40.0
-offset_right = 80.0
-offset_bottom = 40.0
+offset_right = 640.0
+offset_bottom = 120.0
 
-[node name="PanelBox" type="VBoxContainer" parent="Root/Panel" unique_id=880536557]
+[node name="PanelBox" type="VBoxContainer" parent="Root/Band/Panel" unique_id=383783734]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 5
+
+[node name="Title" type="Label" parent="Root/Band/Panel/PanelBox" unique_id=142649558]
+layout_mode = 2
+theme_type_variation = &"Heading"
+autowrap_mode = 3
+
+[node name="Body" type="Label" parent="Root/Band/Panel/PanelBox" unique_id=1184841360]
+layout_mode = 2
+size_flags_vertical = 3
+autowrap_mode = 3
+
+[node name="Choices" type="HFlowContainer" parent="Root/Band/Panel/PanelBox" unique_id=528410601]
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 4

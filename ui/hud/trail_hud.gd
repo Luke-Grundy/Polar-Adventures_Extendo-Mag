@@ -1,9 +1,14 @@
 class_name TrailHud
 extends CanvasLayer
 ## All trail UI: heading, event toast, supplies bar, route choice, landmark arrival, pause menu,
-## field quiz and the finish screen. The nodes are saved in trail_hud.tscn (Root > Band, Heading,
-## Supplies, Hint, Event, Panel > PanelBox) and styled by ui/theme/polar_theme.tres, so Art &
-## Design can restyle it without touching logic. Panel contents are built per popup at runtime.
+## field quiz and the finish screen. Everything lives in the 640x120 band under the 640x360 world
+## view, so the 3D view (the rover cabin at stops) is never covered. The nodes are saved in
+## trail_hud.tscn:
+##   Root > Band > Status (Heading, Supplies, Event), Hint, Panel > PanelBox (Title, Body, Choices)
+## Band uses ui/theme/pixel_text_theme.tres (Silkscreen 8 body, Press Start 2P 8 via the "Heading"
+## type variation) on top of the project theme's panel and button styles, so Art & Design can
+## restyle it without touching logic. A popup (route, landmark, menu, quiz, finish) swaps the
+## Status lines for the Panel; only the Choices buttons are built at runtime.
 
 signal route_chosen(index: int)
 signal landmark_closed
@@ -13,6 +18,9 @@ signal quiz_finished(correct: int, asked: int)
 
 ## Top of the HUD band: the 3D world view is 640x360 above it.
 const BAND_TOP := 360.0
+## Size of the HUD band (the window is 640x480).
+const BAND_SIZE := Vector2(640, 120)
+const PIXEL_TEXT_THEME := preload("res://ui/theme/pixel_text_theme.tres")
 const DIAGNOSTICS_SCENE := preload("res://ui/rover_diagnostics/rover_diagnostics.tscn")
 
 # --- tuning (edit in the Inspector on the TrailHud node) -----------------------------------------
@@ -25,13 +33,10 @@ const DIAGNOSTICS_SCENE := preload("res://ui/rover_diagnostics/rover_diagnostics
 
 @export_group("Popup panel")
 ## Panel background: darker than the theme so long text stays readable.
-@export var panel_bg_color := Color(0.02, 0.08, 0.14, 0.88)
-@export var panel_title_font_size := 16
-@export var panel_body_font_size := 10
-## Width (px) that body text wraps at inside the panel.
-@export var panel_text_width := 460.0
-## Smallest gap (px) between the panel and the top of the screen.
-@export var panel_top_margin := 8.0
+@export var panel_bg_color := Color(0.02, 0.08, 0.14, 0.94)
+## The panel fills the HUD band. When its text needs more room it grows up over the bottom of
+## the world view, but never more than this (px); past that the body text is cut off.
+@export var panel_max_rise := 40.0
 
 # --- state --------------------------------------------------------------------------------------
 
@@ -49,11 +54,15 @@ var _diagnostics: Control
 
 # --- nodes (saved in trail_hud.tscn; built in code only when the script is used without it) ------
 
+var _status: Control
+var _hint: Label
 var _heading: Label
 var _event: Label
 var _supplies: Label
 var _panel: PanelContainer
-var _panel_box: VBoxContainer
+var _title: Label
+var _body: Label
+var _choices: HFlowContainer
 
 
 
@@ -62,11 +71,15 @@ var _panel_box: VBoxContainer
 func _ready() -> void:
 	if not has_node("Root"):
 		build_default_nodes()
-	_heading = $Root/Heading
-	_supplies = $Root/Supplies
-	_event = $Root/Event
-	_panel = $Root/Panel
-	_panel_box = $Root/Panel/PanelBox
+	_status = $Root/Band/Status
+	_hint = $Root/Band/Hint
+	_heading = $Root/Band/Status/Heading
+	_supplies = $Root/Band/Status/Supplies
+	_event = $Root/Band/Status/Event
+	_panel = $Root/Band/Panel
+	_title = $Root/Band/Panel/PanelBox/Title
+	_body = $Root/Band/Panel/PanelBox/Body
+	_choices = $Root/Band/Panel/PanelBox/Choices
 	_panel.visible = false
 	if not _panel.has_theme_stylebox_override("panel"):
 		var panel_style: StyleBoxFlat = _panel.get_theme_stylebox("panel").duplicate()
@@ -114,53 +127,74 @@ func build_default_nodes() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 
+	# the band under the world view: all HUD text and popups live here
 	var band := ColorRect.new()
 	band.name = "Band"
 	band.color = Color(0.02, 0.04, 0.08, 0.9)
 	band.position = Vector2(0, BAND_TOP)
-	band.size = Vector2(640, 480 - BAND_TOP)
+	band.size = BAND_SIZE
+	band.theme = PIXEL_TEXT_THEME
 	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(band)
 
+	# status lines while driving; hidden while a popup is up
+	var status := VBoxContainer.new()
+	status.name = "Status"
+	status.position = Vector2(8, 8)
+	status.size = Vector2(BAND_SIZE.x - 16, 80)
+	status.add_theme_constant_override("separation", 6)
+	status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	band.add_child(status)
+
 	var heading := Label.new()
 	heading.name = "Heading"
-	heading.position = Vector2(8, BAND_TOP + 8)
-	heading.size = Vector2(624, 18)
-	root.add_child(heading)
+	heading.theme_type_variation = &"Heading"
+	status.add_child(heading)
 
 	var supplies := Label.new()
 	supplies.name = "Supplies"
-	supplies.position = Vector2(8, BAND_TOP + 30)
-	supplies.size = Vector2(624, 18)
-	supplies.add_theme_font_size_override("font_size", 10)
-	root.add_child(supplies)
+	status.add_child(supplies)
+
+	var event := Label.new()
+	event.name = "Event"
+	event.add_theme_color_override("font_color", Color("f2d16b"))
+	status.add_child(event)
 
 	var hint := Label.new()
 	hint.name = "Hint"
 	hint.text = "Esc / Space: expedition menu    Tab: rover diagnostics    F3: debug"
-	hint.position = Vector2(8, 462)
-	hint.add_theme_font_size_override("font_size", 9)
+	hint.position = Vector2(8, BAND_SIZE.y - 18)
+	hint.size = Vector2(BAND_SIZE.x - 16, 12)
 	hint.modulate.a = 0.6
-	root.add_child(hint)
+	band.add_child(hint)
 
-	var event := Label.new()
-	event.name = "Event"
-	event.position = Vector2(8, BAND_TOP + 56)
-	event.size = Vector2(624, 16)
-	event.add_theme_font_size_override("font_size", 10)
-	event.add_theme_color_override("font_color", Color("f2d16b"))
-	root.add_child(event)
-
+	# popup: fills the band (grows upward only if its text needs it, see panel_max_rise)
 	var panel := PanelContainer.new()
 	panel.name = "Panel"
-	panel.position = Vector2(80, 40)
-	panel.custom_minimum_size = Vector2(480, 0)
+	panel.size = BAND_SIZE
+	panel.custom_minimum_size = BAND_SIZE
 	panel.visible = false
-	root.add_child(panel)
+	band.add_child(panel)
 	var box := VBoxContainer.new()
 	box.name = "PanelBox"
-	box.add_theme_constant_override("separation", 6)
+	box.add_theme_constant_override("separation", 5)
 	panel.add_child(box)
+	var title := Label.new()
+	title.name = "Title"
+	title.theme_type_variation = &"Heading"
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(title)
+	var body := Label.new()
+	body.name = "Body"
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.add_child(body)
+	# choice buttons sit in a row and wrap to a second row when they don't fit
+	var choices := HFlowContainer.new()
+	choices.name = "Choices"
+	choices.add_theme_constant_override("h_separation", 6)
+	choices.add_theme_constant_override("v_separation", 4)
+	box.add_child(choices)
 
 
 # --- status -----------------------------------------------------------------------------------
@@ -286,23 +320,15 @@ func show_quiz_result(correct: int, asked: int, reward: Dictionary) -> void:
 
 func _open_panel(title: String, body: String, modal: bool) -> void:
 	_modal_open = modal
-	for child in _panel_box.get_children():
-		_panel_box.remove_child(child)
+	for child in _choices.get_children():
+		_choices.remove_child(child)
 		child.queue_free()
-	var heading := Label.new()
-	heading.text = title
-	heading.add_theme_font_size_override("font_size", panel_title_font_size)
-	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_panel_box.add_child(heading)
-	if body != "":
-		var text := Label.new()
-		text.text = body
-		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		text.custom_minimum_size.x = panel_text_width
-		text.add_theme_font_size_override("font_size", panel_body_font_size)
-		_panel_box.add_child(text)
+	_title.text = title
+	_body.text = body
+	_body.visible = body != ""
+	_status.visible = false
+	_hint.visible = false
 	_panel.visible = true
-	_panel.size = Vector2.ZERO
 	_fit_panel.call_deferred()
 
 
@@ -310,20 +336,41 @@ func _add_button(text: String, action: Callable) -> void:
 	var button := Button.new()
 	button.text = text
 	button.pressed.connect(action)
-	_panel_box.add_child(button)
-	if _panel_box.get_children().filter(func(c): return c is Button).size() == 1:
+	_choices.add_child(button)
+	if _choices.get_child_count() == 1:
 		# the panel may be rebuilt before this runs (fast clicks, or a panel that opens and closes in one frame)
 		(func(): if is_instance_valid(button) and button.is_inside_tree(): button.grab_focus()).call_deferred()
 
 
+## Sizes the panel to its text: the whole band, taller only when needed (up to panel_max_rise
+## over the world view), anchored to the bottom of the screen.
 func _fit_panel() -> void:
-	_panel.size = Vector2(_panel.custom_minimum_size.x, 0)
+	_body.max_lines_visible = -1
+	_panel.size = BAND_SIZE
 	await get_tree().process_frame  # wrapped labels know their height only after a layout pass
-	_panel.size = Vector2(_panel.custom_minimum_size.x, 0)
-	_panel.position.y = maxf(panel_top_margin, (BAND_TOP - _panel.size.y) / 2.0)
+	if not _panel.visible:
+		return
+	var height := _panel.get_combined_minimum_size().y
+	var limit := BAND_SIZE.y + panel_max_rise
+	if height > limit:
+		# too much text: show as many whole lines as fit
+		var line_h := _body.get_line_height() + _body.get_theme_constant("line_spacing")
+		var spare := ceilf((height - limit) / line_h)
+		_body.max_lines_visible = maxi(1, _body.get_line_count() - int(spare))
+		height = limit
+	height = maxf(height, BAND_SIZE.y)
+	_panel.size = Vector2(BAND_SIZE.x, height)
+	_panel.position = Vector2(0, BAND_SIZE.y - height)
+
+
+## How far (px) the open panel reaches up over the 640x360 world view (0 = it stays in the band).
+func panel_rise() -> float:
+	return maxf(0.0, -_panel.position.y) if _panel.visible else 0.0
 
 
 func _close_panel() -> void:
 	mode = &""
 	_modal_open = false
 	_panel.visible = false
+	_status.visible = true
+	_hint.visible = true
