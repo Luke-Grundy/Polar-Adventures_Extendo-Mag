@@ -75,6 +75,7 @@ func _ready() -> void:
 	_screen_box = %ScreenBox
 	_viewport = %ScreenViewport
 	_map = %MapScreen
+	_map.screen_material = _screen_box.material as ShaderMaterial   # grid + static live in the screen material
 	_prompt = %Prompt
 	_back = %Back
 	_refine = %Refine

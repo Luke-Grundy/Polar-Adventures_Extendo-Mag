@@ -5,8 +5,10 @@ extends Node2D
 ##   SYSTEM (star and planets) -> ORBIT (locked onto Terra's orbit, star behind) -> PLANET (Terra, turned to the beacon) -> REGION (north pole,
 ##   square grid) -> SITE (the trail region, pick a landing site).
 ## Lives inside a 400x300 SubViewport. Talks to the report through signals only.
-## Saved in map_screen.tscn: Content (planets and maps, rebuilt per stage), Labels (drawn
-## markers and text) and CrtOverlay.
+## Saved in map_screen.tscn: Content (planets and maps, rebuilt per stage) and Labels (drawn
+## markers and text). Screen effects (map grid, static on stage changes) are not an overlay:
+## they live in the wall screen's material (hologram_texture.gdshader), set through
+## [member screen_material].
 
 signal stage_changed(stage: Stage)
 signal status(text: String)
@@ -26,27 +28,42 @@ const SITE_ORIGIN := Vector2(0, 25)
 # --- tuning (edit in the Inspector on the MapScreen node) ---------------------------------------
 
 @export_group("Look")
-## Faint backing so the hologram reads as a surface; the room shows through.
+## Faint backing so the hologram reads as a surface; the room shows through (map stages).
 @export var backing_color := Color(0.02, 0.06, 0.12, 0.35)
+## Solid backing for the space stages (system, orbit, planet), so the room does not show
+## through behind the planets.
+@export var space_backing_color := Color(0.012, 0.018, 0.035, 1.0)
 @export var star_color := Color(1, 1, 1, 0.5)
 @export var star_count := 90
 @export var star_seed := 1405
 ## Vertical squash of the orbit ellipses (1 = circles).
 @export_range(0.1, 1.0) var orbit_squash := 0.42
-## Star size on the system view (px across). Planets are 10-42 px.
-@export var star_diameter := 64
+## The star's true diameter in system units: it draws this many px on the system view, and the
+## orbit camera sizes it from its distance like everything else. Planets are 10-42.
+@export var star_diameter := 48
 @export_range(0.0, 1.0) var orbit_alpha := 0.18
 ## Tint on the terrain map at the site stage, so the icons on top stay readable.
 @export var site_terrain_tint := Color(0.5, 0.5, 0.55)
 
 @export_group("Grid overlay")
 @export var space_grid_cell := 25.0
-@export_range(0.0, 1.0) var space_grid_opacity := 0.35
+@export_range(0.0, 1.0) var space_grid_opacity := 0.0
 @export_range(0.0, 1.0) var map_grid_opacity := 0.6
 
 @export_group("Transitions")
-## How far Content scales up when refining into the next stage, and how long it takes (s).
-@export var refine_zoom := 4.0
+## Static burst on the screen material when a stage changes: strength and length (s).
+@export_range(0.0, 1.0) var flash_strength := 0.8
+@export var flash_seconds := 0.35
+## Seconds the space camera takes to fly from the system view to the orbit lock, and from the
+## lock to the planet. Pixels never scale: every body is redrawn at the size its camera
+## distance gives (see OrbitView).
+@export var orbit_fly_in_seconds := 2.4
+@export var planet_approach_seconds := 1.6
+## The planet's size (px) on the PLANET stage; the orbit camera flies in until Terra is this big.
+@export var planet_diameter := 210
+## PLANET -> REGION: how much bigger the globe gets as the camera closes in on the pole.
+@export var pole_close_in := 1.8
+## Length (s) of the PLANET -> REGION close-in; the map stages fade over half of it.
 @export var refine_seconds := 0.6
 ## Seconds the planet takes to turn to face the beacon.
 @export var planet_turn_seconds := 2.2
@@ -77,7 +94,9 @@ var _turn_tween: Tween
 
 var _content: Node2D
 var _labels: Node2D
-var _overlay: CrtOverlay
+## The wall screen's material (hologram_texture.gdshader); the incident report sets it.
+## Grid and static are uniforms on it. Null = no screen effects (e.g. the scene run alone).
+var screen_material: ShaderMaterial
 
 
 # --- lifecycle ----------------------------------------------------------------------------------
@@ -99,7 +118,6 @@ func _ready() -> void:
 		build_default_nodes()
 	_content = $Content
 	_labels = $Labels
-	_overlay = $CrtOverlay
 	reroll()
 	_labels.draw.connect(_draw_labels)
 	_show_stage(Stage.SYSTEM)
@@ -129,7 +147,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _draw() -> void:
 	# faint backing so the hologram reads as a surface; the room shows through
-	draw_rect(Rect2(Vector2.ZERO, SIZE), backing_color)
+	draw_rect(Rect2(Vector2.ZERO, SIZE), space_backing_color if stage <= Stage.PLANET else backing_color)
 	for s in _stars:
 		draw_rect(Rect2(s, Vector2.ONE), star_color)
 	if stage == Stage.SYSTEM:
@@ -161,7 +179,7 @@ func reroll() -> void:
 	trail_map = region.make_trail_map(planet, map_seed) if region else null
 	selected_site = null
 	if stage == Stage.SITE:
-		_overlay.flash()
+		_flash()
 		_show_stage(Stage.SITE)
 
 
@@ -170,21 +188,52 @@ func refine() -> void:
 		return
 	match stage:
 		Stage.SYSTEM:
-			for sprite in _planet_sprites:
-				if sprite.planet.id == planet.id:
-					_zoom_into(sprite.position, Stage.ORBIT)
+			# one space camera flies from the system view down to the orbit lock
+			_busy = true
+			_show_stage(Stage.ORBIT)
+			_orbit_view.flight_finished.connect(func(): _busy = false, CONNECT_ONE_SHOT)
+			_orbit_view.fly_in(orbit_fly_in_seconds)
 		Stage.ORBIT:
-			_zoom_into(_orbit_view.home_position(), Stage.PLANET)
+			# keep flying straight at the planet until it is the PLANET stage's size, then hand over
+			_busy = true
+			_orbit_view.flight_finished.connect(func():
+				var light := _orbit_view.home_light
+				_show_stage(Stage.PLANET)
+				_big_planet.set_light_dir(light, 0.9)
+				_busy = false, CONNECT_ONE_SHOT)
+			_orbit_view.fly_to_planet(planet_approach_seconds)
 		Stage.PLANET:
-			_zoom_into(CENTER, Stage.REGION)
+			# the camera keeps closing in on the pole (globe redrawn bigger, never scaled), then the map
+			_busy = true
+			if _turn_tween:
+				_turn_tween.kill()
+			var start := _big_planet.diameter
+			var tween := create_tween().set_parallel()
+			tween.tween_method(func(d: float): _big_planet.set_diameter(roundi(d)), float(start),
+					start * pole_close_in, refine_seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+			tween.tween_property(_content, "modulate:a", 0.0, refine_seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+			tween.chain().tween_callback(func(): _fade_to(Stage.REGION))
 		Stage.REGION:
-			_zoom_into(_region_rect_on_screen().get_center(), Stage.SITE)
+			_busy = true
+			var tween := create_tween()
+			tween.tween_property(_content, "modulate:a", 0.0, refine_seconds * 0.5)
+			tween.tween_callback(func(): _fade_to(Stage.SITE))
+
+
+## Show the next stage and fade it in (map stages: no zoom, so pixels stay one size).
+func _fade_to(next: Stage) -> void:
+	_flash()
+	_show_stage(next)
+	_content.modulate.a = 0.0
+	var tween := create_tween()
+	tween.tween_property(_content, "modulate:a", 1.0, refine_seconds * 0.5)
+	tween.tween_callback(func(): _busy = false)
 
 
 func back() -> void:
 	if _busy or stage == Stage.SYSTEM:
 		return
-	_overlay.flash()
+	_flash()
 	_show_stage(stage - 1)
 
 
@@ -193,25 +242,12 @@ func can_refine() -> bool:
 
 # --- stages -------------------------------------------------------------------------------------
 
-func _zoom_into(point: Vector2, next: Stage) -> void:
-	_busy = true
-	var tween := create_tween().set_parallel()
-	var zoom := refine_zoom
-	tween.tween_property(_content, "scale", Vector2(zoom, zoom), refine_seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	tween.tween_property(_content, "position", CENTER - point * zoom, refine_seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	tween.chain().tween_callback(func():
-		_overlay.flash()
-		_show_stage(next)
-		_busy = false)
-
-
 func _show_stage(next: Stage) -> void:
 	stage = next
 	if _turn_tween:
 		_turn_tween.kill()
 		_turn_tween = null
-	_content.scale = Vector2.ONE
-	_content.position = Vector2.ZERO
+	_content.modulate.a = 1.0
 	for child in _content.get_children():
 		_content.remove_child(child)
 		child.queue_free()
@@ -235,7 +271,7 @@ func _show_stage(next: Stage) -> void:
 
 
 func _build_system() -> void:
-	_overlay.set_grid(space_grid_cell, Vector2.ZERO, space_grid_opacity)
+	_set_grid(space_grid_cell, Vector2.ZERO, space_grid_opacity)
 	var star := StarSprite.new()
 	star.setup(star_diameter, system_seed)
 	star.z_index = 0   # planets in front of the star get z > 0, behind it z < 0
@@ -253,19 +289,22 @@ func _build_system() -> void:
 ## Locked onto the home planet's orbit: planet in front, star behind to one side, the other
 ## planets in the background (OrbitView does the camera maths).
 func _build_orbit() -> void:
-	_overlay.set_grid(space_grid_cell, Vector2.ZERO, 0.0)
+	_set_grid(space_grid_cell, Vector2.ZERO, 0.0)
 	_orbit_view = OrbitView.new()
 	_orbit_view.name = "OrbitView"
 	_orbit_view.screen_center = CENTER
+	_orbit_view.orbit_squash = orbit_squash
+	_orbit_view.star_world_diameter = star_diameter
+	_orbit_view.approach_diameter = planet_diameter
 	_orbit_view.setup(system_planets, planet.id, system_seed, _time)
 	_content.add_child(_orbit_view)
 	status.emit("Locked onto %s's orbit. %s Press REFINE to approach." % [planet.display_name, planet.scan_note])
 
 
 func _build_planet() -> void:
-	_overlay.set_grid(space_grid_cell, Vector2.ZERO, space_grid_opacity)
+	_set_grid(space_grid_cell, Vector2.ZERO, space_grid_opacity)
 	_big_planet = PlanetGlobe.new()
-	_big_planet.setup(planet, 210)
+	_big_planet.setup(planet, planet_diameter)
 	_big_planet.position = CENTER
 	_big_planet.set_light_dir(Vector2(-0.6, -0.4), 0.9)
 	_big_planet.set_grid(true)
@@ -282,7 +321,7 @@ func _build_planet() -> void:
 
 
 func _build_region() -> void:
-	_overlay.set_grid(64.0 * POLAR_SCALE, POLAR_ORIGIN, map_grid_opacity)
+	_set_grid(64.0 * POLAR_SCALE, POLAR_ORIGIN, map_grid_opacity)
 	var map := Sprite2D.new()
 	map.centered = false
 	# top-down pole from the terrain generator, coloured by the 3D ground textures (drawn 1:1)
@@ -293,13 +332,14 @@ func _build_region() -> void:
 
 
 func _build_site() -> void:
-	_overlay.set_grid(GridRef.CELL * SITE_SCALE, SITE_ORIGIN, map_grid_opacity)
+	_set_grid(GridRef.CELL * SITE_SCALE, SITE_ORIGIN, map_grid_opacity)
 	var map := Sprite2D.new()
 	map.centered = false
-	# one pixel per trail-map pixel, sampled exactly where the 3D ground samples
-	map.texture = RegionMap.texture(RegionMap.site_image(planet, region))
+	# sampled at screen resolution (one texel per screen pixel, never scaled) from the same
+	# generator data the 3D ground uses
+	var site_px := Vector2i(roundi(TrailGenerator.MAP_SIZE.x * SITE_SCALE), roundi(TrailGenerator.MAP_SIZE.y * SITE_SCALE))
+	map.texture = RegionMap.texture(RegionMap.site_image(planet, region, site_px))
 	map.modulate = site_terrain_tint
-	map.scale = Vector2(SITE_SCALE, SITE_SCALE)
 	map.position = SITE_ORIGIN
 	_content.add_child(map)
 	if selected_site:
@@ -316,7 +356,7 @@ func _click(pos: Vector2) -> void:
 			if sprite == null:
 				return
 			if sprite.planet.is_landable():
-				_zoom_into(sprite.position, Stage.ORBIT)
+				refine()
 			else:
 				status.emit("%s. %s" % [sprite.planet.display_name, sprite.planet.scan_note])
 		Stage.ORBIT:
@@ -364,7 +404,8 @@ func _draw_labels() -> void:
 					_labels.draw_string(font, pos + Vector2(r + 3, 4), p.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, AMBER)
 			_header("SYSTEM SCAN")
 		Stage.ORBIT:
-			_header("%s  //  ORBIT LOCK" % planet.display_name.to_upper())
+			var range_km := roundi(_orbit_view.home_range_km() / 100.0) * 100 if _orbit_view else 0
+			_header("%s  //  ORBIT LOCK  //  RANGE %s KM" % [planet.display_name.to_upper(), _thousands(range_km)])
 		Stage.PLANET:
 			_header("%s  //  BEACON %s" % [planet.display_name.to_upper(), _lonlat_text(region.lon, region.lat)])
 		Stage.REGION:
@@ -429,8 +470,37 @@ func _orbit_position(p: PlanetInfo) -> Vector2:
 	return CENTER + Vector2(cos(a), sin(a) * orbit_squash) * p.orbit_radius
 
 
+# --- screen effects (uniforms on the wall screen's material) -------------------------------------
+
+func _set_grid(cell: float, grid_offset := Vector2.ZERO, opacity := 1.0) -> void:
+	if screen_material == null:
+		return
+	screen_material.set_shader_parameter("grid_cell", cell)
+	screen_material.set_shader_parameter("grid_offset", grid_offset)
+	screen_material.set_shader_parameter("grid_opacity", opacity)
+
+
+## A burst of static, as if the screen is switching feeds.
+func _flash(duration := -1.0) -> void:
+	if screen_material == null:
+		return
+	if duration < 0.0:
+		duration = flash_seconds
+	var tween := create_tween()
+	tween.tween_method(func(v: float): screen_material.set_shader_parameter("flicker", v), flash_strength, 0.0, duration)
+
+
 func _blink(rate := 2.0) -> bool:
 	return fmod(_time * rate, 1.0) < 0.6
+
+
+func _thousands(n: int) -> String:
+	var t := str(n)
+	var out := ""
+	while t.length() > 3:
+		out = "," + t.right(3) + out
+		t = t.left(t.length() - 3)
+	return t + out
 
 
 func _lonlat_text(lon: float, lat: float) -> String:
@@ -446,6 +516,4 @@ func build_default_nodes() -> void:
 		var n := Node2D.new()
 		n.name = holder
 		add_child(n)
-	var overlay := CrtOverlay.new()
-	overlay.name = "CrtOverlay"
-	add_child(overlay)
+
