@@ -52,4 +52,5 @@ Notes:
 - The build takes about 4 s (the per-vertex loops in GDScript over 3.4 M vertices). Raise `vertex_spacing` to trade detail for speed.
 - Terrain3D 1.0.2 only fills every region when an import starts on a region corner, so the grid is padded. `mesh_lods = 7` crashed Vulkan on llvmpipe, so it stays at 5.
 - Cameras: mountains are hundreds of metres tall, so an ortho camera needs to sit well back (about 2 km) with `far` around 6-12 km, or peaks get clipped.
+- Solar system check: `godot --headless --path . -s world/solar_system/tests/solar_system_check.gd`. Report: docs/reports/planets.md.
 - Check: `godot --headless --path . -s world/solar_system/tests/planet_terrain_check.gd`; screenshots with `xvfb-run godot --path . --rendering-driver vulkan -s ... -- --shot`.
