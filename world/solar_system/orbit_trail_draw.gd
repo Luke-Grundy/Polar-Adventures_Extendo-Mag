@@ -28,6 +28,8 @@ var lanes := 3
 var gust_speed := 38.0
 var gust_length := 22.0
 var sway := 0.45
+## Minimum gust at the centre line (fading out to the edges), so the core never goes dark.
+var core := 0.75
 ## How often the pixels are rebuilt. Lower is cheaper and steppier, like hand-made animation.
 var redraw_fps := 20.0
 ## Widest the trail may get (px), to keep it a trail and not a wall.
@@ -95,6 +97,7 @@ func _stamp(c: Vector2, normal: Vector2, half: float, u: float, s: float) -> voi
 			continue
 		var lane := floori((across + 1.0) * 0.5 * lanes * 0.999)
 		var gust := 0.55 + 0.45 * sin((s - _time * gust_speed) / gust_length * TAU * 0.5 + lane * 2.4)
+		gust = maxf(gust, core * (1.0 - absf(across)))
 		var bright := (1.0 - across * across) * fade * gust
 		var p := Vector2i((c + normal * (k + shift)).floor())
 		if Vector2(p).distance_to(_home) < _home_radius:
