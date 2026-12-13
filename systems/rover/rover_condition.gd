@@ -12,7 +12,6 @@ var battery := 1.0
 var call_sign := ""
 
 
-## Seed salt so the rover's rolls don't repeat other systems that use the same run seed.
 
 
 static func roll(spec: RoverSpec, run_seed: int) -> RoverCondition:
