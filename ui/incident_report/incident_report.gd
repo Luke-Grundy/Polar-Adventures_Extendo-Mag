@@ -60,6 +60,7 @@ var _leader: LineEdit
 var _role: OptionButton
 var _season: OptionButton
 var _submit: Button
+var _seed_field: LineEdit
 var _crew: Array[LineEdit] = []
 var _loc := {}  # field name -> Label
 
@@ -81,6 +82,7 @@ func _ready() -> void:
 	_role = %Role
 	_season = %Season
 	_submit = %Submit
+	_seed_field = %SeedField
 	for i in range(1, GameState.DEFAULT_CREW.size()):
 		_crew.append(get_node("%%Crew%d" % i))
 	for key in LOCATION_FIELDS:
@@ -88,7 +90,12 @@ func _ready() -> void:
 	_fill_from_data()
 	_refine.pressed.connect(_map.refine)
 	_back.pressed.connect(_map.back)
-	_rescan.pressed.connect(func(): _map.reroll(); _set_site(null))
+	# RESCAN = a new world seed; typing a seed and pressing Enter = that world. Either way the
+	# survey is rebuilt from WorldSeed (see core/world_seed.gd).
+	_rescan.pressed.connect(WorldSeed.reroll)
+	_seed_field.text_submitted.connect(func(text: String): WorldSeed.set_seed(Seeds.parse(text)); _seed_field.release_focus())
+	WorldSeed.seed_changed.connect(_on_seed_changed)
+	_seed_field.text = WorldSeed.label()
 	_role.item_selected.connect(_on_role_selected)
 	_submit.pressed.connect(_on_submit)
 	_map.stage_changed.connect(_on_stage_changed)
@@ -101,7 +108,7 @@ func _ready() -> void:
 func _fill_from_data() -> void:
 	var copy := NarrativeFill.copy()
 	%FormTitle.text = copy.form_title
-	%FormCode.text = NarrativeFill.fill(copy.form_code, {"number": "%04d" % (randi() % 10000)})
+	_show_form_number()
 	%IncidentLine.text = copy.incident_line
 	_submit.text = copy.submit_label
 	_role.clear()
@@ -110,6 +117,11 @@ func _fill_from_data() -> void:
 	var holo: ShaderMaterial = _screen_box.material
 	if holo:
 		holo.set_shader_parameter("size_px", SCREEN_RECT.size)
+
+## The form number comes from the world seed, so a seed always has the same report number.
+func _show_form_number() -> void:
+	%FormCode.text = NarrativeFill.fill(NarrativeFill.copy().form_code,
+		{"number": "%04d" % WorldSeed.rng("report").randi_range(0, 9999)})
 
 # --- public API ---------------------------------------------------------------------------------
 
@@ -140,6 +152,13 @@ func _on_stage_changed(stage: MapScreen.Stage) -> void:
 		_set_site(_map.selected_site)
 
 
+func _on_seed_changed(_new_seed: int) -> void:
+	_seed_field.text = WorldSeed.label()
+	_show_form_number()
+	_map.reroll()
+	_set_site(null)
+
+
 func _on_role_selected(index: int) -> void:
 	var role: CrewRole = DataRegistry.crew_roles[index]
 	_prompt.text = "> " + NarrativeFill.fill(NarrativeFill.copy().role_prompt,
@@ -163,7 +182,7 @@ func _on_submit() -> void:
 	GameState.planet_id = _map.planet.id
 	GameState.region_id = _map.region.id
 	GameState.new_run(DataRegistry.crew_roles[_role.selected], crew_names(),
-		StringName(SEASONS[_season.selected]), _site.id, _map.trail_map, _map.map_seed)
+		StringName(SEASONS[_season.selected]), _site.id, _map.trail_map, WorldSeed.world_seed)
 	_submit.disabled = true
 	# zoom into the wall screen until it fills the view, then hand over to the trail
 	_screen_box.pivot_offset = Vector2.ZERO
@@ -333,6 +352,11 @@ func _build_form() -> void:
 	box.add_child(title)
 	box.add_child(_unique(_small("Form PA-6"), "FormCode"))
 	box.add_child(_unique(_small("Incident:"), "IncidentLine"))
+	var seed_field: LineEdit = _unique(LineEdit.new(), "SeedField")
+	seed_field.placeholder_text = "number or word"
+	seed_field.tooltip_text = "World seed: the same seed always builds the same world. Type one and press Enter, or RESCAN for a new one."
+	seed_field.add_theme_font_size_override("font_size", 10)
+	box.add_child(_field("World seed", seed_field))
 
 	box.add_child(_section("REPORTING OFFICER"))
 	var leader: LineEdit = _unique(LineEdit.new(), "Leader")

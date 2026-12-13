@@ -92,6 +92,28 @@ func _initialize() -> void:
 	_check(again.landmarks.size() == first.landmarks.size() and again.edges.size() == first.edges.size() \
 		and again.landmarks[3].map_position == first.landmarks[3].map_position, "same seed, same map")
 
+	# Universal world seed: every stream is derived from one number, deterministically.
+	_check(Seeds.derive(7, "trail_map") == Seeds.derive(7, "trail_map"), "derive is stable")
+	_check(Seeds.derive(7, "trail_map") != Seeds.derive(8, "trail_map"), "different world seeds, different streams")
+	_check(Seeds.derive(7, "trail_map") != Seeds.derive(7, "events"), "streams are independent")
+	_check(Seeds.parse("1405") == 1405 and Seeds.parse("Aurora") == Seeds.parse("aurora"), "typed seeds parse")
+	var seen := {}
+	for w in 2000:
+		seen[Seeds.derive(w, "trail_map")] = true
+	_check(seen.size() == 2000, "2000 world seeds give 2000 different map seeds")
+	var picks := []
+	for attempt in 2:
+		var events_rng := Seeds.rng(99, "events")
+		var quiz_rng := Seeds.rng(99, "quiz")
+		var log := []
+		for km in 400:
+			var ev = region.event_deck.roll(&"tundra", false, events_rng)
+			log.append(ev.text if ev else "")
+		for q in region.question_bank.pick(3, quiz_rng):
+			log.append(q.prompt if "prompt" in q else str(q))
+		picks.append(log)
+	_check(picks[0] == picks[1], "same world seed, same events and quiz")
+
 	# Drive the real scene end to end with the rover sped up (classic hand-made map).
 	state.new_run(registry.crew_roles[0], PackedStringArray(["A", "B", "C", "D", "E"]), &"spring", &"mountain_pass", region.trail_map)
 	var scene: Node = load(region.scene_path).instantiate()
@@ -121,7 +143,7 @@ func _initialize() -> void:
 	await process_frame
 
 	# And a generated map, from its first crash site.
-	var gen_map: TrailMap = region.make_trail_map(planet, 1405)
+	var gen_map: TrailMap = region.make_trail_map(planet, Seeds.derive(1405, "trail_map"))
 	state.new_run(registry.crew_roles[1], PackedStringArray(["A", "B", "C", "D", "E"]), &"winter", gen_map.landing_sites()[0].id, gen_map, 1405)
 	scene = load(region.scene_path).instantiate()
 	scene.km_per_second = 100000.0

@@ -10,9 +10,10 @@ extends Resource
 
 
 ## Rolls once for one km of driving. Returns null when nothing happens.
-func roll(biome: StringName, debug_mode: bool) -> TravelEvent:
+## Pass the run's "events" generator (GameState.events_rng) so the same world seed gives the same events.
+func roll(biome: StringName, debug_mode: bool, rng: RandomNumberGenerator = null) -> TravelEvent:
 	var chance := debug_chance_per_km if debug_mode else chance_per_km
-	if randf() >= chance:
+	if (rng.randf() if rng else randf()) >= chance:
 		return null
 	var pool: Array[TravelEvent] = []
 	for event in events:
@@ -20,16 +21,16 @@ func roll(biome: StringName, debug_mode: bool) -> TravelEvent:
 			# Debug mode only picks crew events, so the name swap gets tested (same as the assignment).
 			if not debug_mode or event.mentions_crew():
 				pool.append(event)
-	return pick_weighted(pool)
+	return pick_weighted(pool, rng)
 
 
-static func pick_weighted(pool: Array[TravelEvent]) -> TravelEvent:
+static func pick_weighted(pool: Array[TravelEvent], rng: RandomNumberGenerator = null) -> TravelEvent:
 	if pool.is_empty():
 		return null
 	var total := 0.0
 	for event in pool:
 		total += event.weight
-	var pick := randf() * total
+	var pick := (rng.randf() if rng else randf()) * total
 	for event in pool:
 		pick -= event.weight
 		if pick <= 0.0:

@@ -50,8 +50,8 @@ static func tokens_for(crew_names: PackedStringArray, role: CrewRole, landmark: 
 
 ## Arrival text: description + role note (if the role has one here) + the trails onward.
 static func arrival_text(landmark: Landmark, trail_map: TrailMap, crew_names: PackedStringArray,
-		role: CrewRole) -> String:
-	var tokens := tokens_for(crew_names, role, landmark)
+		role: CrewRole, rng: RandomNumberGenerator = null) -> String:
+	var tokens := tokens_for(crew_names, role, landmark, rng)
 	var parts := PackedStringArray()
 	if landmark.description != "":
 		parts.append(fill(landmark.description, tokens))

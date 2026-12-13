@@ -55,7 +55,7 @@ var stage: Stage = Stage.SYSTEM
 var planet: PlanetInfo        # the landable planet with the beacon
 var region: RegionInfo
 var selected_site: Landmark
-## The generated map for this report (rebuilt when the survey is rerolled).
+## The generated map for this report, built from WorldSeed's "trail_map" stream.
 var trail_map: TrailMap
 var map_seed: int = 0
 var _planet_sprites: Array[PlanetSprite] = []
@@ -129,9 +129,10 @@ func _draw() -> void:
 
 # --- public API (the incident report's console buttons) -----------------------------------------
 
-## New survey: a fresh generated map of crash sites and points of interest.
+## Rebuilds the survey (crash sites and points of interest) from the current world seed.
+## The incident report calls this after the seed changes (RESCAN or a typed seed).
 func reroll() -> void:
-	map_seed = randi()
+	map_seed = WorldSeed.sub_seed("trail_map")
 	trail_map = region.make_trail_map(planet, map_seed) if region else null
 	selected_site = null
 	if stage == Stage.SITE:
