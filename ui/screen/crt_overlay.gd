@@ -40,9 +40,9 @@ func _ready() -> void:
 
 # --- public API ---------------------------------------------------------------------------------
 
-func set_grid(cell: float, offset := Vector2.ZERO, opacity := 1.0) -> void:
+func set_grid(cell: float, grid_offset := Vector2.ZERO, opacity := 1.0) -> void:
 	_mat.set_shader_parameter("grid_cell", cell)
-	_mat.set_shader_parameter("grid_offset", offset)
+	_mat.set_shader_parameter("grid_offset", grid_offset)
 	_mat.set_shader_parameter("grid_opacity", opacity)
 
 

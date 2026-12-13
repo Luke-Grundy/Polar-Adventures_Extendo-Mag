@@ -14,27 +14,25 @@ func _initialize() -> void:
 	await wait(40)
 	shot("01_incident_report")
 	var map = current_scene._map
-	# System stage: click the landable planet on the wall screen with the mouse
-	var target_sprite = null
-	for s in map._planet_sprites:
-		if s.planet == map.planet:
-			target_sprite = s
-	await click(Vector2(12, 12) + target_sprite.position)
-	await wait(35)
-	note("after planet click stage=%s" % map.stage)
-	if map.stage == 0:
-		note("BUG? clicking planet did not zoom; using REFINE")
+	# Walk the wall screen down to the crash sites with the REFINE button (works for any number
+	# of stages: System > Orbit > Planet > Region > Site).
+	var site_stage: int = map.Stage.SITE
+	for step in 8:
+		if map.stage == site_stage:
+			break
+		var before: int = map.stage
 		await click_button("REFINE")
-		await wait(35)
-	shot("02_planet")
-	await click_button("REFINE")
-	await wait(35)
-	shot("03_north_pole")
-	note("stage after refine=%s" % map.stage)
-	await click_button("REFINE")
-	await wait(35)
-	shot("04_crash_sites")
-	note("stage after refine=%s" % map.stage)
+		for f in 120:
+			await wait(1)
+			if map.stage != before and not map._busy:
+				break
+		await wait(10)
+		note("stage after refine=%s" % map.stage)
+		shot("0%d_stage_%d" % [2 + step, map.stage])
+	if map.stage != site_stage:
+		note("BUG? REFINE never reached the crash-site stage")
+		quit(1)
+		return
 	var site = map.trail_map.landing_sites()[0]
 	await click(Vector2(12, 12) + map._site_to_screen(site.map_position))
 	await wait(20)
@@ -53,6 +51,12 @@ func _initialize() -> void:
 			break
 	note("trail scene: %s" % (current_scene.scene_file_path if current_scene else "none"))
 	var trail = current_scene
+	# wait for the PLOTTING ROUTE curtain to lift (input is ignored while the world builds)
+	var curtain = trail.get_node_or_null("LoadingCurtain")
+	for i in 600:
+		if curtain == null or not curtain.visible:
+			break
+		await wait(1)
 	trail.travel.km_per_second = 120.0
 	await wait(10)
 	shot("07_trail_start")
@@ -107,6 +111,10 @@ func note(t: String) -> void:
 
 func wait(n: int) -> void:
 	for i in n:
+		if frame > 12000:  # watchdog: a stuck run must not hang CI
+			note("BUG? run did not finish within 12000 frames")
+			quit(2)
+			return
 		await process_frame
 		if record and frame % 2 == 0:
 			await RenderingServer.frame_post_draw

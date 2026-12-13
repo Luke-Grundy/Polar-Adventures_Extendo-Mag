@@ -204,7 +204,7 @@ static func _valley(r: Node3D, rng: RandomNumberGenerator) -> void:
 	for i in 9:
 		_part(r, _sphere(rng.randf_range(0.25, 0.45), 6, 3), Vector3(rng.randf_range(-2.2, 2.2), 0.15, rng.randf_range(-2.5, 2.5)), Vector3.ZERO, P.DEEPGREEN if i % 3 else P.FLINT)
 	for i in 5:
-		var m := _part(r, _cyl(rng.randf_range(0.3, 0.6), 0.03, 6), Vector3(rng.randf_range(-2, 2), 0.02, rng.randf_range(-2.5, 2.5)), Vector3.ZERO, P.DEEPGREEN)
+		_part(r, _cyl(rng.randf_range(0.3, 0.6), 0.03, 6), Vector3(rng.randf_range(-2, 2), 0.02, rng.randf_range(-2.5, 2.5)), Vector3.ZERO, P.DEEPGREEN)
 	var fox := Node3D.new()
 	r.add_child(fox)
 	fox.position = Vector3(1.0, 0, 1.4)
@@ -225,7 +225,7 @@ static func _block(r: Node3D, size: Vector3, base: Vector3, color: Color) -> voi
 
 
 static func _mast(r: Node3D, base: Vector3, h: float, lean_deg: float) -> void:
-	var m := _part(r, _cyl(0.04, h, 4), base + Vector3(0, h * 0.5, 0), Vector3(0, 0, lean_deg), P.BONE)
+	_part(r, _cyl(0.04, h, 4), base + Vector3(0, h * 0.5, 0), Vector3(0, 0, lean_deg), P.BONE)
 	var tip := base + Vector3(-sin(deg_to_rad(lean_deg)) * h, cos(deg_to_rad(lean_deg)) * h, 0)
 	_part(r, _box(Vector3(0.14, 0.14, 0.14)), tip, Vector3.ZERO, P.EMBER)
 

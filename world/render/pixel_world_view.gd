@@ -180,12 +180,12 @@ func show_ortho(focus: Vector3, height: float, pitch_deg := PITCH_DEG, yaw_deg :
 
 	# step 1: express the focus in camera space and snap x/y to whole texels
 	var local := basis.inverse() * focus
-	var snapped := Vector2(round(local.x / texel), round(local.y / texel)) * texel
-	camera.position = basis * Vector3(snapped.x, snapped.y, local.z) + basis.z * camera_distance
+	var snapped_xy := Vector2(round(local.x / texel), round(local.y / texel)) * texel
+	camera.position = basis * Vector3(snapped_xy.x, snapped_xy.y, local.z) + basis.z * camera_distance
 
 	# step 2: the camera stopped short by `left_over` texels, so slide the picture to match.
 	# (camera x is screen right; camera y is screen up, so it flips)
-	var left_over := (Vector2(local.x, local.y) - snapped) / texel
+	var left_over := (Vector2(local.x, local.y) - snapped_xy) / texel
 	_set_shift(Vector2(-left_over.x, left_over.y) * SCALE if smooth_subtexel_shift else Vector2.ZERO)
 	_fit_outline()
 

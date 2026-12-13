@@ -21,6 +21,7 @@ static func column_name(index: int) -> String:
 	var i := index
 	while true:
 		name = String.chr(65 + i % 26) + name
+		@warning_ignore("integer_division")
 		i = i / 26 - 1
 		if i < 0:
 			break

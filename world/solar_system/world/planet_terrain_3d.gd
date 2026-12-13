@@ -385,7 +385,9 @@ func _build_textures(c: Dictionary, f: Dictionary) -> void:
 	for gy in _gh:
 		for gx in _gw:
 			var i := gy * _gw + gx
+			@warning_ignore("integer_division")
 			var jx := int(gx + (wob_x[i] / 255.0 - 0.5) * 2.0 * wobble) / k
+			@warning_ignore("integer_division")
 			var jz := int(gy + (wob_z[i] / 255.0 - 0.5) * 2.0 * wobble) / k
 			var b := biomes[clampi(jz, 0, ch - 1) * cw + clampi(jx, 0, cw - 1)]
 			var slot: int = TerrainStyle.BIOME_TEXTURE.get(b, TerrainStyle.Tex.TUNDRA)
@@ -412,15 +414,17 @@ func _build_textures(c: Dictionary, f: Dictionary) -> void:
 func _create_terrain() -> void:
 	terrain = Terrain3D.new()
 	terrain.name = "Terrain3D"
-	terrain.region_size = REGION_SIZE
+	terrain.region_size = REGION_SIZE as Terrain3D.RegionSize
 	terrain.vertex_spacing = vertex_spacing
 	terrain.mesh_size = 48
 	terrain.mesh_lods = 5   # 7 crashes Vulkan on llvmpipe
-	terrain.collision_mode = 0   # height_at() reads Terrain3D's data directly
 	terrain.free_editor_textures = false   # assets are made at runtime, not saved (set before add_child)
 	add_child(terrain)
+	# after add_child: Terrain3D 1.1 makes its collision object on entering the tree and drops
+	# an earlier collision_mode (it fell back to DYNAMIC_GAME). height_at() reads the data directly.
+	terrain.collision_mode = Terrain3DCollision.DISABLED
 	terrain.material.world_background = Terrain3DMaterial.NONE
-	terrain.material.texture_filtering = 1   # nearest
+	terrain.material.texture_filtering = Terrain3DMaterial.NEAREST   # 1.1 renumbered this enum: 1 is now LINEAR
 	terrain.material.auto_shader_enabled = false
 	terrain.assets = Terrain3DAssets.new()
 	for slot in TerrainStyle.TEX_NAMES.size():

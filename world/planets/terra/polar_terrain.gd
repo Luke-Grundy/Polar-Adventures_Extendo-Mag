@@ -67,7 +67,6 @@ static func region_sampler(planet: PlanetInfo, region: RegionInfo) -> Callable:
 
 static func build(generator: TerrainGenerator, span_deg: float, size: int, bearing := 0.0) -> Image:
 	var img := Image.create_empty(size, size, false, Image.FORMAT_RGBA8)
-	var half := size * 0.5
 	for y in size:
 		for x in size:
 			var lonlat := pixel_to_lonlat(Vector2(x + 0.5, y + 0.5), size, span_deg, bearing)

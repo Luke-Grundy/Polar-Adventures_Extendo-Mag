@@ -96,7 +96,8 @@ func to_dict() -> Dictionary:
 		"planet_id": String(planet_id),
 		"region_id": String(region_id),
 		"world_seed": world_seed,
-		"rng_state": [events_rng.state, quiz_rng.state, narrative_rng.state] if events_rng else [],
+		# as strings: JSON numbers are doubles and would round these 64-bit states
+		"rng_state": [str(events_rng.state), str(quiz_rng.state), str(narrative_rng.state)] if events_rng else [],
 		"current_landmark_id": String(current_landmark_id),
 		"visited": visited.map(func(id): return String(id)),
 	}

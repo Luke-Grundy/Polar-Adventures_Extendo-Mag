@@ -86,6 +86,8 @@ var _prop_offset := {}  # landmark id -> Vector2 metres
 var _routes: MeshInstance3D
 var _labels: Control
 var _driven: Array[TrailEdge] = []
+## Stops where the field quiz has already paid out (landmark id -> true).
+var _quiz_paid_at: Dictionary = {}
 var _overlay: CrtOverlay
 
 @onready var hud: TrailHud = $TrailHud
@@ -108,6 +110,9 @@ func _ready() -> void:
 	set_process(false)
 	var curtain: Control = $LoadingCurtain
 	curtain.visible = true
+	# no menu or camera keys while the world is still being built
+	hud.set_process_unhandled_input(false)
+	camera_rig.set_process_unhandled_input(false)
 	await get_tree().process_frame
 	await get_tree().process_frame
 
@@ -139,6 +144,8 @@ func _ready() -> void:
 	hud.set_location(trail_map.get_landmark(GameState.current_landmark_id).display_name)
 	_rebuild_routes()
 	set_process(true)
+	hud.set_process_unhandled_input(true)
+	camera_rig.set_process_unhandled_input(true)
 	create_tween().tween_property(curtain, "modulate:a", 0.0, 0.4).finished.connect(curtain.hide)
 	_next_leg()
 
@@ -313,6 +320,11 @@ func _on_arrived(landmark_id: StringName) -> void:
 
 func _on_quiz_finished(correct: int, asked: int) -> void:
 	var reward := region.question_bank.reward_for(correct, asked)
+	# one paid quiz per stop: retaking it at the same place can't farm supplies
+	if _quiz_paid_at.has(GameState.current_landmark_id):
+		reward = {}
+	elif not reward.is_empty():
+		_quiz_paid_at[GameState.current_landmark_id] = true
 	GameState.inventory.apply_effects(reward)
 	hud.show_quiz_result(correct, asked, reward)
 

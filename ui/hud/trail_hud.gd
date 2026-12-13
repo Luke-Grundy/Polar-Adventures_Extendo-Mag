@@ -72,9 +72,14 @@ func _ready() -> void:
 		var panel_style: StyleBoxFlat = _panel.get_theme_stylebox("panel").duplicate()
 		panel_style.bg_color = panel_bg_color
 		_panel.add_theme_stylebox_override("panel", panel_style)
-	EventBus.cargo_overflowed.connect(func(supply_id: StringName, amount: int):
-		var t = DataRegistry.get_supply(supply_id)
-		flash_event("Rover full: %d %s left behind." % [amount, t.display_name.to_lower() if t else supply_id]))
+	# a method, not a lambda: the autoload drops method connections when the HUD is freed
+	if not EventBus.cargo_overflowed.is_connected(_on_cargo_overflowed):
+		EventBus.cargo_overflowed.connect(_on_cargo_overflowed)
+
+
+func _on_cargo_overflowed(supply_id: StringName, amount: int) -> void:
+	var t = DataRegistry.get_supply(supply_id)
+	flash_event("Rover full: %d %s left behind." % [amount, t.display_name.to_lower() if t else supply_id])
 
 
 func _process(delta: float) -> void:
@@ -307,7 +312,8 @@ func _add_button(text: String, action: Callable) -> void:
 	button.pressed.connect(action)
 	_panel_box.add_child(button)
 	if _panel_box.get_children().filter(func(c): return c is Button).size() == 1:
-		button.call_deferred("grab_focus")
+		# the panel may be rebuilt before this runs (fast clicks, or a panel that opens and closes in one frame)
+		(func(): if is_instance_valid(button) and button.is_inside_tree(): button.grab_focus()).call_deferred()
 
 
 func _fit_panel() -> void:

@@ -113,6 +113,7 @@ func setup(p_planet: PlanetInfo, p_diameter: int) -> void:
 	diameter = p_diameter
 	for child in get_children():
 		child.free()
+	@warning_ignore("integer_division")
 	var render_diameter := maxi(8, diameter / pixel_size)
 	var vp_px := _even(ceili(render_diameter * maxf(atmosphere_scale, view_scale)) + 2)
 
@@ -197,6 +198,7 @@ func _build_layer(layer_name: String, radius: float, mat: ShaderMaterial) -> Mes
 	sphere.radius = radius
 	sphere.height = radius * 2.0
 	sphere.radial_segments = mesh_segments
+	@warning_ignore("integer_division")
 	sphere.rings = mesh_segments / 2
 	var mesh := MeshInstance3D.new()
 	mesh.name = layer_name
