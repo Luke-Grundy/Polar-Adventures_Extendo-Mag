@@ -14,6 +14,8 @@ var trail_map: TrailMap
 var travel := RoverTravel.new()
 ## Integer zoom step while driving (1 m = 48 / DRIVE_ZOOM px); landmarks show at zoom 1.
 const DRIVE_ZOOM := 2
+## Where a landmark's prop sits relative to its stop, in metres (up-screen in the iso view).
+const PROP_OFFSET_M := Vector2(-5.0, -5.0)
 ## Crew walking speed (m/s), matched to the walk clip's stride.
 const CREW_WALK_SPEED := 1.4
 
@@ -41,7 +43,9 @@ func _ready() -> void:
 	view.world.add_child(terrain)
 	for landmark in trail_map.landmarks:
 		var prop := PropFactory.make(landmark.icon, hash(landmark.id))
-		prop.position = terrain.map_to_world(landmark.map_position)
+		# set the prop back from the stop so the rover parks beside it, not on top of it
+		var at := landmark.map_position + PROP_OFFSET_M * RegionTerrain3D.PX_PER_M
+		prop.position = terrain.map_to_world(at)
 		prop.rotation.y = float(hash(landmark.id) % 628) / 100.0
 		view.world.add_child(prop)
 	rover = PropFactory.rover()
