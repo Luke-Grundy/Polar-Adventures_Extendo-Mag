@@ -41,19 +41,16 @@ signal mode_changed(mode: Mode)
 
 @export_group("Macro (wide shot)")
 ## Distance of the camera from the rover, measured along the ground (the orbit radius).
-@export var macro_orbit_radius := 18.0
+@export var macro_orbit_radius := 28.0
 ## Height of the camera above the rover.
-@export var macro_orbit_height := 7.0
-## How far past the rover the camera aims if the objectives are closer than this.
-@export var macro_min_look_distance := 60.0
-## Never aims further than this (keeps the horizon in frame when objectives are far away).
-@export var macro_max_look_distance := 600.0
-## Raises the aim point so the shot shows more sky and horizon ("pan up").
-@export var macro_aim_lift := 6.0
+@export var macro_orbit_height := 12.0
+## Where the rover sits in the Macro picture: 0 = centre, 1 = bottom edge. The rest of the
+## frame above it is landscape and sky toward the objectives.
+@export_range(0.0, 0.95, 0.01) var macro_rover_screen_y := 0.6
 ## Vertical field of view of the wide lens (degrees).
 @export_range(20.0, 90.0, 1.0) var macro_fov := 50.0
-## How far past the aim point the camera can see (raise this as the terrain gets bigger).
-@export var macro_view_distance := 4000.0
+## How far past the rover the camera can see (raise this as the terrain gets bigger).
+@export var macro_view_distance := 12000.0
 ## Keeps the camera at least this high above the ground under it.
 @export var macro_ground_clearance := 3.0
 
@@ -120,22 +117,25 @@ func _process(_delta: float) -> void:
 		view.show_ortho(micro_focus, micro_height, -micro_pitch, micro_yaw)
 		return
 
-	# --- the Macro shot: camera on the orbit circle, aiming out at the objectives -------------
-	var macro := _macro_shot(subject)
-	var macro_from: Vector3 = macro[0]
-	var macro_aim: Vector3 = macro[1]
-	var to_aim := macro_aim - macro_from
-	var macro_yaw := rad_to_deg(atan2(-to_aim.x, -to_aim.z))
-	var macro_pitch := rad_to_deg(asin(clampf(to_aim.normalized().y, -1.0, 1.0)))
-	var macro_dist := to_aim.length()
-	# how tall the picture is at the aim point; used to match framing during the blend
+	# --- the Macro shot: camera on the orbit circle, turned toward the objectives -------------
+	var macro_from := _macro_position(subject)
+	var to_subject := subject - macro_from
+	var macro_yaw := rad_to_deg(atan2(-to_subject.x, -to_subject.z))
+	# tilt so the rover sits macro_rover_screen_y down the frame; landscape fills the rest
+	var down_to_subject := rad_to_deg(atan2(to_subject.y, Vector2(to_subject.x, to_subject.z).length()))
+	var macro_pitch := down_to_subject + macro_fov * 0.5 * macro_rover_screen_y
+	var macro_forward := -Basis.from_euler(Vector3(deg_to_rad(macro_pitch), deg_to_rad(macro_yaw), 0)).z
+	# the blend frames around a point level with the rover, so the rover stays in shot throughout
+	var macro_dist := to_subject.length()
+	var macro_focus := macro_from + macro_forward * macro_dist
+	# how tall the picture is at that point; used to match framing during the blend
 	var macro_height := 2.0 * macro_dist * tan(deg_to_rad(macro_fov) * 0.5)
 
 	# --- blend: every number slides from the Micro value to the Macro value --------------------
 	var t := macro_amount
 	var yaw := lerp_angle(deg_to_rad(micro_yaw), deg_to_rad(macro_yaw), t)
 	var pitch := lerpf(-micro_pitch, macro_pitch, t)
-	var focus := micro_focus.lerp(macro_aim, t)
+	var focus := micro_focus.lerp(macro_focus, t)
 	# sizes and lens angles change by ratios, so blend them on a log scale for an even feel
 	var height := exp(lerpf(log(micro_height), log(macro_height), t))
 	var fov := exp(lerpf(log(long_lens_fov), log(macro_fov), t))
@@ -144,29 +144,32 @@ func _process(_delta: float) -> void:
 	var dist := height * 0.5 / tan(deg_to_rad(fov) * 0.5)
 	var forward := -Basis.from_euler(Vector3(deg_to_rad(pitch), yaw, 0)).z
 	var from := focus - forward * dist
-	view.show_perspective(from, focus, fov, macro_view_distance)
+	# near plane: start where the Micro clip-in-front had it (ridges stay cut away), then let it
+	# ease back to normal over the move
+	var near := 0.0
+	if view.clip_in_front:
+		var micro_keep := micro_height * 0.5 / tan(deg_to_rad(micro_pitch)) + view.clip_margin_m
+		var clip_near := maxf(0.5, dist - micro_keep)
+		near = lerpf(clip_near, clampf(dist * 0.02, 0.05, 50.0), t)
+	view.show_perspective(from, focus, fov, macro_view_distance, near)
 
 
-## Returns [camera position, aim point] for the Macro shot around [param subject].
-func _macro_shot(subject: Vector3) -> Array:
-	# which way to look: toward the middle of the objectives (or the way the rover faces)
-	var middle := subject - follow.global_transform.basis.z * macro_min_look_distance
+## Camera position for the Macro shot: on the orbit circle around [param subject], on the far
+## side from the objectives (or behind the rover when there are none), raised above the ground.
+func _macro_position(subject: Vector3) -> Vector3:
+	var direction := follow.global_transform.basis.z  # rover models face +Z
 	if not objectives.is_empty():
-		middle = Vector3.ZERO
+		var middle := Vector3.ZERO
 		for p in objectives:
 			middle += p
 		middle /= objectives.size()
-	var flat := Vector3(middle.x - subject.x, 0.0, middle.z - subject.z)
-	var direction := flat.normalized() if flat.length() > 0.01 else Vector3.FORWARD
-	var look_distance := clampf(flat.length(), macro_min_look_distance, macro_max_look_distance)
-
-	# camera: behind the rover on the orbit circle, raised
+		var flat := Vector3(middle.x - subject.x, 0.0, middle.z - subject.z)
+		if flat.length() > 0.01:
+			direction = flat
+	direction = Vector3(direction.x, 0.0, direction.z).normalized()
+	if direction == Vector3.ZERO:
+		direction = Vector3.FORWARD
 	var from := subject - direction * macro_orbit_radius + Vector3.UP * macro_orbit_height
-	# aim: out over the land toward the objectives, lifted to show the horizon
-	var aim := subject + direction * look_distance
-	aim.y = middle.y if not objectives.is_empty() else subject.y
 	if ground_height.is_valid():
 		from.y = maxf(from.y, ground_height.call(from) + macro_ground_clearance)
-		aim.y = maxf(aim.y, ground_height.call(aim))
-	aim.y += macro_aim_lift
-	return [from, aim]
+	return from

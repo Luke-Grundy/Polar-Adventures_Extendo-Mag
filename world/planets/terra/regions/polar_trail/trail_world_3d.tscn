@@ -40,7 +40,7 @@ shader_parameter/highlight_strength = 0.2
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[node name="TrailWorld3D" type="Control" unique_id=792170953]
+[node name="TrailWorld3D" type="Control" unique_id=454108124]
 layout_mode = 3
 anchors_preset = 0
 anchor_right = 1.0
@@ -48,7 +48,7 @@ anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("1_rqvtm")
 
-[node name="View" parent="." unique_id=1096285580 instance=ExtResource("2_atcii")]
+[node name="View" parent="." unique_id=1676239134 instance=ExtResource("2_atcii")]
 texture_filter = 1
 material = SubResource("ShaderMaterial_2do0b")
 clip_contents = true
@@ -57,20 +57,20 @@ offset_right = 640.0
 offset_bottom = 360.0
 script = ExtResource("4_xqfb5")
 
-[node name="Terrain" type="Node3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1096285580, 1498568175) index="3" unique_id=142680283]
+[node name="Terrain" type="Node3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1676239134, 135449875) index="3" unique_id=117928229]
 
-[node name="Landmarks" type="Node3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1096285580, 1498568175) index="4" unique_id=340999212]
+[node name="Landmarks" type="Node3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1676239134, 135449875) index="4" unique_id=1637884365]
 
-[node name="CameraRig" type="Node3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1096285580, 1498568175) index="5" unique_id=1400789076 node_paths=PackedStringArray("view", "follow")]
+[node name="CameraRig" type="Node3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1676239134, 135449875) index="5" unique_id=1435663798 node_paths=PackedStringArray("view", "follow")]
 script = ExtResource("6_ccw8b")
 view = NodePath("../../..")
 follow = NodePath("../Rover")
 
-[node name="Rover" type="Node3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1096285580, 1498568175) index="6" unique_id=64502890 instance=ExtResource("7_ym12n")]
+[node name="Rover" type="Node3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1676239134, 135449875) index="6" unique_id=1011616820 instance=ExtResource("7_ym12n")]
 script = ExtResource("8_oahs8")
 kind = &"rover"
 
-[node name="Crew" type="Node3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1096285580, 1498568175) index="7" unique_id=773929188]
+[node name="Crew" type="Node3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1676239134, 135449875) index="7" unique_id=490042904]
 
 [node name="Scientist" type="Node3D" parent="View/SubViewport/World/Crew" unique_id=1895730905 instance=ExtResource("9_8scww")]
 
@@ -78,23 +78,23 @@ kind = &"rover"
 
 [node name="ShipEngineer" type="Node3D" parent="View/SubViewport/World/Crew" unique_id=985634878 instance=ExtResource("11_0jvrk")]
 
-[node name="Routes" type="MeshInstance3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1096285580, 1498568175) index="8" unique_id=1755680608]
+[node name="Routes" type="MeshInstance3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1676239134, 135449875) index="8" unique_id=896513134]
 material_override = SubResource("StandardMaterial3D_lnw2r")
 
-[node name="Labels" type="Control" parent="." unique_id=43347690]
+[node name="Labels" type="Control" parent="." unique_id=1865813031]
 anchors_preset = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="RoverTravel" type="Node" parent="." unique_id=160169426]
+[node name="RoverTravel" type="Node" parent="." unique_id=1413306040]
 script = ExtResource("12_k38wh")
 
-[node name="CrtOverlay" type="CanvasLayer" parent="." unique_id=1074679614]
+[node name="CrtOverlay" type="CanvasLayer" parent="." unique_id=352992469]
 layer = 50
 script = ExtResource("13_ou0pa")
 
-[node name="TrailHud" type="CanvasLayer" parent="." unique_id=1882213698 instance=ExtResource("14_g4sto")]
+[node name="TrailHud" type="CanvasLayer" parent="." unique_id=356469250 instance=ExtResource("14_g4sto")]
 script = ExtResource("15_ynbt6")
 
 [editable path="View"]

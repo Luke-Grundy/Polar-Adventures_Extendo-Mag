@@ -28,18 +28,28 @@ Gotcha: `pixel_planet.gdshader` blends `effect_map` and `marker_map` on top. An 
 
 The system's planets are `world/planets/*/planet.tres`, written by `tools/build_solar_system.gd`.
 
-## Terrain3D region ground (Planets and Terrain team, 2026-12-13)
+## Terrain3D region ground (Planets and Terrain team)
 
-`world/PlanetTerrain3D` is a drop-in for `RegionTerrain3D`: same `build(sampler)`, `height_at(map_pos)`, `map_to_world(map_pos)` and the same scale (640x400 px trail map, 4 px = 1 m). The ground is a real Terrain3D (addon in `addons/terrain_3d/`, 1.0.2, MIT), sampled from the planet's `TerrainGenerator` through `PolarTerrain.region_sampler`, so it matches the pixel planet and polar map.
+`world/planet_terrain_3d.gd` (`PlanetTerrain3D`) builds a region as real Terrain3D ground (addon in `addons/terrain_3d/`, 1.0.2, MIT), sampled from the planet's `TerrainGenerator` through `PolarTerrain.region_sampler`, so it matches the pixel planet and polar map. Same API as `RegionTerrain3D`: `build(sampler)`, `height_at(map_pos)`, `map_to_world(map_pos)`.
 
 ```gdscript
 var terrain := PlanetTerrain3D.create_for(planet, region, view.world, view.camera)
-# or: view.world.add_child(t); t.build(PolarTerrain.region_sampler(planet, region)); t.set_camera(view.camera)
+rover.position = terrain.map_to_world(map_pos)
+terrain.keep_clear(Vector2(x, z), 8.0)          # no trees on a stop
+terrain.keep_clear_line(a_xz, b_xz, 3.0)        # or along a trail
 ```
 
-- Texture is the data: the control map holds one `TerrainStyle.Tex` per metre (from the biome); read it with `texture_at(world_pos)` / `texture_name_at()`.
-- Extras: `height_at_world(x, z)`, `terrain` (the Terrain3D node).
-- Look: Terrain3D's shader plus toon_shader's 3-cut `light()`, grass from `PixelMaterials.grass`, props from `PropMeshes` with `PixelMaterials.toon`, water from `PixelMaterials.water`.
-- Gotcha: Terrain3D 1.0.2 only fills every region when an import starts on a region corner, so the grid is padded out from (-256, -256).
-- Terrain3D officially supports Godot 4.4 to 4.6. It runs on 4.7.2 and 4.8; startup logs harmless "already has member" errors. A fresh clone needs one editor open (or `godot --headless --import`) to register the extension.
-- Check: `godot --headless --path . -s world/solar_system/tests/planet_terrain_check.gd` (add `-- --shot` without `--headless` for screenshots).
+Scale (Dec 13, after Luke's playtest: "orders of magnitude bigger"): one trail-map pixel = `metres_per_px` = 25 m, so the 640x400 map is a 16 x 10 km region. Mountains reach about 650 m (`land_height`), with ridged crags. Rover, crew and props stay real size. Convert metres to map px with `terrain.px_per_m`, not `RegionTerrain3D.PX_PER_M`. All tunables are exported at the top of the script.
+
+Files:
+- `planet_terrain_3d.gd`: the build, in 5 commented steps (sample, heights, textures, Terrain3D, water), then the queries.
+- `terrain_scatter.gd` (`TerrainScatter`): trees, rocks and grass streamed in rings around the camera (grass 60 m, props 400 m, boulders 2.5 km), seeded per cell so nothing shuffles. Keep-clear areas live here.
+- `terrain_style.gd`: ground textures per biome (Art & Design ramps). `prop_meshes.gd`: placeholder low-poly props on `PixelMaterials.toon`.
+
+Notes:
+- Texture is the data: the control map holds one `TerrainStyle.Tex` per vertex; read it with `texture_at(world_pos)`.
+- Biome borders wobble by noise (up to 60 m), so they are organic rather than stair-stepped. Sand only shows on real shores.
+- The build takes about 4 s (the per-vertex loops in GDScript over 3.4 M vertices). Raise `vertex_spacing` to trade detail for speed.
+- Terrain3D 1.0.2 only fills every region when an import starts on a region corner, so the grid is padded. `mesh_lods = 7` crashed Vulkan on llvmpipe, so it stays at 5.
+- Cameras: mountains are hundreds of metres tall, so an ortho camera needs to sit well back (about 2 km) with `far` around 6-12 km, or peaks get clipped.
+- Check: `godot --headless --path . -s world/solar_system/tests/planet_terrain_check.gd`; screenshots with `xvfb-run godot --path . --rendering-driver vulkan -s ... -- --shot`.

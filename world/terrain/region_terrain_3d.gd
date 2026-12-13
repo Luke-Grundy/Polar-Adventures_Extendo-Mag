@@ -18,6 +18,10 @@ const GRASS_TEXELS_PER_M := 48.0
 const GRASS_PER_CELL := 3
 const GRASS_LIGHTEN := 0.08
 
+## Map pixels per metre (same property as PlanetTerrain3D, for metre offsets near a stop).
+var px_per_m: float:
+	get: return PX_PER_M
+
 var _heights := PackedFloat32Array()
 var _biomes := PackedInt32Array()
 var _cols := 0
@@ -158,3 +162,13 @@ static func _tone(col: Color) -> Color:
 	if lum > 0.75:
 		return col.darkened(0.3).lerp(Color(0.55, 0.68, 0.85), 0.25)
 	return col.darkened(0.12)
+
+
+## PlanetTerrain3D API: keep scattered props clear of a point / a trail. The stand-in only
+## scatters grass, so there is nothing to clear.
+func keep_clear(_xz: Vector2, _radius_m: float) -> void:
+	pass
+
+
+func keep_clear_line(_a: Vector2, _b: Vector2, _radius_m: float) -> void:
+	pass

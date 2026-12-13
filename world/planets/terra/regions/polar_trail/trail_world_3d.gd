@@ -99,7 +99,7 @@ func _ready() -> void:
 		# set the prop back from the stop, by its own size, so the rover parks beside it
 		var reach := _footprint_radius(prop) + prop_gap_m
 		_prop_offset[landmark.id] = prop_direction * reach
-		prop.position = terrain.map_to_world(landmark.map_position + _prop_offset[landmark.id] * RegionTerrain3D.PX_PER_M)
+		prop.position = terrain.map_to_world(landmark.map_position + _prop_offset[landmark.id] * terrain.px_per_m)
 	_clear_scatter()
 	rover.position = terrain.map_to_world(trail_map.get_landmark(GameState.current_landmark_id).map_position)
 	_build_crew()
@@ -107,7 +107,7 @@ func _ready() -> void:
 	camera_rig.view = view
 	camera_rig.follow = rover
 	camera_rig.ground_height = func(p: Vector3) -> float:
-		return terrain.height_at(Vector2(p.x, p.z) * RegionTerrain3D.PX_PER_M)
+		return _ground_y(p)
 	_routes.mesh = ImmediateMesh.new()
 	_labels.draw.connect(_draw_labels)
 
@@ -189,6 +189,7 @@ func _on_progressed(edge: TrailEdge, km_done: float) -> void:
 	var ahead: Vector3 = terrain.map_to_world(a.lerp(b, minf(km_done / edge.distance_km + 0.02, 1.0)))
 	if ahead.distance_to(rover.position) > 0.01:
 		rover.look_at(Vector3(ahead.x, rover.position.y, ahead.z), Vector3.UP, true)
+		_tilt_to_ground(rover)
 	hud.set_heading(trail_map.get_landmark(edge.to_id).display_name, travel.km_remaining())
 
 
@@ -306,7 +307,7 @@ func _place_crew() -> void:
 
 
 func _ground_y(p: Vector3) -> float:
-	return terrain.height_at(Vector2(p.x, p.z) * RegionTerrain3D.PX_PER_M)
+	return terrain.height_at(Vector2(p.x, p.z) * terrain.px_per_m)
 
 
 # --- keep stops and trails clear of scattered terrain props -------------------------------------
@@ -314,28 +315,16 @@ func _ground_y(p: Vector3) -> float:
 ## Hides scattered trees/rocks (MultiMesh "Props_*" under the terrain) that stand on a stop,
 ## a landmark prop or a trail, so the rover and crew are never inside a tree.
 func _clear_scatter() -> void:
-	var keep: Array = []  # [Vector2 xz, radius]
 	for landmark in trail_map.landmarks:
 		var stop: Vector3 = terrain.map_to_world(landmark.map_position)
-		keep.append([Vector2(stop.x, stop.z), clear_stop_m])
+		terrain.keep_clear(Vector2(stop.x, stop.z), clear_stop_m)
 		var off: Vector2 = _prop_offset.get(landmark.id, Vector2.ZERO)
-		var at: Vector3 = terrain.map_to_world(landmark.map_position + off * RegionTerrain3D.PX_PER_M)
-		keep.append([Vector2(at.x, at.z), maxf(clear_prop_m, off.length())])
+		var at: Vector3 = terrain.map_to_world(landmark.map_position + off * terrain.px_per_m)
+		terrain.keep_clear(Vector2(at.x, at.z), maxf(clear_prop_m, off.length()))
 	for edge in trail_map.edges:
-		var a := trail_map.get_landmark(edge.from_id).map_position / RegionTerrain3D.PX_PER_M
-		var b := trail_map.get_landmark(edge.to_id).map_position / RegionTerrain3D.PX_PER_M
-		var steps := maxi(1, int(a.distance_to(b) / 2.0))
-		for i in steps + 1:
-			keep.append([a.lerp(b, float(i) / steps), clear_trail_m])
-	for inst: MultiMeshInstance3D in terrain.find_children("Props_*", "MultiMeshInstance3D", false, false):
-		var mm := inst.multimesh
-		for i in mm.instance_count:
-			var t := mm.get_instance_transform(i)
-			var xz := Vector2(t.origin.x, t.origin.z)
-			for k in keep:
-				if xz.distance_to(k[0]) < k[1]:
-					mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ZERO), t.origin))
-					break
+		var a: Vector3 = terrain.map_to_world(trail_map.get_landmark(edge.from_id).map_position)
+		var b: Vector3 = terrain.map_to_world(trail_map.get_landmark(edge.to_id).map_position)
+		terrain.keep_clear_line(Vector2(a.x, a.z), Vector2(b.x, b.z), clear_trail_m)
 
 
 ## Half the widest horizontal extent of a node's meshes (metres).
@@ -399,3 +388,21 @@ func build_default_nodes() -> void:
 	var h: Node = (load("res://ui/hud/trail_hud.tscn") as PackedScene).instantiate()
 	h.name = "TrailHud"
 	add_child(h)
+
+
+## Pitches and rolls a vehicle so it sits on the slope under it instead of cutting into it.
+func _tilt_to_ground(node: Node3D, half_length := 3.0) -> void:
+	var p := node.position
+	var fwd := node.global_transform.basis.z.normalized()
+	var side := node.global_transform.basis.x.normalized()
+	var front := _ground_y(p + fwd * half_length)
+	var back := _ground_y(p - fwd * half_length)
+	var right := _ground_y(p + side * half_length * 0.5)
+	var left := _ground_y(p - side * half_length * 0.5)
+	var forward := (fwd * half_length * 2.0 + Vector3.UP * (front - back)).normalized()
+	var across := (side * half_length + Vector3.UP * (right - left)).normalized()
+	var up := forward.cross(across).normalized()
+	if up.y < 0.0:
+		up = -up
+	node.global_transform.basis = Basis(across, up, forward).orthonormalized()
+	node.position.y = (front + back + right + left) * 0.25

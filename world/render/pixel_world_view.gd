@@ -33,6 +33,18 @@ const TEXEL_SHIFT := preload("res://world/render/texel_shift.gdshader")
 		zoom = maxi(1, value)
 		view_height = RENDER_SIZE.y / PX_PER_M * zoom
 
+## How far back the camera sits along its view axis (m). Must clear the tallest peaks
+## (about 650 m on Terra's landscape-scale terrain); the far plane follows it.
+@export var camera_distance := 2000.0
+
+@export_group("Keep the subject visible")
+## Hide terrain between the camera and the subject: the near plane is moved up to just in front
+## of what the camera looks at, so a ridge between them is cut away instead of hiding the rover.
+@export var clip_in_front := true
+## Extra depth (m) kept in front of the subject, past the ground at the bottom edge of the view.
+@export var clip_margin_m := 12.0
+@export_group("")
+
 ## Turn off to see the raw snapped picture (step 1 only) when judging the effect.
 @export var smooth_subtexel_shift := true
 
@@ -123,7 +135,7 @@ func build_default_nodes() -> void:
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.size = view_height
 	cam.near = 0.5
-	cam.far = 400.0
+	cam.far = 8000.0
 	cam.rotation_degrees = Vector3(PITCH_DEG, YAW_DEG, 0)
 	w.add_child(cam)
 
@@ -153,14 +165,22 @@ func show_ortho(focus: Vector3, height: float, pitch_deg := PITCH_DEG, yaw_deg :
 	# the render is MARGIN texels taller than what is shown, so the camera sees that much more
 	var texel := height / RENDER_SIZE.y
 	camera.size = height + texel * MARGIN * 2
+	camera.far = camera_distance * 4.0
+	# Near plane: normally just in front of the camera. With clip_in_front it moves up to the
+	# subject, leaving only the ground visible at the bottom edge of the view plus clip_margin_m.
+	# (ground at the bottom edge is height/2 below centre on screen, which is that much / tan(pitch)
+	# closer to the camera along the view axis)
 	camera.near = 0.5
-	camera.far = 400.0
+	if clip_in_front:
+		var pitch := absf(deg_to_rad(pitch_deg))
+		var ground_in_front := height * 0.5 / tan(maxf(pitch, 0.1))
+		camera.near = maxf(0.5, camera_distance - ground_in_front - clip_margin_m)
 	var basis := Basis.from_euler(camera.rotation)
 
 	# step 1: express the focus in camera space and snap x/y to whole texels
 	var local := basis.inverse() * focus
 	var snapped := Vector2(round(local.x / texel), round(local.y / texel)) * texel
-	camera.position = basis * Vector3(snapped.x, snapped.y, local.z) + basis.z * 150.0
+	camera.position = basis * Vector3(snapped.x, snapped.y, local.z) + basis.z * camera_distance
 
 	# step 2: the camera stopped short by `left_over` texels, so slide the picture to match.
 	# (camera x is screen right; camera y is screen up, so it flips)
@@ -171,7 +191,9 @@ func show_ortho(focus: Vector3, height: float, pitch_deg := PITCH_DEG, yaw_deg :
 
 ## Perspective shot from [param from] looking at [param look_at_point], [param fov_deg] tall.
 ## Not snapped: snapping only works for orthographic cameras.
-func show_perspective(from: Vector3, look_at_point: Vector3, fov_deg: float, far := 4000.0) -> void:
+## [param near] above 0 overrides the near plane (CameraRig uses it to keep the Micro clip-in-front
+## going at the start of a blend).
+func show_perspective(from: Vector3, look_at_point: Vector3, fov_deg: float, far := 4000.0, near := 0.0) -> void:
 	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
 	camera.fov = fov_deg
 	camera.position = from
@@ -179,7 +201,7 @@ func show_perspective(from: Vector3, look_at_point: Vector3, fov_deg: float, far
 		camera.look_at_from_position(from, look_at_point, Vector3.UP)
 	var dist := from.distance_to(look_at_point)
 	# very narrow lenses sit far away (see CameraRig): keep near/far around the subject
-	camera.near = clampf(dist * 0.02, 0.05, 50.0)
+	camera.near = clampf(dist * 0.02, 0.05, 50.0) if near <= 0.0 else near
 	camera.far = dist + far
 	_set_shift(Vector2.ZERO)
 	_fit_outline()
@@ -210,9 +232,9 @@ func _fit_outline() -> void:
 		return
 	var aspect := float(viewport.size.x) / viewport.size.y if viewport else 16.0 / 9.0
 	var h := camera.size
-	var dist := 1.0
+	var dist := camera.near + 0.05
 	if camera.projection == Camera3D.PROJECTION_PERSPECTIVE:
-		dist = camera.near * 1.5
+		dist = camera.near * 1.02
 		h = 2.0 * dist * tan(deg_to_rad(camera.fov) * 0.5)
 	_outline.position = Vector3(0, 0, -dist)
 	(_outline.mesh as QuadMesh).size = Vector2(h * aspect, h) * 1.05
