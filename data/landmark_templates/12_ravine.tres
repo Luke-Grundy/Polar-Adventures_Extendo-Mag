@@ -9,4 +9,9 @@ display_name = "Ravine"
 icon = &"ravine"
 biomes = PackedStringArray("Mountain", "Tundra", "Snow")
 weight = 0.8
-description = "The tundra suddenly breaks apart into a deep ravine, its steep walls disappearing into shadow. Snow has drifted across parts of the opening, disguising the dangerous drop beneath. The rover's instruments detect uneven ground, and the crew must carefully assess the terrain before proceeding. Frozen landscapes are constantly changing, and temperature fluctuations can weaken ice and create hidden hazards beneath apparently solid surfaces. Along the exposed rock walls, your researchers discover layers of sediment containing ancient plant impressions. These fossils may reveal what vegetation once grew here under very different Arctic conditions. Two possible routes lie ahead. A longer trail leads toward the Research station, offering access to its records and equipment before continuing to the depot. A narrower passage heads directly toward the North Pole Fuel Depot, saving considerable distance but carrying greater risk. One mistake could leave the expedition stranded."
+description = "The ground splits open into a ravine with steep walls dropping into shadow. Drifted snow hides part of the edge. The rover's sensors flag soft ground, so the crew walks the edge before driving it. Freezing and thawing crack the rock a little more every year, which is how ravines like this grow. Plant fossils show in the exposed walls, left from a time when the Arctic was green."
+role_notes = {
+"wildlife": "Something with sharp claws has used the ravine as a den. {crew} sketches the tracks and moves on quietly.",
+"fossils": "{leader} finds the print of a leaf in the rock, wider than a hand. Nothing like it grows this far north today.",
+"repairs": "{crew} rigs a winch line to the rover before the crossing, just in case the edge gives way."
+}

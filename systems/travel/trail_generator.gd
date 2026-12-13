@@ -119,6 +119,7 @@ func _make(template: LandmarkTemplate, pos: Vector2, biome: String, index: int) 
 	landmark.biome = biome_tag(biome)
 	landmark.map_position = pos
 	landmark.description = template.description
+	landmark.role_notes = template.role_notes
 	return landmark
 
 

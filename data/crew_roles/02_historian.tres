@@ -6,7 +6,7 @@
 script = ExtResource("1_rqv1e")
 id = &"historian"
 display_name = "Historian"
-description = "Historians study the fossils and artifacts frozen in the ice. Museums paid for the chance to see what they find, so they start with a moderate amount."
+description = "Studies the fossils and artifacts frozen in the ice and the permafrost. Museums funded the trip, so they carry a fair amount of supplies. On the trail, they spot what the past left behind."
 starting_funds = 2000.0
 starting_supplies = {
 "equipment": 8,

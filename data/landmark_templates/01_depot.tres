@@ -10,4 +10,9 @@ kind = 2
 icon = &"depot"
 biomes = PackedStringArray()
 max_count = 1
-description = "At last, the North Pole Fuel Depot rises from the endless white horizon. Its weather-beaten structures stand against the Arctic wind, their faded markings barely visible beneath layers of frost. After days of dangerous travel, the sight of the depot brings renewed hope to the exhausted crew. This remote facility was established to store fuel for expeditions operating in the polar region. Its supplies could finally bring your stranded ship back to life. As the crew approaches, your researchers notice unusual tracks and scattered fragments of old equipment near the entrance. These artifacts may offer clues about previous expeditions and the people who once travelled through this unforgiving landscape. The journey to the depot is complete, but the mission is not finished. Secure the fuel, document anything of scientific importance, and prepare for the return to the ship."
+description = "The North Pole Fuel Depot comes out of the white, its tanks crusted with frost and its old markings half buried in drift. Whoever stocked it planned for crews like yours. Up here the sun rises once a year and sets once a year, so the depot spends half of every year in daylight and half in darkness. Fill the tanks, log what you found on the way, and get ready to head back to the ship."
+role_notes = {
+"wildlife": "Fox tracks circle the tanks. {crew} guesses something has been raiding the food store, and adds one last entry to your field journal.",
+"fossils": "Old crates by the door carry the stamps of three earlier expeditions. {leader} photographs every one for the museum record.",
+"repairs": "{leader} checks the fuel lines before anything else. Two valves are frozen shut, but a little heat and patience gets them open."
+}

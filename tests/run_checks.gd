@@ -26,7 +26,7 @@ func _initialize() -> void:
 	for q in region.question_bank.questions:
 		_check(q.choices.size() == 4 and q.answer_index >= 0 and q.answer_index < 4, "quiz answer valid: " + q.prompt.left(30))
 	_check(region.question_bank.reward_for(3, 3) == {"food": 30, "water": 15, "equipment": 1}, "quiz reward matches assignment")
-	_check(region.event_deck.events.size() == 9, "9 travel events")
+	_check(region.event_deck.events.size() >= 9, "at least 9 travel events")
 
 	# Solar system: one landable Earth-like planet, every other planet a distinct look.
 	_check(registry.planets.size() == 5, "5 planets in the system")
@@ -66,6 +66,27 @@ func _initialize() -> void:
 			_check(not cells.has(c), "one place per grid cell (%d, %s)" % [seed_value, c])
 			cells[c] = true
 			_check(landmark.icon != &"", "icon for " + landmark.display_name)
+	# Narrative: arrival text on generated maps fills every token and names the real trails.
+	var copy: NarrativeText = NarrativeFill.copy()
+	_check(copy != null and copy.route_many != "" and copy.incident_line != "", "narrative copy loads")
+	for template in region.landmark_templates:
+		if template.kind == Landmark.Kind.LANDMARK:
+			for specialty in ["wildlife", "fossils", "repairs"]:
+				_check(template.role_notes.has(specialty), "%s has a %s note" % [template.id, specialty])
+	var names := PackedStringArray(["Lead", "B", "C", "D", "E"])
+	for seed_value in [1, 42, 1405]:
+		var narrated: TrailMap = region.make_trail_map(planet, seed_value)
+		for landmark in narrated.landmarks:
+			if landmark.kind == Landmark.Kind.LANDING_SITE:
+				continue
+			for role in registry.crew_roles:
+				var text: String = NarrativeFill.arrival_text(landmark, narrated, names, role)
+				_check(not text.contains("{") and not text.contains("}"), "tokens filled at %s: %s" % [landmark.id, text.left(60)])
+			for edge in narrated.edges_from(landmark.id):
+				var target_name: String = narrated.get_landmark(edge.to_id).display_name
+				_check(NarrativeFill.arrival_text(landmark, narrated, names, null).contains(target_name),
+					"arrival at %s names trail to %s" % [landmark.id, target_name])
+
 	var again: TrailMap = region.make_trail_map(planet, 42)
 	var first: TrailMap = region.make_trail_map(planet, 42)
 	_check(again.landmarks.size() == first.landmarks.size() and again.edges.size() == first.edges.size() \

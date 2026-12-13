@@ -8,4 +8,9 @@ id = &"cliff_face"
 display_name = "Cliff Face"
 icon = &"cliff"
 biomes = PackedStringArray("Mountain", "Snow")
-description = "A colossal rock wall rises ahead, its dark surface exposed where wind has stripped away the snow. The rover follows a narrow trail beneath the towering stone, while loose fragments occasionally tumble from the frozen ledges above. Layers of exposed rock reveal a geological record stretching back millions of years. Your research crew notices unusual impressions embedded in the stone. Some may be fossilized remains of ancient marine organisms, evidence that parts of the Arctic were once covered by warmer seas. Such discoveries could help scientists reconstruct how the region's climate and ecosystems have changed over geological time. There is little room to manoeuvre here, and a blizzard could make the trail impossible to navigate. Despite the danger, this route leads directly toward the North Pole Fuel Depot and avoids the longer detour through the Research station. Keep the rover moving carefully and watch for falling debris."
+description = "A dark rock wall rises over the trail where the wind has scoured off the snow. Loose stones clatter down now and then. The rock is stacked in layers, each one older than the one above it. Some layers hold shells and sea creatures turned to stone. Parts of the Arctic were once under warm, shallow seas. The trail under the cliff is narrow, so drive slowly and watch above you."
+role_notes = {
+"wildlife": "Ravens nest on a ledge high above. {crew} watches them ride the updraft along the cliff.",
+"fossils": "{leader} spots ridged shells in a fallen block: brachiopods, sea animals from hundreds of millions of years ago.",
+"repairs": "Falling grit has scratched the windscreen and clogged a vent. {crew} clears it before it overheats."
+}

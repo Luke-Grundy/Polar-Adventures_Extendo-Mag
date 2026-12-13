@@ -128,8 +128,10 @@ func show_landmark(title: String, description: String, is_goal: bool) -> void:
 
 
 func show_finish(reached_goal: bool) -> void:
-	var title := "Expedition complete!" if reached_goal else "You ended the expedition."
-	var body := "Your crew made it to the North Pole Fuel Depot. Secure the fuel and prepare for the return to the ship." if reached_goal else "The crew turns back toward the ship."
+	var copy := NarrativeFill.copy()
+	var tokens := NarrativeFill.tokens_for(GameState.crew_names, GameState.crew_role)
+	var title := NarrativeFill.fill(copy.finish_goal_title if reached_goal else copy.finish_quit_title, tokens)
+	var body := NarrativeFill.fill(copy.finish_goal_body if reached_goal else copy.finish_quit_body, tokens)
 	mode = &"finish"
 	_open_panel(title, body, true)
 	_add_button("File a new report", func(): get_tree().change_scene_to_file("res://ui/incident_report/incident_report.tscn"))

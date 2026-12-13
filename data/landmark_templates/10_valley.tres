@@ -8,4 +8,9 @@ id = &"valley"
 display_name = "Valley"
 icon = &"valley"
 biomes = PackedStringArray("Tundra", "Taiga", "Forest", "Grassland")
-description = "The rover descends into a wide, snow-covered valley surrounded by distant ridges. The wind weakens here, allowing you to hear the faint rustling of dry vegetation beneath the snow. Small shrubs, mosses, and lichens cling to the frozen ground, surviving conditions that would destroy most plants. These low-growing species are well adapted to the tundra, where short summers and nutrient-poor soils limit plant growth. Lemmings leave delicate tracks between sheltered patches of vegetation, while an Arctic fox searches the snow for signs of movement. Your researchers pause to photograph the vegetation and record observations of the local food web. A trail leads onward to the Research station, where the route to the fuel depot continues. The valley offers relatively sheltered terrain, but watch for hidden patches of thin ice beneath the snow."
+description = "The rover drops into a wide valley out of the wind. Low shrubs, moss and lichen poke through the snow. Tundra plants grow close to the ground, where the air is a little warmer and the wind can't tear at them. Small tracks run between the shrubs. An Arctic fox stands still, listening for lemmings moving under the snow, then pounces. The ground here looks firm, but snow can hide thin ice over meltwater."
+role_notes = {
+"wildlife": "{crew} presses a sprig of dwarf willow into the journal. A real willow, fully grown, and barely taller than your boot.",
+"fossils": "A stream bank has cut through old soil layers. {crew} finds seeds and twigs that are thousands of years old.",
+"repairs": "Sheltered ground, finally. {leader} uses the calm to tighten the rover's tracks."
+}

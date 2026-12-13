@@ -6,7 +6,7 @@
 script = ExtResource("1_q64gm")
 id = &"scientist"
 display_name = "Scientist"
-description = "Scientists study the living plants and animals of the ice age. Their research proposal won a lot of grant money, so they start with the most supplies."
+description = "Studies the living plants and animals of the ice-age Arctic. Their grant was the biggest, so they leave the ship with the most supplies. On the trail, they notice wildlife the others miss."
 starting_funds = 3000.0
 starting_supplies = {
 "equipment": 10,

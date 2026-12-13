@@ -9,4 +9,9 @@ display_name = "Caribou herd"
 icon = &"herd"
 biomes = PackedStringArray("Tundra", "Taiga", "Grassland")
 weight = 1.2
-description = "A moving sea of antlers stretches across the tundra as hundreds of caribou travel over the snowy plain. Their hooves crunch against the frozen ground, uncovering patches of vegetation beneath the snow. Caribou are specially adapted to Arctic life: their broad hooves help distribute their weight on soft snow and provide traction on slippery surfaces. During winter, they dig through snow in search of lichens, an important food source. Your research crew has a rare opportunity to observe their migration and document their behaviour. Three routes branch away from the herd. The Ravine offers the most direct route toward the fuel depot, although its steep terrain presents serious risks. The Valley provides a gentler approach toward the Research station, while the trail toward the Walrus herd leads back across the frozen landscape. Choose carefully, as there will be no opportunity to return and explore the other routes."
+description = "Hundreds of caribou drift across the {terrain}, antlers bobbing over the snow. Their wide hooves work like snowshoes on soft snow and like shovels when they dig for lichen, their main winter food. The herd keeps moving and so should you. The rover's engine noise carries a long way out here."
+role_notes = {
+"wildlife": "{crew} spots a few animals limping at the back of the herd. Wolves may be following it.",
+"fossils": "Old antlers lie scattered where the herd crossed. Some are stained dark from years in the peat. {crew} keeps the best one.",
+"repairs": "Hoofprints have churned the snow to ice. {leader} fits the track grips for better traction."
+}

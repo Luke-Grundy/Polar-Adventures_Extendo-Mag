@@ -10,4 +10,4 @@ kind = 0
 icon = &"crash"
 biomes = PackedStringArray("Ice cap")
 max_count = 9
-blurb = "A thick sheet of ice hiding deep crevasses. Almost nothing lives on the surface, but fossils and artifacts are frozen inside the ice."
+blurb = "A thick ice sheet hiding deep crevasses. Very little lives on the surface, but fossils and old artifacts are frozen inside it."

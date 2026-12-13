@@ -164,7 +164,7 @@ func _build_system() -> void:
 		sprite.position = _orbit_position(p)
 		_content.add_child(sprite)
 		_planet_sprites.append(sprite)
-	status.emit("Scanning system for the distress beacon. Select the planet sending it, or press REFINE.")
+	status.emit(NarrativeFill.copy().scan_system)
 
 
 func _build_planet() -> void:
@@ -182,7 +182,8 @@ func _build_planet() -> void:
 	_turn_tween.tween_method(func(t: float):
 		_big_planet.face(lerp_angle(start_lon, region.lon, t), lerpf(0.0, region.lat - 0.25, t)),
 		0.0, 1.0, 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	status.emit("%s. %s Beacon at %s. Press REFINE to scan the pole." % [planet.display_name, planet.scan_note, _lonlat_text(region.lon, region.lat)])
+	status.emit(NarrativeFill.fill(NarrativeFill.copy().scan_planet, {
+		"planet": planet.display_name, "scan_note": planet.scan_note, "coords": _lonlat_text(region.lon, region.lat)}))
 
 
 func _build_region() -> void:
@@ -193,7 +194,7 @@ func _build_region() -> void:
 	map.scale = Vector2(POLAR_SCALE, POLAR_SCALE)
 	map.position = POLAR_ORIGIN
 	_content.add_child(map)
-	status.emit("North pole of %s, top-down. The beacon is inside the marked area. Select it or press REFINE." % planet.display_name)
+	status.emit(NarrativeFill.fill(NarrativeFill.copy().scan_region, {"planet": planet.display_name}))
 
 
 func _build_site() -> void:
@@ -208,7 +209,7 @@ func _build_site() -> void:
 	if selected_site:
 		_announce_site(selected_site)
 	else:
-		status.emit("%d crash sites found. Select the one your crew is at. Icons mark points of interest; routes between them are unknown." % trail_map.landing_sites().size())
+		status.emit(NarrativeFill.fill(NarrativeFill.copy().scan_sites, {"count": trail_map.landing_sites().size()}))
 
 
 # --- input -------------------------------------------------------------------------------------
