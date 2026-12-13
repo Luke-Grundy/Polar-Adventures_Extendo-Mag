@@ -50,10 +50,30 @@ func setup(p_planet: PlanetInfo, p_diameter: int) -> void:
 		_mat.set_shader_parameter("pixels", float(tex_size))
 		_mat.set_shader_parameter("atmosphere_color", planet.atmosphere_color)
 		_mat.set_shader_parameter("cloud_seed", float(planet.terrain_seed % 1000))
-		_mat.set_shader_parameter("cloud_cover", 0.35)
+		_mat.set_shader_parameter("cloud_cover", 0.6)
 		_mat.set_shader_parameter("light_dir", Vector2(-0.6, -0.4))
 	else:
 		_add_deep_fold()
+
+
+## Redraw at a new on-screen size, keeping one texel per screen pixel (used when a planet's
+## apparent size changes, e.g. in the orbit view). Never scale a PlanetSprite: that makes its
+## pixels bigger than everyone else's. Cheap; does nothing if the size is unchanged.
+func set_diameter(p_diameter: int) -> void:
+	p_diameter = maxi(2, p_diameter)
+	if p_diameter == diameter:
+		return
+	diameter = p_diameter
+	if deep_fold:
+		deep_fold.set_pixels(diameter)
+		deep_fold.position = -Vector2(diameter, diameter) * 0.5
+		return
+	var extent := 1.1 if planet.look == PlanetInfo.Look.EARTH_LIKE else (RING_EXTENT if planet.has_ring else 1.0)
+	var tex_size := maxi(2, int(diameter * extent))
+	var img := Image.create_empty(tex_size, tex_size, false, Image.FORMAT_RGBA8)
+	img.fill(Color.WHITE)
+	texture = ImageTexture.create_from_image(img)
+	_mat.set_shader_parameter("pixels", float(tex_size))
 
 
 ## Non-Earth planets: instance Deep-Fold's scene, sized to [member diameter], centred here.

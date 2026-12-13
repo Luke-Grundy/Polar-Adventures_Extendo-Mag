@@ -7,7 +7,8 @@ extends RefCounted
 ## What the seed decides:
 ##   - how many planets (PLANET_COUNT range) and which kinds (PlanetInfo.Look)
 ##   - each planet's name, size, orbit radius, orbit speed and starting angle
-##   - which orbit slot the landable Earth-like planet takes
+##   - planets are ordered by size: smaller ones orbit closer to the star, larger ones further
+##     out (Luke, Dec 13), so the landable planet's slot follows from its size
 ## What it does not: the landable planet itself is the authored Terra resource
 ## (it owns the regions, trail data and terrain seed), so it is always in the system.
 ## Its orbit numbers are replaced on a copy; the .tres on disk is not changed.
@@ -54,14 +55,21 @@ static func planets_for(system_seed: int, landable: PlanetInfo = null) -> Array[
 	var rng := RandomNumberGenerator.new()
 	rng.seed = system_seed
 	var count := rng.randi_range(PLANET_COUNT.x, PLANET_COUNT.y)
-	var home_slot := rng.randi_range(1, mini(2, count - 1))   # 2nd or 3rd orbit: temperate
+	# pick the planets first, then hand out orbits smallest-first
+	var bodies: Array[PlanetInfo] = []
+	for i in count - (1 if landable else 0):
+		bodies.append(_random_planet(rng, i))
+	if landable:
+		bodies.append(landable.duplicate() as PlanetInfo)   # keep regions etc., change orbit only
+	# stable sort by size (ties keep pick order, so the result is still fixed by the seed)
+	var order: Array[int] = []
+	for i in bodies.size():
+		order.append(i)
+	order.sort_custom(func(a: int, b: int) -> bool:
+		return bodies[a].size_px < bodies[b].size_px or (bodies[a].size_px == bodies[b].size_px and a < b))
 	var out: Array[PlanetInfo] = []
-	for slot in count:
-		var p: PlanetInfo
-		if slot == home_slot and landable:
-			p = landable.duplicate() as PlanetInfo   # keep regions etc., change orbit only
-		else:
-			p = _random_planet(rng, slot)
+	for slot in order.size():
+		var p: PlanetInfo = bodies[order[slot]]
 		var r := lerpf(INNER_ORBIT, OUTER_ORBIT, float(slot) / maxf(1.0, count - 1))
 		p.orbit_radius = r + rng.randf_range(-4.0, 4.0)
 		p.orbit_period_s = INNER_PERIOD_S * pow(p.orbit_radius / INNER_ORBIT, 1.5)
