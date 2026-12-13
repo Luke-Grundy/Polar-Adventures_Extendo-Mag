@@ -123,6 +123,8 @@ const KM_PER_UNIT := 12742.0 / 22.0
 @export var trail_gust_speed := 38.0
 @export var trail_gust_length := 22.0
 @export_range(0.0, 1.0) var trail_sway := 0.45
+## Keeps the trail's centre lit while lanes gust either side, so it reads as one streak (0..1).
+@export_range(0.0, 1.0) var trail_core := 0.75
 ## Trail redraws per second (stepped like hand animation; lower is cheaper).
 @export var trail_fps := 20.0
 
@@ -322,7 +324,7 @@ func _pose(pose_name: StringName) -> Array:
 
 
 ## The camera for this frame: the flight blend between two poses, eased. The focal length is
-## blended in log space so the zoom feels even.
+## zoom is blended in log space so it feels even and never pulls back.
 func _camera() -> Array:
 	var a := _pose(_pose_from)
 	if _blend >= 1.0:
@@ -331,8 +333,12 @@ func _camera() -> Array:
 	var t := smoothstep(0.0, 1.0, _blend)
 	var cam: Vector3 = (a[0] as Vector3).lerp(b[0], t)
 	var look: Vector3 = (a[1] as Vector3).lerp(b[1], t)
-	var focal := exp(lerpf(log(float(a[2])), log(float(b[2])), t))
-	return [cam, look, focal]
+	# Blend the zoom (focal / distance to the look point), not the focal length, in log space,
+	# so whatever we look at only ever grows during the flight: no pull-back before the swoop.
+	var zoom_a := float(a[2]) / maxf(0.01, (a[0] as Vector3).distance_to(a[1]))
+	var zoom_b := float(b[2]) / maxf(0.01, (b[0] as Vector3).distance_to(b[1]))
+	var zoom := exp(lerpf(log(zoom_a), log(zoom_b), t))
+	return [cam, look, zoom * cam.distance_to(look)]
 
 
 # --- projection ---------------------------------------------------------------------------------
@@ -455,6 +461,7 @@ func _update() -> void:
 	_trail.gust_speed = trail_gust_speed
 	_trail.gust_length = trail_gust_length
 	_trail.sway = trail_sway
+	_trail.core = trail_core
 	_trail.redraw_fps = trail_fps
 	_trail.max_width_px = trail_max_px
 	_trail.show_trail(trail, _home_globe.position, home_r)
