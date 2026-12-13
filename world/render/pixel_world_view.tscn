@@ -20,23 +20,23 @@ shader_parameter/highlight_strength = 0.2
 
 [sub_resource type="QuadMesh" id="QuadMesh_2do0b"]
 
-[node name="PixelWorldView" type="SubViewportContainer" unique_id=1812143049]
+[node name="PixelWorldView" type="SubViewportContainer" unique_id=1810228848]
 texture_filter = 1
 offset_right = 640.0
 offset_bottom = 360.0
 stretch = true
 script = ExtResource("1_ry6ef")
 
-[node name="SubViewport" type="SubViewport" parent="." unique_id=1201747901]
+[node name="SubViewport" type="SubViewport" parent="." unique_id=673969190]
 positional_shadow_atlas_size = 0
 size = Vector2i(640, 360)
 
-[node name="World" type="Node3D" parent="SubViewport" unique_id=1345523082]
+[node name="World" type="Node3D" parent="SubViewport" unique_id=1603091872]
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="SubViewport/World" unique_id=73926143]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="SubViewport/World" unique_id=165986270]
 environment = SubResource("Environment_10hdh")
 
-[node name="Sun" type="DirectionalLight3D" parent="SubViewport/World" unique_id=444702700]
+[node name="Sun" type="DirectionalLight3D" parent="SubViewport/World" unique_id=1160746191]
 transform = Transform3D(0.8660254, 0.38302222, -0.32139382, 0, 0.64278764, 0.76604444, 0.5, -0.66341394, 0.5566704, 0, 0, 0)
 light_color = Color(1, 0.95, 0.85, 1)
 light_energy = 2.2
@@ -44,14 +44,14 @@ shadow_enabled = true
 directional_shadow_mode = 0
 directional_shadow_max_distance = 120.0
 
-[node name="Camera3D" type="Camera3D" parent="SubViewport/World" unique_id=2021253596]
+[node name="Camera3D" type="Camera3D" parent="SubViewport/World" unique_id=502941962]
 transform = Transform3D(0.70710677, -0.35355338, 0.6123724, 0, 0.8660254, 0.5, -0.70710677, -0.35355338, 0.6123724, 0, 0, 0)
 projection = 1
 size = 7.5
 near = 0.5
-far = 400.0
+far = 8000.0
 
-[node name="Outline" type="MeshInstance3D" parent="SubViewport/World/Camera3D" unique_id=1202431613]
+[node name="Outline" type="MeshInstance3D" parent="SubViewport/World/Camera3D" unique_id=726544091]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
 material_override = SubResource("ShaderMaterial_ldyqv")
 cast_shadow = 0

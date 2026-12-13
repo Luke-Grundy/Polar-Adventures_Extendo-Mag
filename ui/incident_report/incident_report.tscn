@@ -10,18 +10,18 @@
 shader = ExtResource("3_ffqtv")
 shader_parameter/size_px = Vector2(400, 300)
 
-[node name="IncidentReport" type="Control" unique_id=1196016794]
+[node name="IncidentReport" type="Control" unique_id=1198180161]
 layout_mode = 3
 anchors_preset = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("1_67ewb")
 
-[node name="ControlRoom" type="Control" parent="." unique_id=1058051486]
+[node name="ControlRoom" type="Control" parent="." unique_id=230483603]
 anchors_preset = 0
 script = ExtResource("2_q4hs8")
 
-[node name="ScreenBox" type="SubViewportContainer" parent="." unique_id=2071125853]
+[node name="ScreenBox" type="SubViewportContainer" parent="." unique_id=76623683]
 unique_name_in_owner = true
 material = SubResource("ShaderMaterial_j0rkd")
 layout_mode = 0
@@ -31,18 +31,18 @@ offset_right = 412.0
 offset_bottom = 312.0
 stretch = true
 
-[node name="ScreenViewport" type="SubViewport" parent="ScreenBox" unique_id=1835632476]
+[node name="ScreenViewport" type="SubViewport" parent="ScreenBox" unique_id=1784671300]
 unique_name_in_owner = true
 transparent_bg = true
 handle_input_locally = false
 canvas_item_default_texture_filter = 0
 size = Vector2i(400, 300)
 
-[node name="MapScreen" type="Node2D" parent="ScreenBox/ScreenViewport" unique_id=1062617093 instance=ExtResource("4_bqn0b")]
+[node name="MapScreen" type="Node2D" parent="ScreenBox/ScreenViewport" unique_id=2037844144 instance=ExtResource("4_bqn0b")]
 unique_name_in_owner = true
 script = ExtResource("5_3ndun")
 
-[node name="Prompt" type="Label" parent="." unique_id=114289369]
+[node name="Prompt" type="Label" parent="." unique_id=2070043705]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 12.0
@@ -53,7 +53,7 @@ theme_override_colors/font_color = Color(0.55, 0.9, 1, 1)
 theme_override_font_sizes/font_size = 9
 autowrap_mode = 3
 
-[node name="ConsoleButtons" type="VBoxContainer" parent="." unique_id=1225010261]
+[node name="ConsoleButtons" type="VBoxContainer" parent="." unique_id=1113060415]
 custom_minimum_size = Vector2(90, 0)
 layout_mode = 0
 offset_left = 322.0
@@ -61,41 +61,41 @@ offset_top = 320.0
 offset_right = 322.0
 offset_bottom = 320.0
 
-[node name="Refine" type="Button" parent="ConsoleButtons" unique_id=1004379018]
+[node name="Refine" type="Button" parent="ConsoleButtons" unique_id=733102911]
 unique_name_in_owner = true
 layout_mode = 2
 text = "REFINE"
 
-[node name="Back" type="Button" parent="ConsoleButtons" unique_id=301787927]
+[node name="Back" type="Button" parent="ConsoleButtons" unique_id=1654592728]
 unique_name_in_owner = true
 layout_mode = 2
 text = "BACK"
 
-[node name="Rescan" type="Button" parent="ConsoleButtons" unique_id=1191346100]
+[node name="Rescan" type="Button" parent="ConsoleButtons" unique_id=2122100136]
 unique_name_in_owner = true
 layout_mode = 2
 tooltip_text = "Generate a new survey of crash sites and points of interest"
 text = "RESCAN"
 
-[node name="ReportForm" type="PanelContainer" parent="." unique_id=982251343]
+[node name="ReportForm" type="PanelContainer" parent="." unique_id=537888845]
 layout_mode = 0
 offset_left = 424.0
 offset_top = 12.0
 offset_right = 628.0
 offset_bottom = 468.0
 
-[node name="Fields" type="VBoxContainer" parent="ReportForm" unique_id=1240557307]
+[node name="Fields" type="VBoxContainer" parent="ReportForm" unique_id=594797436]
 layout_mode = 2
 theme_override_constants/separation = 3
 
-[node name="FormTitle" type="Label" parent="ReportForm/Fields" unique_id=1156962191]
+[node name="FormTitle" type="Label" parent="ReportForm/Fields" unique_id=545925141]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.55, 0.9, 1, 1)
 theme_override_font_sizes/font_size = 14
 text = "INCIDENT REPORT"
 
-[node name="FormCode" type="Label" parent="ReportForm/Fields" unique_id=1632884625]
+[node name="FormCode" type="Label" parent="ReportForm/Fields" unique_id=613344821]
 unique_name_in_owner = true
 modulate = Color(1, 1, 1, 0.75)
 layout_mode = 2
@@ -103,7 +103,7 @@ theme_override_font_sizes/font_size = 8
 text = "Form PA-6"
 autowrap_mode = 3
 
-[node name="IncidentLine" type="Label" parent="ReportForm/Fields" unique_id=1155583844]
+[node name="IncidentLine" type="Label" parent="ReportForm/Fields" unique_id=1656529102]
 unique_name_in_owner = true
 modulate = Color(1, 1, 1, 0.75)
 layout_mode = 2
@@ -111,52 +111,52 @@ theme_override_font_sizes/font_size = 8
 text = "Incident:"
 autowrap_mode = 3
 
-[node name="ReportingOfficerHeader" type="Label" parent="ReportForm/Fields" unique_id=1577486873]
+[node name="ReportingOfficerHeader" type="Label" parent="ReportForm/Fields" unique_id=1777968058]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.9490196, 0.81960785, 0.41960785, 1)
 theme_override_font_sizes/font_size = 9
 text = "REPORTING OFFICER"
 
-[node name="NameRow" type="HBoxContainer" parent="ReportForm/Fields" unique_id=216687957]
+[node name="NameRow" type="HBoxContainer" parent="ReportForm/Fields" unique_id=609946936]
 layout_mode = 2
 
-[node name="Caption" type="Label" parent="ReportForm/Fields/NameRow" unique_id=433092891]
+[node name="Caption" type="Label" parent="ReportForm/Fields/NameRow" unique_id=1582122962]
 custom_minimum_size = Vector2(70, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
 text = "Name"
 
-[node name="Leader" type="LineEdit" parent="ReportForm/Fields/NameRow" unique_id=1171288174]
+[node name="Leader" type="LineEdit" parent="ReportForm/Fields/NameRow" unique_id=535303859]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Rowan"
 placeholder_text = "Your name"
 
-[node name="RoleRow" type="HBoxContainer" parent="ReportForm/Fields" unique_id=177039758]
+[node name="RoleRow" type="HBoxContainer" parent="ReportForm/Fields" unique_id=1798497773]
 layout_mode = 2
 
-[node name="Caption" type="Label" parent="ReportForm/Fields/RoleRow" unique_id=2045892976]
+[node name="Caption" type="Label" parent="ReportForm/Fields/RoleRow" unique_id=1665236780]
 custom_minimum_size = Vector2(70, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
 text = "Role"
 
-[node name="Role" type="OptionButton" parent="ReportForm/Fields/RoleRow" unique_id=217113184]
+[node name="Role" type="OptionButton" parent="ReportForm/Fields/RoleRow" unique_id=683104184]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="SeasonRow" type="HBoxContainer" parent="ReportForm/Fields" unique_id=1148006139]
+[node name="SeasonRow" type="HBoxContainer" parent="ReportForm/Fields" unique_id=2037796582]
 layout_mode = 2
 
-[node name="Caption" type="Label" parent="ReportForm/Fields/SeasonRow" unique_id=1552367838]
+[node name="Caption" type="Label" parent="ReportForm/Fields/SeasonRow" unique_id=956698593]
 custom_minimum_size = Vector2(70, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
 text = "Season"
 
-[node name="Season" type="OptionButton" parent="ReportForm/Fields/SeasonRow" unique_id=1871316587]
+[node name="Season" type="OptionButton" parent="ReportForm/Fields/SeasonRow" unique_id=291610696]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -171,60 +171,60 @@ popup/item_2/id = 2
 popup/item_3/text = "Winter"
 popup/item_3/id = 3
 
-[node name="CrewHeader" type="Label" parent="ReportForm/Fields" unique_id=1924136]
+[node name="CrewHeader" type="Label" parent="ReportForm/Fields" unique_id=855340735]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.9490196, 0.81960785, 0.41960785, 1)
 theme_override_font_sizes/font_size = 9
 text = "CREW"
 
-[node name="CrewGrid" type="GridContainer" parent="ReportForm/Fields" unique_id=815797709]
+[node name="CrewGrid" type="GridContainer" parent="ReportForm/Fields" unique_id=1415335601]
 layout_mode = 2
 columns = 2
 
-[node name="Crew1" type="LineEdit" parent="ReportForm/Fields/CrewGrid" unique_id=327995697]
+[node name="Crew1" type="LineEdit" parent="ReportForm/Fields/CrewGrid" unique_id=557425593]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(92, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
 text = "Ada"
 
-[node name="Crew2" type="LineEdit" parent="ReportForm/Fields/CrewGrid" unique_id=450032910]
+[node name="Crew2" type="LineEdit" parent="ReportForm/Fields/CrewGrid" unique_id=346809849]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(92, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
 text = "Tomas"
 
-[node name="Crew3" type="LineEdit" parent="ReportForm/Fields/CrewGrid" unique_id=495002408]
+[node name="Crew3" type="LineEdit" parent="ReportForm/Fields/CrewGrid" unique_id=1205159496]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(92, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
 text = "Ines"
 
-[node name="Crew4" type="LineEdit" parent="ReportForm/Fields/CrewGrid" unique_id=1697719923]
+[node name="Crew4" type="LineEdit" parent="ReportForm/Fields/CrewGrid" unique_id=1310525374]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(92, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
 text = "Kit"
 
-[node name="LocationHeader" type="Label" parent="ReportForm/Fields" unique_id=1298398656]
+[node name="LocationHeader" type="Label" parent="ReportForm/Fields" unique_id=294646328]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.9490196, 0.81960785, 0.41960785, 1)
 theme_override_font_sizes/font_size = 9
 text = "LOCATION"
 
-[node name="SystemRow" type="HBoxContainer" parent="ReportForm/Fields" unique_id=1388610418]
+[node name="SystemRow" type="HBoxContainer" parent="ReportForm/Fields" unique_id=730160274]
 layout_mode = 2
 
-[node name="Caption" type="Label" parent="ReportForm/Fields/SystemRow" unique_id=2128404631]
+[node name="Caption" type="Label" parent="ReportForm/Fields/SystemRow" unique_id=93157208]
 custom_minimum_size = Vector2(70, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
 text = "System"
 
-[node name="LocSystem" type="Label" parent="ReportForm/Fields/SystemRow" unique_id=485091532]
+[node name="LocSystem" type="Label" parent="ReportForm/Fields/SystemRow" unique_id=1984148296]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(120, 0)
 layout_mode = 2
@@ -233,16 +233,16 @@ theme_override_font_sizes/font_size = 10
 text = "-"
 clip_text = true
 
-[node name="PlanetRow" type="HBoxContainer" parent="ReportForm/Fields" unique_id=199866642]
+[node name="PlanetRow" type="HBoxContainer" parent="ReportForm/Fields" unique_id=206077359]
 layout_mode = 2
 
-[node name="Caption" type="Label" parent="ReportForm/Fields/PlanetRow" unique_id=1201051517]
+[node name="Caption" type="Label" parent="ReportForm/Fields/PlanetRow" unique_id=1030900661]
 custom_minimum_size = Vector2(70, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
 text = "Planet"
 
-[node name="LocPlanet" type="Label" parent="ReportForm/Fields/PlanetRow" unique_id=1893538642]
+[node name="LocPlanet" type="Label" parent="ReportForm/Fields/PlanetRow" unique_id=1982185742]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(120, 0)
 layout_mode = 2
@@ -251,16 +251,16 @@ theme_override_font_sizes/font_size = 10
 text = "-"
 clip_text = true
 
-[node name="RegionRow" type="HBoxContainer" parent="ReportForm/Fields" unique_id=1953965748]
+[node name="RegionRow" type="HBoxContainer" parent="ReportForm/Fields" unique_id=2125520124]
 layout_mode = 2
 
-[node name="Caption" type="Label" parent="ReportForm/Fields/RegionRow" unique_id=922730563]
+[node name="Caption" type="Label" parent="ReportForm/Fields/RegionRow" unique_id=1479684057]
 custom_minimum_size = Vector2(70, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
 text = "Region"
 
-[node name="LocRegion" type="Label" parent="ReportForm/Fields/RegionRow" unique_id=1687318187]
+[node name="LocRegion" type="Label" parent="ReportForm/Fields/RegionRow" unique_id=1303158199]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(120, 0)
 layout_mode = 2
@@ -269,16 +269,16 @@ theme_override_font_sizes/font_size = 10
 text = "-"
 clip_text = true
 
-[node name="CrashsiteRow" type="HBoxContainer" parent="ReportForm/Fields" unique_id=616099699]
+[node name="CrashsiteRow" type="HBoxContainer" parent="ReportForm/Fields" unique_id=2048639713]
 layout_mode = 2
 
-[node name="Caption" type="Label" parent="ReportForm/Fields/CrashsiteRow" unique_id=382021820]
+[node name="Caption" type="Label" parent="ReportForm/Fields/CrashsiteRow" unique_id=774662339]
 custom_minimum_size = Vector2(70, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
 text = "Crash site"
 
-[node name="LocCrashsite" type="Label" parent="ReportForm/Fields/CrashsiteRow" unique_id=1378323630]
+[node name="LocCrashsite" type="Label" parent="ReportForm/Fields/CrashsiteRow" unique_id=1669697875]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(120, 0)
 layout_mode = 2
@@ -287,16 +287,16 @@ theme_override_font_sizes/font_size = 10
 text = "-"
 clip_text = true
 
-[node name="GridrefRow" type="HBoxContainer" parent="ReportForm/Fields" unique_id=779592596]
+[node name="GridrefRow" type="HBoxContainer" parent="ReportForm/Fields" unique_id=189671618]
 layout_mode = 2
 
-[node name="Caption" type="Label" parent="ReportForm/Fields/GridrefRow" unique_id=1125978987]
+[node name="Caption" type="Label" parent="ReportForm/Fields/GridrefRow" unique_id=367766478]
 custom_minimum_size = Vector2(70, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
 text = "Grid ref"
 
-[node name="LocGridref" type="Label" parent="ReportForm/Fields/GridrefRow" unique_id=862742133]
+[node name="LocGridref" type="Label" parent="ReportForm/Fields/GridrefRow" unique_id=1679847606]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(120, 0)
 layout_mode = 2
@@ -305,11 +305,11 @@ theme_override_font_sizes/font_size = 10
 text = "-"
 clip_text = true
 
-[node name="Spacer" type="Control" parent="ReportForm/Fields" unique_id=22906229]
+[node name="Spacer" type="Control" parent="ReportForm/Fields" unique_id=1214028840]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="Submit" type="Button" parent="ReportForm/Fields" unique_id=166463583]
+[node name="Submit" type="Button" parent="ReportForm/Fields" unique_id=2132922804]
 unique_name_in_owner = true
 layout_mode = 2
 disabled = true

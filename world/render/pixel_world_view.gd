@@ -24,6 +24,14 @@ const YAW_DEG := 45.0
 			camera.size = view_height
 			_fit_outline()
 
+## How far back the camera sits along its view axis (m). Must clear the tallest peaks
+## (about 650 m on Terra's landscape-scale terrain); the far plane follows it.
+@export var camera_distance := 2000.0:
+	set(value):
+		camera_distance = value
+		if camera:
+			camera.far = camera_distance * 4.0
+
 ## Vertical size of the view in world units (metres). Set through [member zoom].
 var view_height := RENDER_SIZE.y / PX_PER_M
 
@@ -53,6 +61,7 @@ func _ready() -> void:
 	environment = $SubViewport/World/WorldEnvironment
 	_outline = $SubViewport/World/Camera3D/Outline
 	camera.size = view_height
+	camera.far = camera_distance * 4.0
 	_fit_outline()
 	_update_camera()
 
@@ -101,7 +110,7 @@ func build_default_nodes() -> void:
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.size = view_height
 	cam.near = 0.5
-	cam.far = 400.0
+	cam.far = 8000.0
 	cam.rotation_degrees = Vector3(PITCH_DEG, YAW_DEG, 0)
 	w.add_child(cam)
 
@@ -135,7 +144,7 @@ func _update_camera() -> void:
 	local.x = round(local.x / texel) * texel
 	local.y = round(local.y / texel) * texel
 	var snapped := basis * local
-	camera.position = snapped + basis.z * 150.0
+	camera.position = snapped + basis.z * camera_distance
 
 
 ## Screen position (in this control's pixels) of a world point.
