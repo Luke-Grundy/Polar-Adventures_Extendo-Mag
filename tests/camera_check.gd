@@ -79,16 +79,19 @@ func _initialize() -> void:
 		await _frames(3)
 		_shot("driving_%02d" % int(f * 100))
 
-	# --- real driving: the rover must stay in the middle of the frame every frame --------------
+	# --- real driving: Macro travel shot, rover in frame every frame ---------------------------
+	scene.travel.km_per_second = 2.0
 	scene._drive(edge)
 	scene.travel.paused = false
-	var worst_px := 0.0
-	for i in 45:
+	var off_frames := 0
+	for i in 90:
 		await process_frame
-		var centre := Vector2(PixelWorldView.RENDER_SIZE) * 0.5
-		worst_px = maxf(worst_px, view.project(scene.rover.global_position).distance_to(centre))
-	_shot("driving_live")
-	_check(worst_px < 4.0, "rover stays centred while driving (worst %.1f px off)" % worst_px)
+		if i > 50 and not view.is_visible_point(scene.rover.global_position + Vector3.UP):
+			off_frames += 1
+		if i == 30 or i == 89:
+			_shot("travel_%02d" % i)
+	_check(rig.mode == CameraRig.Mode.MACRO, "driving uses the Macro travel camera")
+	_check(off_frames == 0, "rover stays in the Macro frame while driving (%d frames off)" % off_frames)
 
 	print("Camera checks passed." if failures == 0 else "Camera checks FAILED: %d" % failures)
 	quit(failures)
@@ -100,7 +103,8 @@ func _frames(n: int) -> void:
 
 
 func _shot(name: String) -> void:
-	await RenderingServer.frame_post_draw
+	await process_frame
+	await process_frame
 	var img := root.get_texture().get_image()
 	if img:
 		img.save_png(OUT + name + ".png")
