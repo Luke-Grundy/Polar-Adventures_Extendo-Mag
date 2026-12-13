@@ -1,0 +1,194 @@
+extends Control
+## Polar trail in 3D: the region's terrain as a 3D world seen through an isometric orthographic
+## camera, rendered as pixel art (PixelWorldView). Same game loop as the 2D map version
+## (polar_trail.gd): drive trails, pick routes at forks, events, landmark text, menu.
+## The HUD stays 2D on top; place names are projected from 3D so they stay crisp.
+
+const LIGHT := Color(0.75, 0.95, 1.0)
+const AMBER := Color("f2d16b")
+const ROUTE_KNOWN := Color(0.45, 0.85, 1.0)
+const ROUTE_DRIVEN := Color(1.0, 0.95, 0.7)
+
+var region: RegionInfo
+var trail_map: TrailMap
+var travel := RoverTravel.new()
+var view := PixelWorldView.new()
+var terrain := RegionTerrain3D.new()
+var rover: Node3D
+var _routes := MeshInstance3D.new()
+var _labels := Control.new()
+var _driven: Array[TrailEdge] = []
+var _overlay := CrtOverlay.new()
+
+@onready var hud: TrailHud = $TrailHud
+
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	region = GameState.current_region()
+	trail_map = GameState.trail_map if GameState.trail_map else region.trail_map
+	var planet := DataRegistry.get_planet(GameState.planet_id)
+
+	add_child(view)
+	move_child(view, 0)
+	terrain.build(PolarTerrain.region_sampler(planet, region))
+	view.world.add_child(terrain)
+	for landmark in trail_map.landmarks:
+		var prop := PropFactory.make(landmark.icon, hash(landmark.id))
+		prop.position = terrain.map_to_world(landmark.map_position)
+		prop.rotation.y = float(hash(landmark.id) % 628) / 100.0
+		view.world.add_child(prop)
+	rover = PropFactory.rover()
+	view.world.add_child(rover)
+	rover.position = terrain.map_to_world(trail_map.get_landmark(GameState.current_landmark_id).map_position)
+	var route_mat := StandardMaterial3D.new()
+	route_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	route_mat.vertex_color_use_as_albedo = true
+	_routes.material_override = route_mat
+	_routes.mesh = ImmediateMesh.new()
+	view.world.add_child(_routes)
+
+	_labels.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_labels.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_labels.draw.connect(_draw_labels)
+	add_child(_labels)
+	move_child(_labels, 1)
+
+	travel.trail_map = trail_map
+	travel.event_deck = region.event_deck
+	travel.km_per_second = 30.0
+	add_child(travel)
+	travel.progressed.connect(_on_progressed)
+	travel.event_happened.connect(func(text: String, _e): hud.flash_event(text); EventBus.travel_event.emit(text))
+	travel.arrived.connect(_on_arrived)
+
+	hud.route_chosen.connect(_on_route_chosen)
+	hud.landmark_closed.connect(_next_leg)
+	hud.pause_toggled.connect(func(open: bool): travel.paused = open)
+	hud.end_requested.connect(_end_journey.bind(false))
+	hud.quiz_finished.connect(_on_quiz_finished)
+	hud.question_bank = region.question_bank
+	hud.show_supplies(GameState.inventory)
+	GameState.inventory.changed.connect(func(_id, _n): hud.show_supplies(GameState.inventory))
+	add_child(_overlay)
+	_overlay.set_grid(10000.0, Vector2.ZERO, 0.0)
+	_overlay.flash(0.5)
+	EventBus.region_entered.emit(region.id)
+	_rebuild_routes()
+	_next_leg()
+
+
+func _process(_delta: float) -> void:
+	view.target = rover.position
+	_labels.queue_redraw()
+
+
+# --- game loop (same as the 2D map) -------------------------------------------------------------
+
+func _next_leg() -> void:
+	var here := GameState.current_landmark_id
+	if trail_map.is_goal(here):
+		_end_journey(true)
+		return
+	var options := trail_map.edges_from(here)
+	if options.size() == 1:
+		_drive(options[0])
+	else:
+		var labels := PackedStringArray()
+		for edge in options:
+			labels.append("%s (%d km)" % [trail_map.get_landmark(edge.to_id).display_name, edge.distance_km])
+		travel.paused = true
+		hud.ask_route(trail_map.get_landmark(here).display_name, labels)
+
+
+func _on_route_chosen(index: int) -> void:
+	travel.paused = false
+	_drive(trail_map.edges_from(GameState.current_landmark_id)[index])
+
+
+func _drive(edge: TrailEdge) -> void:
+	_driven.append(edge)
+	travel.start_edge(edge)
+	var target := trail_map.get_landmark(edge.to_id)
+	hud.set_heading(target.display_name, edge.distance_km)
+	_rebuild_routes()
+
+
+func _on_progressed(edge: TrailEdge, km_done: float) -> void:
+	var a := trail_map.get_landmark(edge.from_id).map_position
+	var b := trail_map.get_landmark(edge.to_id).map_position
+	var map_pos := a.lerp(b, km_done / edge.distance_km)
+	rover.position = terrain.map_to_world(map_pos)
+	var ahead := terrain.map_to_world(a.lerp(b, minf(km_done / edge.distance_km + 0.02, 1.0)))
+	if ahead.distance_to(rover.position) > 0.01:
+		rover.look_at(Vector3(ahead.x, rover.position.y, ahead.z), Vector3.UP, true)
+	hud.set_heading(trail_map.get_landmark(edge.to_id).display_name, travel.km_remaining())
+
+
+func _on_arrived(landmark_id: StringName) -> void:
+	GameState.current_landmark_id = landmark_id
+	GameState.visited.append(landmark_id)
+	EventBus.landmark_reached.emit(landmark_id)
+	var landmark := trail_map.get_landmark(landmark_id)
+	hud.show_landmark("%s (grid %s)" % [landmark.display_name, GridRef.label(landmark.map_position)],
+		landmark.description, landmark.kind == Landmark.Kind.GOAL)
+	_rebuild_routes()
+
+
+func _on_quiz_finished(correct: int, asked: int) -> void:
+	var reward := region.question_bank.reward_for(correct, asked)
+	GameState.inventory.apply_effects(reward)
+	hud.show_quiz_result(correct, asked, reward)
+
+
+func _end_journey(reached_goal: bool) -> void:
+	travel.paused = true
+	EventBus.journey_finished.emit(reached_goal)
+	hud.show_finish(reached_goal)
+
+
+# --- drawing ------------------------------------------------------------------------------------
+
+## Known routes as lines draped over the terrain (routes out of places the crew has reached).
+func _rebuild_routes() -> void:
+	var mesh: ImmediateMesh = _routes.mesh
+	mesh.clear_surfaces()
+	var any := false
+	for edge in trail_map.edges:
+		if GameState.is_trail_known(edge) or edge in _driven:
+			any = true
+	if not any:
+		return
+	mesh.surface_begin(Mesh.PRIMITIVE_LINES)
+	for edge in trail_map.edges:
+		if not (GameState.is_trail_known(edge) or edge in _driven):
+			continue
+		var color := ROUTE_DRIVEN if edge in _driven else ROUTE_KNOWN
+		var a := trail_map.get_landmark(edge.from_id).map_position
+		var b := trail_map.get_landmark(edge.to_id).map_position
+		var steps := int(a.distance_to(b) / 6.0) + 1
+		for i in steps:
+			if i % 2 == 1 and not edge in _driven:
+				continue  # dashed while untravelled
+			var p0 := terrain.map_to_world(a.lerp(b, float(i) / steps)) + Vector3.UP * 0.25
+			var p1 := terrain.map_to_world(a.lerp(b, float(i + 1) / steps)) + Vector3.UP * 0.25
+			mesh.surface_set_color(color)
+			mesh.surface_add_vertex(p0)
+			mesh.surface_set_color(color)
+			mesh.surface_add_vertex(p1)
+	mesh.surface_end()
+
+
+func _draw_labels() -> void:
+	var font := ThemeDB.fallback_font
+	for landmark in trail_map.landmarks:
+		var visited := landmark.id in GameState.visited
+		if not visited and landmark.kind == Landmark.Kind.LANDMARK:
+			continue
+		var world_pos := terrain.map_to_world(landmark.map_position) + Vector3.UP * 4.5
+		if not view.is_visible_point(world_pos):
+			continue
+		var p := view.project(world_pos)
+		var color := AMBER if landmark.kind == Landmark.Kind.GOAL else LIGHT
+		_labels.draw_string_outline(font, p + Vector2(-70, 0), landmark.display_name, HORIZONTAL_ALIGNMENT_CENTER, 140, 10, 4, Color(0, 0, 0, 0.85))
+		_labels.draw_string(font, p + Vector2(-70, 0), landmark.display_name, HORIZONTAL_ALIGNMENT_CENTER, 140, 10, color)

@@ -53,3 +53,22 @@ Submitting fills `GameState`, zooms the screen to full view and loads the region
 ## Stripped or parked
 
 Terminal menus and Y/N loops, the store checkout (parked; `SupplyType.price` and `CrewRole.starting_funds` keep the numbers), name-cleaning string functions, base-module drawing calls, the title border.
+
+## 3D trail world
+
+The trail is a 3D world seen through an isometric orthographic camera and drawn as 3D pixel art
+(after davidhol.land's "3D pixel art rendering"):
+
+- `world/render/pixel_world_view.gd` (`PixelWorldView`): renders the 3D scene into a 320x240
+  SubViewport, scaled 2x with nearest filtering. Camera pitch -30, yaw 45, snapped to whole texels
+  so pixels don't swim. A depth-based outline pass (`outline_post.gdshader`) and a banded toon
+  light (`toon.gdshader`) give the hard pixel look.
+- `world/terrain/region_terrain_3d.gd` (`RegionTerrain3D`): low-poly, flat-shaded terrain built
+  from the same Terra polar terrain the incident report shows. It is a stand-in for the Terrain3D
+  world; anything that replaces it only needs `height_at(map_pos)` and `map_to_world(map_pos)`.
+- `world/props/prop_factory.gd`: places a prop per landmark icon. Modelling can drop
+  `assets/models/props/<icon>.glb` (or `.tscn`) and it is used instead of the primitive stand-in.
+- `world/planets/terra/regions/polar_trail/trail_world_3d.tscn`: the region scene. Same game loop
+  and `TrailHud` as before; the old 2D hologram map (`polar_trail.tscn`) is kept for reference.
+
+The incident report and control room stay 2D for now.

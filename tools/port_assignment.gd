@@ -202,7 +202,7 @@ func _init() -> void:
 	# The region runs from the pole (the depot) out along this bearing, toward the coast.
 	region.lon = deg_to_rad(133.0)
 	region.lat = deg_to_rad(78.0)
-	region.scene_path = REGION_DIR.path_join("polar_trail.tscn")
+	region.scene_path = REGION_DIR.path_join("trail_world_3d.tscn")
 	region.trail_map = load(REGION_DIR.path_join("trail_map.tres"))
 	region.event_deck = load(REGION_DIR.path_join("event_deck.tres"))
 	region.question_bank = load(REGION_DIR.path_join("question_bank.tres"))
