@@ -28,7 +28,7 @@ A cold, quiet, sunlit-or-aurora-lit Arctic where the only warm colours are peopl
 
 **Direction (Luke, Dec 13): the whole game world is 3D with an isometric camera, rendered as 3D pixel art.** Low-poly meshes with small hand-made textures, rendered at low resolution with no filtering, plus an outline shader. References: David Holland's 3D pixel art rendering article (Godot) and the "3D models, then 32x32 textures, then 360p + outline" breakdown.
 
-**Luke (Dec 13): render at 640x360.** Crew stays 76 px (his density sheet) unless he says otherwise: **GUESS**, confirm.
+**Luke (Dec 13): render at 640x360.** Crew 76 px, camera pitch 30. Luke: keep these until the next playtest, then tweak.
 
 | Setting | Value |
 |---|---|
@@ -52,7 +52,7 @@ Luke's Godot test scene (toon shading, painterly grass shadows, pixelation, angl
 - **Grass/tufts overlap object bases.** Billboard tufts draw over the bottom few pixels of buildings and props, so things sit in the ground instead of on it.
 - **Light top-edge highlight instead of heavy outlines.** Objects get a 1 px lighter line on lit top edges; dark outlines stay subtle or come from the shadow itself. **GUESS:** keep the 1 px dark depth outline only where an object meets a same-value background.
 - **Two to three toon bands**, flat colour per face, low saturation ground so the coloured objects pop.
-- **Camera looks more top-down** than 30 degrees (roughly 50 to 60 degrees). **GUESS, confirm:** the terrain thread and crew pipeline currently use 30 degrees.
+- **Camera** in his test looks more top-down (about 50 to 60 degrees). For now we keep 30 degrees (Luke, Dec 13); revisit after the next playtest.
 
 ### Poly budgets (triangles)
 
