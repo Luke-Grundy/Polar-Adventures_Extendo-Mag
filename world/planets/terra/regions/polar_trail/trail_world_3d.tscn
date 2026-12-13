@@ -1,20 +1,25 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://world/planets/terra/regions/polar_trail/trail_world_3d.gd" id="1_hm26l"]
-[ext_resource type="PackedScene" path="res://world/render/pixel_world_view.tscn" id="2_vdc1d"]
-[ext_resource type="Script" path="res://world/render/pixel_world_view.gd" id="3_rqvtm"]
-[ext_resource type="Shader" path="res://assets/shaders/outline_material.gdshader" id="4_atcii"]
-[ext_resource type="PackedScene" path="res://assets/models/props/rover.tscn" id="5_mtypl"]
-[ext_resource type="Script" path="res://assets/models/props/art_prop.gd" id="6_xqfb5"]
-[ext_resource type="PackedScene" path="res://assets/models/crew/scientist.glb" id="7_d267x"]
-[ext_resource type="PackedScene" path="res://assets/models/crew/historian.glb" id="8_ccw8b"]
-[ext_resource type="PackedScene" path="res://assets/models/crew/ship_engineer.glb" id="9_ym12n"]
-[ext_resource type="Script" path="res://systems/travel/rover_travel.gd" id="10_oahs8"]
-[ext_resource type="Script" path="res://ui/screen/crt_overlay.gd" id="11_8scww"]
-[ext_resource type="PackedScene" path="res://ui/hud/trail_hud.tscn" id="12_wophe"]
-[ext_resource type="Script" path="res://ui/hud/trail_hud.gd" id="13_0jvrk"]
+[ext_resource type="Script" path="res://world/planets/terra/regions/polar_trail/trail_world_3d.gd" id="1_rqvtm"]
+[ext_resource type="PackedScene" path="res://world/render/pixel_world_view.tscn" id="2_atcii"]
+[ext_resource type="Shader" path="res://world/render/texel_shift.gdshader" id="3_mtypl"]
+[ext_resource type="Script" path="res://world/render/pixel_world_view.gd" id="4_xqfb5"]
+[ext_resource type="Shader" path="res://assets/shaders/outline_material.gdshader" id="5_d267x"]
+[ext_resource type="Script" path="res://world/render/camera_rig.gd" id="6_ccw8b"]
+[ext_resource type="PackedScene" path="res://assets/models/props/rover.tscn" id="7_ym12n"]
+[ext_resource type="Script" path="res://assets/models/props/art_prop.gd" id="8_oahs8"]
+[ext_resource type="PackedScene" path="res://assets/models/crew/scientist.glb" id="9_8scww"]
+[ext_resource type="PackedScene" path="res://assets/models/crew/historian.glb" id="10_wophe"]
+[ext_resource type="PackedScene" path="res://assets/models/crew/ship_engineer.glb" id="11_0jvrk"]
+[ext_resource type="Script" path="res://systems/travel/rover_travel.gd" id="12_k38wh"]
+[ext_resource type="Script" path="res://ui/screen/crt_overlay.gd" id="13_ou0pa"]
+[ext_resource type="PackedScene" path="res://ui/hud/trail_hud.tscn" id="14_g4sto"]
+[ext_resource type="Script" path="res://ui/hud/trail_hud.gd" id="15_ynbt6"]
 
-[sub_resource type="Environment" id="Environment_10hdh"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_2do0b"]
+shader = ExtResource("3_mtypl")
+
+[sub_resource type="Environment" id="Environment_f24f8"]
 background_mode = 1
 background_color = Color(0.043137256, 0.07058824, 0.1254902, 1)
 ambient_light_source = 2
@@ -23,67 +28,73 @@ ambient_light_energy = 0.35
 tonemap_mode = 2
 tonemap_exposure = 0.9
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_ldyqv"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_iub82"]
 render_priority = 0
-shader = ExtResource("4_atcii")
+shader = ExtResource("5_d267x")
 shader_parameter/shadow_strength = 0.5
 shader_parameter/highlight_strength = 0.2
 
-[sub_resource type="QuadMesh" id="QuadMesh_2do0b"]
+[sub_resource type="QuadMesh" id="QuadMesh_8jo77"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_k38wh"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lnw2r"]
 shading_mode = 0
 vertex_color_use_as_albedo = true
 
-[node name="TrailWorld3D" type="Control" unique_id=590062126]
+[node name="TrailWorld3D" type="Control" unique_id=792170953]
 layout_mode = 3
 anchors_preset = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-script = ExtResource("1_hm26l")
+script = ExtResource("1_rqvtm")
 
-[node name="View" parent="." unique_id=1812143049 instance=ExtResource("2_vdc1d")]
+[node name="View" parent="." unique_id=1096285580 instance=ExtResource("2_atcii")]
 texture_filter = 1
+material = SubResource("ShaderMaterial_2do0b")
+clip_contents = true
 layout_mode = 0
 offset_right = 640.0
 offset_bottom = 360.0
-stretch = true
-script = ExtResource("3_rqvtm")
+script = ExtResource("4_xqfb5")
 
-[node name="Terrain" type="Node3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1812143049, 1345523082) index="3" unique_id=861738690]
+[node name="Terrain" type="Node3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1096285580, 1498568175) index="3" unique_id=142680283]
 
-[node name="Landmarks" type="Node3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1812143049, 1345523082) index="4" unique_id=1060622992]
+[node name="Landmarks" type="Node3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1096285580, 1498568175) index="4" unique_id=340999212]
 
-[node name="Rover" type="Node3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1812143049, 1345523082) index="5" unique_id=422415173 instance=ExtResource("5_mtypl")]
-script = ExtResource("6_xqfb5")
+[node name="CameraRig" type="Node3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1096285580, 1498568175) index="5" unique_id=1400789076 node_paths=PackedStringArray("view", "follow")]
+script = ExtResource("6_ccw8b")
+view = NodePath("../../..")
+follow = NodePath("../Rover")
+
+[node name="Rover" type="Node3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1096285580, 1498568175) index="6" unique_id=64502890 instance=ExtResource("7_ym12n")]
+script = ExtResource("8_oahs8")
 kind = &"rover"
 
-[node name="Crew" type="Node3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1812143049, 1345523082) index="6" unique_id=1459453167]
+[node name="Crew" type="Node3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1096285580, 1498568175) index="7" unique_id=773929188]
 
-[node name="Scientist" type="Node3D" parent="View/SubViewport/World/Crew" unique_id=1253101309 instance=ExtResource("7_d267x")]
+[node name="Scientist" type="Node3D" parent="View/SubViewport/World/Crew" unique_id=1895730905 instance=ExtResource("9_8scww")]
 
-[node name="Historian" type="Node3D" parent="View/SubViewport/World/Crew" unique_id=1472104987 instance=ExtResource("8_ccw8b")]
+[node name="Historian" type="Node3D" parent="View/SubViewport/World/Crew" unique_id=1555222944 instance=ExtResource("10_wophe")]
 
-[node name="ShipEngineer" type="Node3D" parent="View/SubViewport/World/Crew" unique_id=1382623335 instance=ExtResource("9_ym12n")]
+[node name="ShipEngineer" type="Node3D" parent="View/SubViewport/World/Crew" unique_id=985634878 instance=ExtResource("11_0jvrk")]
 
-[node name="Routes" type="MeshInstance3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1812143049, 1345523082) index="7" unique_id=1076039613]
-material_override = SubResource("StandardMaterial3D_k38wh")
+[node name="Routes" type="MeshInstance3D" parent="View/SubViewport/World" parent_id_path=PackedInt32Array(1096285580, 1498568175) index="8" unique_id=1755680608]
+material_override = SubResource("StandardMaterial3D_lnw2r")
 
-[node name="Labels" type="Control" parent="." unique_id=1071767844]
+[node name="Labels" type="Control" parent="." unique_id=43347690]
 anchors_preset = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="RoverTravel" type="Node" parent="." unique_id=1725315644]
-script = ExtResource("10_oahs8")
+[node name="RoverTravel" type="Node" parent="." unique_id=160169426]
+script = ExtResource("12_k38wh")
 
-[node name="CrtOverlay" type="CanvasLayer" parent="." unique_id=484119841]
+[node name="CrtOverlay" type="CanvasLayer" parent="." unique_id=1074679614]
 layer = 50
-script = ExtResource("11_8scww")
+script = ExtResource("13_ou0pa")
 
-[node name="TrailHud" type="CanvasLayer" parent="." unique_id=1425372209 instance=ExtResource("12_wophe")]
-script = ExtResource("13_0jvrk")
+[node name="TrailHud" type="CanvasLayer" parent="." unique_id=1882213698 instance=ExtResource("14_g4sto")]
+script = ExtResource("15_ynbt6")
 
 [editable path="View"]

@@ -1,0 +1,92 @@
+extends SceneTree
+## Camera & Rendering check: Micro/Macro shots, the blend between them, and texel snapping.
+## Screenshots (Forward+):
+##   xvfb-run godot --rendering-driver vulkan --resolution 640x480 -s tests/camera_check.gd
+## Saves to /tmp/camera_check/. Prints "Camera checks passed." when the numbers add up.
+
+const OUT := "/tmp/camera_check/"
+var failures := 0
+
+
+func _initialize() -> void:
+	DirAccess.make_dir_recursive_absolute(OUT)
+	var registry = root.get_node("DataRegistry")
+	var state = root.get_node("GameState")
+	var region: RegionInfo = registry.get_region(&"terra", &"polar_trail")
+	state.new_run(registry.crew_roles[0], PackedStringArray(["A", "B", "C", "D", "E"]), &"spring", &"mountain_pass", region.trail_map)
+	var scene: Node = load(region.scene_path).instantiate()
+	root.add_child(scene)
+	await _frames(5)
+	var rig: CameraRig = scene.camera_rig
+	var view: PixelWorldView = scene.view
+	scene.travel.paused = true
+	scene.hud.visible = false
+	rig.set_mode(CameraRig.Mode.MICRO, true)
+	rig.objectives = [scene.terrain.map_to_world(scene.trail_map.landmarks[-1].map_position)]
+	await _frames(4)
+	_shot("micro")
+
+	# --- texel snapping: nudge the rover in tiny steps; the rover must stay put on screen ------
+	var start: Vector3 = scene.rover.position
+	var home := view.project(start)
+	var texel := view.view_height / PixelWorldView.RENDER_SIZE.y
+	var basis := view.camera.global_transform.basis
+	var worst := 0.0
+	for i in 40:
+		scene.rover.position = start + Vector3(0.0137, 0.0, -0.0091) * i
+		await process_frame
+		# camera position in camera space must sit on whole texels
+		var local := basis.inverse() * view.camera.global_position
+		worst = maxf(worst, absf(local.x / texel - round(local.x / texel)))
+		worst = maxf(worst, absf(local.y / texel - round(local.y / texel)))
+		if i == 20:
+			_shot("micro_moved")
+	_check(worst < 0.01, "camera stays on the texel grid (worst %.4f texel)" % worst)
+	var drift := view.project(scene.rover.position).distance_to(home)
+	_check(drift <= 1.01, "followed rover stays within one pixel of screen centre (%.2f px)" % drift)
+	scene.rover.position = start
+
+	# --- the Micro -> Macro move ----------------------------------------------------------
+	for t in [0.15, 0.4, 0.7]:
+		rig.macro_amount = t
+		await _frames(2)
+		_shot("blend_%02d" % int(t * 100))
+	rig.macro_amount = 1.0
+	await _frames(3)
+	_shot("macro")
+	_check(view.camera.projection == Camera3D.PROJECTION_PERSPECTIVE, "Macro uses a perspective lens")
+	var flat := Vector2(view.camera.global_position.x - start.x, view.camera.global_position.z - start.z).length()
+	_check(absf(flat - rig.macro_orbit_radius) < 0.5, "Macro camera sits on the orbit circle (%.2f m)" % flat)
+	var to_goal: Vector3 = rig.objectives[0] - start
+	var look := -view.camera.global_transform.basis.z
+	_check(Vector2(look.x, look.z).normalized().dot(Vector2(to_goal.x, to_goal.z).normalized()) > 0.95,
+		"Macro looks toward the objective")
+	scene.hud.visible = true
+	_shot("macro_hud")
+
+	# timed transition back
+	rig.set_mode(CameraRig.Mode.MICRO)
+	await create_timer(rig.transition_seconds + 0.3).timeout
+	_check(rig.macro_amount == 0.0 and view.camera.projection == Camera3D.PROJECTION_ORTHOGONAL,
+		"set_mode(MICRO) returns to the orthographic iso view")
+
+	print("Camera checks passed." if failures == 0 else "Camera checks FAILED: %d" % failures)
+	quit(failures)
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await process_frame
+
+
+func _shot(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img := root.get_texture().get_image()
+	if img:
+		img.save_png(OUT + name + ".png")
+
+
+func _check(ok: bool, what: String) -> void:
+	print(("  ok   " if ok else "  FAIL ") + what)
+	if not ok:
+		failures += 1
