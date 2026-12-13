@@ -27,3 +27,19 @@ Written here:
 Gotcha: `pixel_planet.gdshader` blends `effect_map` and `marker_map` on top. An unset sampler reads as opaque white and washes the planet out, so `PlanetSprite` always sets both (to a transparent texture until events exist).
 
 The system's planets are `world/planets/*/planet.tres`, written by `tools/build_solar_system.gd`.
+
+## Terrain3D region ground (Planets and Terrain team, 2026-12-13)
+
+`world/PlanetTerrain3D` is a drop-in for `RegionTerrain3D`: same `build(sampler)`, `height_at(map_pos)`, `map_to_world(map_pos)` and the same scale (640x400 px trail map, 4 px = 1 m). The ground is a real Terrain3D (addon in `addons/terrain_3d/`, 1.0.2, MIT), sampled from the planet's `TerrainGenerator` through `PolarTerrain.region_sampler`, so it matches the pixel planet and polar map.
+
+```gdscript
+var terrain := PlanetTerrain3D.create_for(planet, region, view.world, view.camera)
+# or: view.world.add_child(t); t.build(PolarTerrain.region_sampler(planet, region)); t.set_camera(view.camera)
+```
+
+- Texture is the data: the control map holds one `TerrainStyle.Tex` per metre (from the biome); read it with `texture_at(world_pos)` / `texture_name_at()`.
+- Extras: `height_at_world(x, z)`, `terrain` (the Terrain3D node).
+- Look: Terrain3D's shader plus toon_shader's 3-cut `light()`, grass from `PixelMaterials.grass`, props from `PropMeshes` with `PixelMaterials.toon`, water from `PixelMaterials.water`.
+- Gotcha: Terrain3D 1.0.2 only fills every region when an import starts on a region corner, so the grid is padded out from (-256, -256).
+- Terrain3D officially supports Godot 4.4 to 4.6. It runs on 4.7.2 and 4.8; startup logs harmless "already has member" errors. A fresh clone needs one editor open (or `godot --headless --import`) to register the extension.
+- Check: `godot --headless --path . -s world/solar_system/tests/planet_terrain_check.gd` (add `-- --shot` without `--headless` for screenshots).
