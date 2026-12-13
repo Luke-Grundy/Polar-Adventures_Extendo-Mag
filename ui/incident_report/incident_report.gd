@@ -14,6 +14,11 @@ const FORM_RECT := Rect2(424, 12, 204, 456)
 ## Colours used when building the default nodes (to restyle, edit the saved nodes or the theme).
 const AMBER := Color("f2d16b")
 const HOLO := Color(0.55, 0.9, 1.0)
+## Pixel text (Luke, Dec 13): Silkscreen 8 for body text is the theme default; Press Start 2P 8
+## for headings and important text via the theme type variations "Heading" (Labels) and
+## "HeadingButton" (Buttons). Both fonts at their native 8 px, so text pixels match the screens:
+## don't add font size overrides, pick a variation in the Inspector (Theme > Type Variation).
+const PIXEL_TEXT_THEME := preload("res://ui/theme/pixel_text_theme.tres")
 
 # --- tuning (edit in the Inspector on the IncidentReport node) ----------------------------------
 
@@ -283,6 +288,7 @@ func _typing() -> bool:
 ## Key nodes are unique names (%Name), so they can be moved around in the editor.
 func build_default_nodes() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	theme = PIXEL_TEXT_THEME
 	var backdrop: Control = preload("res://ui/incident_report/control_room_backdrop.gd").new()
 	backdrop.name = "ControlRoom"
 	add_child(backdrop)
@@ -316,7 +322,6 @@ func _build_console() -> void:
 	prompt.position = Vector2(12, 318)
 	prompt.size = Vector2(300, 58)
 	prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	prompt.add_theme_font_size_override("font_size", 9)
 	prompt.add_theme_color_override("font_color", HOLO)
 	add_child(prompt)
 	var buttons := VBoxContainer.new()
@@ -324,10 +329,13 @@ func _build_console() -> void:
 	buttons.position = Vector2(322, 320)
 	buttons.custom_minimum_size = Vector2(90, 0)
 	var refine: Button = _unique(Button.new(), "Refine")
+	refine.theme_type_variation = &"HeadingButton"
 	refine.text = "REFINE"
 	var back: Button = _unique(Button.new(), "Back")
+	back.theme_type_variation = &"HeadingButton"
 	back.text = "BACK"
 	var rescan: Button = _unique(Button.new(), "Rescan")
+	rescan.theme_type_variation = &"HeadingButton"
 	rescan.text = "RESCAN"
 	rescan.tooltip_text = "Generate a new survey of crash sites and points of interest"
 	buttons.add_child(refine)
@@ -349,7 +357,7 @@ func _build_form() -> void:
 
 	var title: Label = _unique(Label.new(), "FormTitle")
 	title.text = "INCIDENT REPORT"
-	title.add_theme_font_size_override("font_size", 14)
+	title.theme_type_variation = &"Heading"
 	title.add_theme_color_override("font_color", HOLO)
 	box.add_child(title)
 	box.add_child(_unique(_small("Form PA-6"), "FormCode"))
@@ -357,7 +365,6 @@ func _build_form() -> void:
 	var seed_field: LineEdit = _unique(LineEdit.new(), "SeedField")
 	seed_field.placeholder_text = "number or word"
 	seed_field.tooltip_text = "World seed: the same seed always builds the same world. Type one and press Enter, or RESCAN for a new one."
-	seed_field.add_theme_font_size_override("font_size", 10)
 	box.add_child(_field("World seed", seed_field))
 
 	box.add_child(_section("REPORTING OFFICER"))
@@ -379,7 +386,6 @@ func _build_form() -> void:
 		var edit: LineEdit = _unique(LineEdit.new(), "Crew%d" % i)
 		edit.text = GameState.DEFAULT_CREW[i]
 		edit.custom_minimum_size = Vector2(92, 0)
-		edit.add_theme_font_size_override("font_size", 10)
 		grid.add_child(edit)
 	box.add_child(grid)
 
@@ -387,7 +393,6 @@ func _build_form() -> void:
 	for key in LOCATION_FIELDS:
 		var value: Label = _unique(Label.new(), "Loc" + key.replace(" ", ""))
 		value.text = "-"
-		value.add_theme_font_size_override("font_size", 10)
 		value.clip_text = true
 		value.custom_minimum_size.x = 120
 		box.add_child(_field(key, value))
@@ -397,6 +402,7 @@ func _build_form() -> void:
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(spacer)
 	var submit: Button = _unique(Button.new(), "Submit")
+	submit.theme_type_variation = &"HeadingButton"
 	submit.text = "SUBMIT REPORT"
 	submit.disabled = true
 	box.add_child(submit)
@@ -413,7 +419,6 @@ func _small(text: String) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_size_override("font_size", 8)
 	label.modulate.a = 0.75
 	return label
 
@@ -422,7 +427,7 @@ func _section(text: String) -> Label:
 	var label := Label.new()
 	label.name = text.capitalize().replace(" ", "") + "Header"
 	label.text = text
-	label.add_theme_font_size_override("font_size", 9)
+	label.theme_type_variation = &"Heading"
 	label.add_theme_color_override("font_color", AMBER)
 	return label
 
@@ -434,7 +439,6 @@ func _field(caption: String, control: Control) -> HBoxContainer:
 	label.name = "Caption"
 	label.text = caption
 	label.custom_minimum_size.x = 70
-	label.add_theme_font_size_override("font_size", 10)
 	row.add_child(label)
 	control.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(control)
