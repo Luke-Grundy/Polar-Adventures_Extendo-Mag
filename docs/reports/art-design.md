@@ -49,21 +49,23 @@ Art & Design set the look of Polar Adventures as a 3D isometric world rendered a
 
 ## Known gaps
 
-- **Terrain at landscape scale:** QA (38afce0) saw camo blocks and too much green on the polar trail. Art & Design sent the fix direction: near-flat biome textures, polar balance of snow 55 / sea ice 15 / tundra 20 / rock 10, snow tufts. The lichen tundra ramp is in `TerrainStyle`. I haven't confirmed the full balance in a v2 screenshot.
-- **No v2 world screenshot from this department.** My headless OpenGL test run doesn't draw the Terrain3D world (UI only), so the 3D look needs a Vulkan capture from QA.
+- **Terrain at landscape scale: fixed.** QA (38afce0) saw camo blocks and too much green. Art & Design sent the fix direction (near-flat biome textures, polar balance of snow 55 / sea ice 15 / tundra 20 / rock 10, lichen tundra ramp, snow tufts). The Terrain team's latest shots show snow-dominant ground, sea ice and muted tundra. The leafy tufts still show at the stops and should become snow tufts.
+- **No v2 world capture from this department.** My headless OpenGL run doesn't draw the Terrain3D world (UI only). The terrain review above uses the Terrain team's panel shots.
 - **Herd animals** read small and dark at the iso zoom.
-- **Dome habitat, Frozen Lake and the North Pole landing site** have docs and concepts but no props yet. They aren't trail landmarks in the current data.
+- **Settlement ruins** (dome, cylinder habitat, brutalist blocks as shelter and resource sites) have concepts but no props yet.
 - **Concepts are 2D paintings**, not model sheets. Modelling builds from the docs' parts lists and budgets.
 
-## Open questions for Luke
+## Decisions from Luke (answered on the panel, now in the docs)
 
-1. Does the brutalist concrete station replace the assignment's "battered metal hut"?
-2. What is the dome habitat: crew home base, a new landmark, or the intro control room?
-3. Where does Frozen Lake sit on the trail?
-4. The landing is at the North Pole, and so is the Fuel Depot (the goal). Which one moves?
+1. The brutalist and habitat references are the **old settlement**: ruins to scavenge or shelter in during storms.
+2. The **North Pole Fuel Depot is a megastructure**, hidden in a storm and revealed only when properly in frame. Modelling's `depot_mesh.glb` is that centrepiece.
+3. **Landing sites are spread around the continent**, nearer to or further from special landmarks, not at the Pole.
+4. **The terrain comes first**: lakes and features come from the generator, and landmarks fit around them.
+5. **One iso angle, two observers**: an overlanding driving game for exploring, and character scenes at the same angle with inserted hero shots and animations.
 
 ## Next
 
-- Review a Vulkan capture of the v2 trail against the terrain balance, and send Planets a second pass.
-- Props for the dome habitat, Frozen Lake and landing site once Luke answers 2-4.
+- Settlement ruin props (dome, cylinder habitat, brutalist block set) as storm-shelter and resource sites, plus the storm-reveal look for the depot.
+- Snow and lichen tufts to replace the leafy tufts on the Arctic.
+- A hero-shot style sheet for the character scenes.
 - Hand Modelling the remaining seven props to rebuild as pipeline meshes, in budget order: station, crash, ice shelf, then natural features.

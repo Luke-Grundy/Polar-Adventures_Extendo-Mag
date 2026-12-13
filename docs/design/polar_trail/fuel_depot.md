@@ -9,6 +9,8 @@
 
 ![concept](../../../assets/concepts/polar_trail/fuel_depot.png)
 
+> **Update (Luke, Dec 13):** the depot is a huge megastructure (inspired by the large brutalist references), not a small drum. It is hidden in a storm and revealed only when properly in frame. Modelling built it as the landing-zone centrepiece (`depot_mesh.glb`). The drum concept below is now a small outbuilding.
+
 ## Pitch
 
 A low ribbed drum with a snow-loaded dome roof and a small tank farm, half lost in whiteout. Frosted, faded, a bit abandoned; you made it, but something is off.

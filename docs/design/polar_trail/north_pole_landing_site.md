@@ -9,6 +9,8 @@
 
 ![concept](../../../assets/concepts/polar_trail/landing_site.png)
 
+> **Update (Luke, Dec 13):** landing sites are not at the Pole. They are spread around the continent at different distances from special landmarks. This doc now describes a landing site in general; the striped Pole marker belongs to the depot area.
+
 ## Pitch
 
 Flat sea ice in midnight sun, a landing pad marked out with orange poles and flags, supply crates dropped beside it and the blue rover rolling in. The start of the expedition: bright, open and exposed.

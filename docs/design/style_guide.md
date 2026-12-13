@@ -5,6 +5,14 @@
 - **Applies to:** terra / polar_trail, the intro incident-report screen, and every Arctic asset Modelling builds
 - **Reference:** Luke's environment shots, 2026-12-13 (brutalist station, geodesic dome in snow, cylindrical and drum-dome habitats, 8-wheel blue truck, pixel arctic scenes with aurora, icebergs, sci-fi base under mountains, retro control-room screens, pixel character density sheet). We take mood and shape language from these, never copy them.
 
+## 0. Decisions from Luke (Dec 13, panel answers)
+
+- **Two observers, one view.** Both modes use the same isometric angle. Exploring is an overlanding driving game (the rover is the observer). Character scenes use the same iso angle, plus inserted hero-shot pictures and animations.
+- **The brutalist and habitat references are the old settlement.** The stations, domes and cylinders are ruins of the settlement that used to live here. They are places to find resources or to camp out a bad storm, not the crew's base.
+- **The North Pole Fuel Depot is a huge megastructure**, inspired by the larger brutalist buildings. To make the reveal land every time, it is hidden by a storm and only revealed when it is properly in frame.
+- **Landing sites are not at the Pole.** They are spread around the continent at different distances, nearer to or further from special landmarks.
+- **Terrain comes first.** The generator decides the terrain (lakes included); landmarks fit around it. Frozen Lake is any generated frozen lake, not a fixed stop.
+
 ## 1. Mood in one line
 
 A cold, quiet, sunlit-or-aurora-lit Arctic where the only warm colours are people, their lights and their warnings.

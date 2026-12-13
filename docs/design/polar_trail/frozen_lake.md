@@ -9,6 +9,8 @@
 
 ![concept](../../../assets/concepts/polar_trail/frozen_lake.png)
 
+> **Update (Luke, Dec 13):** the generator decides where lakes are; landmarks fit around the terrain. Treat this doc as the look for any frozen lake the generator makes.
+
 ## Pitch
 
 Black lake ice like a mirror under a green aurora, with a snow peak doubled in it and a polar bear crossing. The calm, beautiful stop on the trail.

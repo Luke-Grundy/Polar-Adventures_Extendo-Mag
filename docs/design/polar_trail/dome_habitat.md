@@ -9,6 +9,8 @@
 
 ![concept](../../../assets/concepts/polar_trail/dome_habitat.png)
 
+> **Update (Luke, Dec 13):** the dome and cylinder habitats are part of the old settlement: resource and storm-shelter sites, not the crew base or the intro room.
+
 ## Pitch
 
 A geodesic glass dome dug into a snow ridge under the aurora, with a cylindrical habitat on legs beside it. It feels like a lantern hidden in the snow.
