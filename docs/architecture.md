@@ -4,21 +4,22 @@
 
 1. **Solar system** (`world/solar_system/`): star, planets and moons from the pixel solar system generator. Picking a planet's moon is how you enter a planet.
 2. **Planet** (`world/planets/<id>/planet.tres`, a `PlanetInfo`): which generated planet this is (`system_seed`, `planet_index`) and the regions on it.
-3. **Region** (`regions/<id>/region.tres`, a `RegionInfo`): a playable area at a lon/lat on the planet, with its own scene and data. Polar Adventures is `terra/polar_trail`.
+4. **Region** (`regions/<id>/region.tres`, a `RegionInfo`): a playable area at a lon/lat on the planet, with its own scene and data. Polar Adventures is `terra/polar_trail`.
 4. **Landmark scenes** (optional, `Landmark.scene_path`): detailed scenes for a single place, built later by World & Level.
 
 ## Opening: the incident report
 
-`ui/incident_report/` is the main scene. A placeholder 2D control room (`control_room_backdrop.gd`) holds a 400x300 wall screen (a SubViewport running `MapScreen`) and the report form. `MapScreen` narrows the landing site in four steps, each a zoom:
+`ui/incident_report/` is the main scene. A placeholder 2D control room (`control_room_backdrop.gd`) holds a 400x300 wall screen (a SubViewport running `MapScreen`) and the report form. `MapScreen` narrows the landing site in five steps, each a zoom:
 
-1. **System**: the star and every `PlanetInfo`, orbiting. Earth-like planets use the generator's `pixel_planet.gdshader` with their real terrain; the others use `pixel_variant.gdshader` (lava, ice, ringed gas giant, barren, dry). The landable planet blinks BEACON.
-2. **Planet**: Terra turns until the region's lon/lat faces the screen, with the lat/lon grid on.
+1. **System**: the star and the planets `SolarSystemGen` picks from the world seed (smaller planets closer to the star, depth-sorted as they orbit; Terra is always one of them). The landable planet blinks BEACON.
+2. **Orbit**: locks onto Terra's orbit, the planet turning in front with the sun (lens flare) behind to one side, a dotted orbit path and a trail showing which way it moves.
+3. **Planet**: Terra turns until the region's lon/lat faces the screen, with the lat/lon grid on.
 3. **Region**: `PolarTerrain` renders the north pole top-down from the same `TerrainGenerator`, with an 8x8 square grid and the region outlined.
-4. **Site**: the region's crop of that polar image with the trail map's 16x10 grid (`GridRef`, 40 px cells). A freshly generated survey shows the crash sites and small icons for points of interest, but not the routes. Pick a crash site, or RESCAN for a new survey.
+5. **Site**: the region's crop of that polar image with the trail map's 16x10 grid (`GridRef`, 40 px cells). A freshly generated survey shows the crash sites and small icons for points of interest, but not the routes. Pick a crash site, or RESCAN for a new survey.
 
 ## Generated trail maps
 
-`RegionInfo.make_trail_map(planet, seed)` runs `TrailGenerator` with the region's `LandmarkTemplate`s (`data/landmark_templates/`). It places the depot on the pole, crash sites along the bottom rows, and points of interest on free grid cells whose terrain biome matches a template (walrus herds on coasts, cliffs on mountains...). Every place gets one to three one-way trails to places closer to the depot, so there are no loops and everything reaches the goal. The same seed always gives the same map; saves store only `GameState.world_seed`. Turn `RegionInfo.generated` off to use the hand-made assignment map instead.
+`RegionInfo.make_trail_map(planet, seed)` runs `TrailGenerator` with the region's `LandmarkTemplate`s (`data/landmark_templates/`). It places the fuel depot on the pole at the centre of the map, crash sites on a seeded ring around it near the map edge, and points of interest on free grid cells whose terrain biome matches a template (walrus herds on coasts, cliffs on mountains...). Every place gets one to three one-way trails to places closer to the depot, so there are no loops and everything reaches the goal. The map seed is the world seed's `"trail_map"` stream, so the same world seed always gives the same map; saves store only `GameState.world_seed`. Turn `RegionInfo.generated` off to use the hand-made assignment map instead.
 
 On the trail, every place shows as an icon (`ui/screen/map_icons.gd`), but a route only appears once the crew has reached the place it leaves from (`GameState.is_trail_known`).
 
@@ -28,10 +29,21 @@ Screens are see-through blue holograms. `ui/screen/hologram.gdshaderinc` holds t
 
 Submitting fills `GameState`, zooms the screen to full view and loads the region scene, which uses the same terrain crop, grid and `CrtOverlay`, so the trail reads as the same screen.
 
+## The world seed
+
+One number builds the whole world. `WorldSeed` (autoload, `core/world_seed.gd`) holds it; the
+incident report's **World seed** field shows it and takes a number or any word (RESCAN rolls a new
+one). `Seeds` (`core/seeds.gd`) derives a separate, stable 64-bit seed per named stream with a
+SplitMix64 mix of the world seed and an FNV-1a hash of the stream name, so streams don't affect
+each other and adding a stream never changes old ones. Streams: `solar_system`, `planet:<id>`,
+`terrain:<id>`, `scatter:<id>`, `trail_map`, `report`, `events`, `quiz`, `narrative`, `rover`,
+`camera`. A run copies the seed into `GameState.world_seed` and keeps generators for events, quiz
+and narrative, whose states are saved so a loaded run continues identically.
+
 ## Data flow
 
 - `DataRegistry` loads everything under `data/` and every `world/planets/*/planet.tres` at start-up. Drop in a new `.tres` and it appears; no code change.
-- `GameState` holds the current run (crew, role, season, inventory, planet, region, current landmark, visited). `SaveSystem` writes it to `user://save.json`.
+- `GameState` holds the current run (crew, role, season, inventory, planet, region, world seed and its random streams, current landmark, visited). `SaveSystem` writes it to `user://save.json`; the trail map and rover wear are rebuilt from the seed on load.
 - `EventBus` carries game-wide signals: `planet_selected`, `region_entered`, `landmark_reached`, `travel_event`, `journey_finished`.
 
 ## Rover inventory and diagnostics
@@ -102,9 +114,15 @@ The trail is a 3D world seen through an isometric orthographic camera and drawn 
   (1 px depth outline + normal highlight), `Shadow_grass` billboards with the grass masks in
   `assets/textures/Grass Assets/` on tundra and green cells, `Water2` toon water with shore foam.
   `wind`, `grass` and `pixelate` are in the folder for later use.
-- `world/terrain/region_terrain_3d.gd` (`RegionTerrain3D`): low-poly, flat-shaded terrain built
-  from the same Terra polar terrain the incident report shows. It is a stand-in for the Terrain3D
-  world; anything that replaces it only needs `height_at(map_pos)` and `map_to_world(map_pos)`.
+- Terrain: `PlanetTerrain3D` (`world/solar_system/world/`, Terrain3D 1.1.0) builds the region from
+  Terra's polar terrain on a worker thread, levels pads at stops (`keep_clear`), grades roads
+  along trails and streams `TerrainScatter` around the view. `RegionTerrain3D` is the fallback
+  when the Terrain3D extension isn't loaded. Both offer `height_at(map_pos)`, `map_to_world`,
+  `px_per_m`, `keep_clear`.
+- Cameras: `CameraRig` (`world/render/camera_rig.gd`): Macro while travelling, Cabin (inside the
+  haul-truck rover) at stops, Micro on request; see the Camera & Rendering guide.
+- Rover: Modelling's haul truck (`assets/models/props/rover.tscn`, about 14 x 8 m). Props with a
+  `Rover_Stop` marker (the depot megastructure) turn their gate toward the stop.
 - `world/props/prop_factory.gd`: places a prop per landmark icon. Modelling can drop
   `assets/models/props/<icon>.glb` (or `.tscn`) and it is used instead of the primitive stand-in.
 - `world/planets/terra/regions/polar_trail/trail_world_3d.tscn`: the region scene. Same game loop

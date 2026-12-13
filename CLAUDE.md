@@ -1,6 +1,6 @@
 # Notes for Claude sessions working in this repo
 
-This repo is shared by several "department" threads (Art & Design, Modelling, World & Level, Systems, Narrative & Science). Read `docs/architecture.md` and your department's README in `docs/departments/` before changing anything.
+This repo is shared by several "department" threads (Integration & Systems, Planets & Terrain, Camera & Rendering, Modelling, Art & Design, Narrative & Science, Rover & Inventory, QA). Read `docs/architecture.md`, `docs/workflow.md` and your department's README in `docs/departments/` before changing anything.
 
 ## Rules
 
@@ -9,9 +9,16 @@ This repo is shared by several "department" threads (Art & Design, Modelling, Wo
 3. Scenes talk through the `EventBus` autoload, not direct node paths into other departments' scenes.
 4. Pixel art rules: 640x480 viewport, nearest filtering, 64x64 character/vehicle sprites, transparent backgrounds in Godot (the course used black = transparent; convert on import).
 5. Planet coordinates follow the solar system generator: lon in [-PI, PI), east = +x; lat in [-PI/2, PI/2], north = up.
-6. Work on a branch per change and open a PR. Run `godot --headless --path . -s tests/run_checks.gd` before pushing; it must print `All checks passed.`
+6. Randomness only from the world seed: `WorldSeed.rng("stream")` / `Seeds.derive(world_seed, "stream")`, never bare `randi()`/`randf()`/`shuffle()` for game content. List new stream names in `core/seeds.gd`.
+7. Code must be legible in the Godot editor (Luke works there): saved .tscn node trees, clear node names, grouped `@export` tunables, comments.
+8. Work on a branch per change, cut from the current `claude/godot-base`, and open a PR into it. Run `godot --headless --path . -s tests/run_checks.gd` before pushing; it must print `All checks passed.`
 
-## Gotcha
+## Gotchas
+
+Keep `[editor] export/convert_text_resources_to_binary=false` in project.godot: binary export empties PackedStringArrays (the quiz answers).
+
+In the cloud, Vulkan on llvmpipe can segfault in the 3D trail when Terrain3D is seen through a moving perspective camera (Macro, Cabin). Not a game bug; use Micro or opengl3 for captures. Tags can't be pushed from cloud sessions (proxy 403); see docs/workflow.md.
+
 
 Scripts run with `-s` compile before autoloads are registered, so in tests don't use static types for classes whose scripts mention an autoload (TrailHud, RoverTravel). Use untyped variables there.
 
