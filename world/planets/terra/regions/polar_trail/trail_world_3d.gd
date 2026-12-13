@@ -23,6 +23,10 @@ const ROUTE_DRIVEN := Color(1.0, 0.95, 0.7)
 @export var arrival_panel_delay := 2.5
 ## Crew walking speed (m/s), matched to the walk clip's stride.
 @export var crew_walk_speed := 1.4
+## How far (m) from the rover's centre line the crew stand at a stop.
+@export var crew_stand_off_m := 3.4
+## Steepest the rover may tilt to follow the slope (degrees).
+@export_range(0.0, 45.0) var max_rover_tilt_deg := 12.0
 
 @export_group("Landmark props")
 ## Direction (map metres) a landmark's prop sits from its stop: up-screen in the iso view.
@@ -78,6 +82,13 @@ func _ready() -> void:
 	trail_map = GameState.trail_map if GameState.trail_map else region.trail_map
 	var planet := DataRegistry.get_planet(GameState.planet_id)
 
+	# building the landscape takes a few seconds: show the curtain first, then build
+	set_process(false)
+	var curtain: Control = $LoadingCurtain
+	curtain.visible = true
+	await get_tree().process_frame
+	await get_tree().process_frame
+
 	if ClassDB.class_exists(&"Terrain3D"):
 		# loaded by path so this script still parses when the extension is missing
 		terrain = load(PLANET_TERRAIN_SCRIPT).create_for(planet, region, _terrain_root, view.camera)
@@ -95,6 +106,7 @@ func _ready() -> void:
 		prop.position = terrain.map_to_world(landmark.map_position + _prop_offset[landmark.id] * terrain.px_per_m)
 	_clear_scatter()
 	rover.position = terrain.map_to_world(trail_map.get_landmark(GameState.current_landmark_id).map_position)
+	_tilt_to_ground(rover)
 	_build_crew()
 	_place_crew()
 	_routes.mesh = ImmediateMesh.new()
@@ -120,6 +132,8 @@ func _ready() -> void:
 	EventBus.region_entered.emit(region.id)
 	hud.set_location(trail_map.get_landmark(GameState.current_landmark_id).display_name)
 	_rebuild_routes()
+	set_process(true)
+	create_tween().tween_property(curtain, "modulate:a", 0.0, 0.4).finished.connect(curtain.hide)
 	_next_leg()
 
 
@@ -269,14 +283,15 @@ func _build_crew() -> void:
 
 func _place_crew() -> void:
 	crew.visible = true
-	var side := rover.global_transform.basis.x.normalized()
-	var back := rover.global_transform.basis.z.normalized()
+	# flatten the rover's axes so a tilted rover doesn't push the crew into the ground or wheels
+	var side := Vector3(rover.global_transform.basis.x.x, 0.0, rover.global_transform.basis.x.z).normalized()
+	var back := Vector3(rover.global_transform.basis.z.x, 0.0, rover.global_transform.basis.z.z).normalized()
 	for i in crew.get_child_count():
 		var member: Node3D = crew.get_child(i)
-		var spot := rover.position - side * 2.4 + back * (1.0 * i - 1.0) - side * (0.5 * (i % 2))
+		var spot := rover.position - side * crew_stand_off_m + back * (1.2 * i - 1.2) - side * (0.6 * (i % 2))
 		spot.y = _ground_y(spot)
 		# climb out next to the rover, then walk to the spot (walk clip has no root motion)
-		var start := rover.position - side * 1.2
+		var start := rover.position - side * (crew_stand_off_m - 1.4)
 		start.y = _ground_y(start)
 		member.position = start
 		member.look_at(Vector3(spot.x, start.y, spot.z), Vector3.UP, true)
@@ -360,6 +375,19 @@ func build_default_nodes() -> void:
 	var overlay := CrtOverlay.new()
 	overlay.name = "CrtOverlay"
 	add_child(overlay)
+	var curtain := ColorRect.new()
+	curtain.name = "LoadingCurtain"
+	curtain.color = Color(0.02, 0.04, 0.08)
+	curtain.set_anchors_preset(Control.PRESET_FULL_RECT)
+	curtain.visible = false
+	add_child(curtain)
+	var loading := Label.new()
+	loading.name = "Label"
+	loading.text = "PLOTTING ROUTE..."
+	loading.set_anchors_preset(Control.PRESET_CENTER)
+	loading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	loading.add_theme_color_override("font_color", LIGHT)
+	curtain.add_child(loading)
 	var h: Node = (load("res://ui/hud/trail_hud.tscn") as PackedScene).instantiate()
 	h.name = "TrailHud"
 	add_child(h)
@@ -379,5 +407,12 @@ func _tilt_to_ground(node: Node3D, half_length := 3.0) -> void:
 	var up := forward.cross(across).normalized()
 	if up.y < 0.0:
 		up = -up
+	# limit the tilt: a single steep terrain cell shouldn't tip the rover over
+	var max_tilt := deg_to_rad(max_rover_tilt_deg)
+	var tilt := up.angle_to(Vector3.UP)
+	if tilt > max_tilt:
+		up = Vector3.UP.slerp(up, max_tilt / tilt)
+		forward = (fwd - up * fwd.dot(up)).normalized()
+		across = up.cross(forward).normalized()
 	node.global_transform.basis = Basis(across, up, forward).orthonormalized()
 	node.position.y = (front + back + right + left) * 0.25

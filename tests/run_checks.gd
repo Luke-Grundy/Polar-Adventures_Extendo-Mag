@@ -95,6 +95,8 @@ func _initialize() -> void:
 	# Drive the real scene end to end with the rover sped up (classic hand-made map).
 	state.new_run(registry.crew_roles[0], PackedStringArray(["A", "B", "C", "D", "E"]), &"spring", &"mountain_pass", region.trail_map)
 	var scene: Node = load(region.scene_path).instantiate()
+	scene.km_per_second = 100000.0
+	scene.arrival_panel_delay = 0.0
 	root.add_child(scene)
 	await process_frame
 	scene.travel.km_per_second = 100000.0
@@ -122,6 +124,8 @@ func _initialize() -> void:
 	var gen_map: TrailMap = region.make_trail_map(planet, 1405)
 	state.new_run(registry.crew_roles[1], PackedStringArray(["A", "B", "C", "D", "E"]), &"winter", gen_map.landing_sites()[0].id, gen_map, 1405)
 	scene = load(region.scene_path).instantiate()
+	scene.km_per_second = 100000.0
+	scene.arrival_panel_delay = 0.0
 	root.add_child(scene)
 	await process_frame
 	scene.travel.km_per_second = 100000.0
