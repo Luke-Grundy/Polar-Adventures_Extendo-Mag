@@ -13,7 +13,7 @@ config_version=5
 config/name="Polar Adventures Extendo-Mag"
 config/description="Base environment for all of Luke's games. Polar Adventures is the first region."
 run/main_scene="res://ui/incident_report/incident_report.tscn"
-config/features=PackedStringArray("4.7", "Forward Plus")
+config/features=PackedStringArray("4.8", "Forward Plus")
 
 [autoload]
 
@@ -61,3 +61,7 @@ environment/defaults/default_clear_color=Color(0.0196078, 0.0235294, 0.0470588, 
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/terrain_3d/plugin.cfg")
+
+[editor]
+
+export/convert_text_resources_to_binary=false

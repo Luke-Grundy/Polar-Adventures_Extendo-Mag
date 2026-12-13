@@ -98,6 +98,7 @@ func _initialize() -> void:
 	root.add_child(scene)
 	await process_frame
 	scene.travel.km_per_second = 100000.0
+	scene.arrival_panel_delay = 0.0
 	var hud = scene.hud  # untyped: classes that use autoloads can't be typed in -s scripts
 	var finished := [false]
 	root.get_node("EventBus").journey_finished.connect(func(ok): finished[0] = ok)
@@ -124,6 +125,7 @@ func _initialize() -> void:
 	root.add_child(scene)
 	await process_frame
 	scene.travel.km_per_second = 100000.0
+	scene.arrival_panel_delay = 0.0
 	hud = scene.hud
 	finished[0] = false
 	for i in 200:

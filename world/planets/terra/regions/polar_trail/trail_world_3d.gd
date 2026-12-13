@@ -14,8 +14,13 @@ var trail_map: TrailMap
 var travel := RoverTravel.new()
 ## Integer zoom step while driving (1 m = 48 / DRIVE_ZOOM px); landmarks show at zoom 1.
 const DRIVE_ZOOM := 2
-## Where a landmark's prop sits relative to its stop, in metres (up-screen in the iso view).
-const PROP_OFFSET_M := Vector2(-5.0, -5.0)
+const PLANET_TERRAIN_SCRIPT := "res://world/solar_system/world/planet_terrain_3d.gd"
+## Landmark props sit up-screen of their stop (iso view), clear of the parked rover by their
+## own footprint plus PROP_GAP_M metres.
+const PROP_DIRECTION := Vector2(-0.7071, -0.7071)
+const PROP_GAP_M := 4.5
+## Seconds the crew get to walk out before the landmark panel opens.
+var arrival_panel_delay := 2.5
 ## Radii (m) kept free of scattered terrain props around stops, landmark props and trails.
 const CLEAR_STOP_M := 6.0
 const CLEAR_PROP_M := 7.0
@@ -29,6 +34,7 @@ var view := PixelWorldView.new()
 var terrain: Node3D
 var rover: Node3D
 var crew := Node3D.new()
+var _prop_offset := {}  # landmark id -> Vector2 metres
 var _routes := MeshInstance3D.new()
 var _labels := Control.new()
 var _driven: Array[TrailEdge] = []
@@ -46,18 +52,20 @@ func _ready() -> void:
 	add_child(view)
 	move_child(view, 0)
 	if ClassDB.class_exists(&"Terrain3D"):
-		terrain = PlanetTerrain3D.create_for(planet, region, view.world, view.camera)
+		# loaded by path so this script still parses when the extension is missing
+		terrain = load(PLANET_TERRAIN_SCRIPT).create_for(planet, region, view.world, view.camera)
 	else:
 		terrain = RegionTerrain3D.new()
 		terrain.build(PolarTerrain.region_sampler(planet, region))
 		view.world.add_child(terrain)
 	for landmark in trail_map.landmarks:
 		var prop := PropFactory.make(landmark.icon, hash(landmark.id))
-		# set the prop back from the stop so the rover parks beside it, not on top of it
-		var at := landmark.map_position + PROP_OFFSET_M * RegionTerrain3D.PX_PER_M
-		prop.position = terrain.map_to_world(at)
 		prop.rotation.y = float(hash(landmark.id) % 628) / 100.0
 		view.world.add_child(prop)
+		# set the prop back from the stop, by its own size, so the rover parks beside it
+		var reach := _footprint_radius(prop) + PROP_GAP_M
+		_prop_offset[landmark.id] = PROP_DIRECTION * reach
+		prop.position = terrain.map_to_world(landmark.map_position + _prop_offset[landmark.id] * RegionTerrain3D.PX_PER_M)
 	_clear_scatter()
 	rover = PropFactory.rover()
 	view.world.add_child(rover)
@@ -157,11 +165,13 @@ func _on_arrived(landmark_id: StringName) -> void:
 	_place_crew()
 	GameState.visited.append(landmark_id)
 	EventBus.landmark_reached.emit(landmark_id)
+	_rebuild_routes()
 	var landmark := trail_map.get_landmark(landmark_id)
+	# let the crew climb out and walk before the panel covers the view
+	await get_tree().create_timer(arrival_panel_delay).timeout
 	hud.show_landmark("%s (grid %s)" % [landmark.display_name, GridRef.label(landmark.map_position)],
 		NarrativeFill.arrival_text(landmark, trail_map, GameState.crew_names, GameState.crew_role),
 		landmark.kind == Landmark.Kind.GOAL)
-	_rebuild_routes()
 
 
 func _on_quiz_finished(correct: int, asked: int) -> void:
@@ -270,8 +280,9 @@ func _clear_scatter() -> void:
 	for landmark in trail_map.landmarks:
 		var stop: Vector3 = terrain.map_to_world(landmark.map_position)
 		keep.append([Vector2(stop.x, stop.z), CLEAR_STOP_M])
-		var at: Vector3 = terrain.map_to_world(landmark.map_position + PROP_OFFSET_M * RegionTerrain3D.PX_PER_M)
-		keep.append([Vector2(at.x, at.z), CLEAR_PROP_M])
+		var off: Vector2 = _prop_offset.get(landmark.id, Vector2.ZERO)
+		var at: Vector3 = terrain.map_to_world(landmark.map_position + off * RegionTerrain3D.PX_PER_M)
+		keep.append([Vector2(at.x, at.z), maxf(CLEAR_PROP_M, off.length())])
 	for edge in trail_map.edges:
 		var a := trail_map.get_landmark(edge.from_id).map_position / RegionTerrain3D.PX_PER_M
 		var b := trail_map.get_landmark(edge.to_id).map_position / RegionTerrain3D.PX_PER_M
@@ -287,3 +298,16 @@ func _clear_scatter() -> void:
 				if xz.distance_to(k[0]) < k[1]:
 					mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ZERO), t.origin))
 					break
+
+
+## Half the widest horizontal extent of a node's meshes (metres).
+func _footprint_radius(node: Node3D) -> float:
+	var box := AABB()
+	var first := true
+	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		var b := mesh.global_transform * mesh.get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	if first:
+		return 3.0
+	return maxf(box.size.x, box.size.z) * 0.5
