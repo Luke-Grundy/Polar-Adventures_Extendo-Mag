@@ -1,5 +1,7 @@
 # Workflow: branches, checks, builds, releases
 
+Feature to-do list: [backlog.md](backlog.md).
+
 ## Branches
 
 - `claude/godot-base` is the integration branch (PR 1 into `main`; `main` is only merged by Luke).

@@ -1,11 +1,8 @@
-# World & Level
+# World & Level (folded into Integration & Systems)
 
-**Owns:** `world/planets/*/regions/` (region scenes, trail maps, landmark scenes).
+There is no separate World & Level team. The trail world scene and script
+(`world/planets/*/regions/*/trail_world_3d.*`) belong to Integration & Systems; terrain belongs to
+Planets & Terrain; landmark props come from Modelling (`assets/models/props/<icon>.tscn|glb`).
 
-**Job:** assemble design docs and finished assets into playable places.
-
-- A region is a folder with `region.tres`, its data, and its scene. Add it to the planet's `planet.tres` `regions` list and it's live.
-- Trail map positions are in `trail_map.tres` (`map_position` on each place). `TrailMap.validate()` must stay clean.
-- Placeholder map art is drawn in `polar_trail.gd` `_draw()`. Replacing it with real map art is yours.
-
-**First up for Polar Adventures:** a real map background for the trail, then a detailed scene for one landmark (suggest the Research station) linked through `Landmark.scene_path`.
+A new region is still a folder with `region.tres`, its data and its scene, added to the planet's
+`planet.tres` `regions` list. Send region requests to `docs/departments/systems/inbox/`.

@@ -10,4 +10,12 @@
 
 **Control room:** the opening scene's room is a placeholder drawn in `ui/incident_report/control_room_backdrop.gd`, after Luke's reference (retro control room, big gridded wall screen, banks of coloured lights). A painted 640x480 background should keep the wall screen at (12, 12, 400x300) and the report at (424, 12, 204x456).
 
-**First up for Polar Adventures:** design docs for the 12 trail places (4 landing sites, 7 landmarks, the depot), the rover, and the five supply crates.
+**Current state (prototype-v2):** style guide v1 (`docs/design/style_guide.md`), terrain look
+(`docs/design/terrain_look.md`: snow 55 / sea ice 15 / tundra 20 / rock 10), five location docs in
+`docs/design/polar_trail/`, crate colours in `ArtPalette.CRATES`, prop restyle in
+`world/props/art_props.gd` / `art_palette.gd`. Locked until Luke's next playtest: 640x360 render,
+30 degree camera, 76 px crew.
+
+**Next:** design docs for the remaining points of interest (walrus, caribou, muskox, seal colony,
+fossil bed, ravine, valley) and the rover cabin interior look ("Aliens" bridge), then hand off to
+Modelling's inbox. Send prop-placement or palette code changes to the owner's inbox, not edits.
