@@ -16,6 +16,10 @@ var travel := RoverTravel.new()
 const DRIVE_ZOOM := 2
 ## Where a landmark's prop sits relative to its stop, in metres (up-screen in the iso view).
 const PROP_OFFSET_M := Vector2(-5.0, -5.0)
+## Radii (m) kept free of scattered terrain props around stops, landmark props and trails.
+const CLEAR_STOP_M := 6.0
+const CLEAR_PROP_M := 7.0
+const CLEAR_TRAIL_M := 3.0
 ## Crew walking speed (m/s), matched to the walk clip's stride.
 const CREW_WALK_SPEED := 1.4
 
@@ -54,6 +58,7 @@ func _ready() -> void:
 		prop.position = terrain.map_to_world(at)
 		prop.rotation.y = float(hash(landmark.id) % 628) / 100.0
 		view.world.add_child(prop)
+	_clear_scatter()
 	rover = PropFactory.rover()
 	view.world.add_child(rover)
 	rover.position = terrain.map_to_world(trail_map.get_landmark(GameState.current_landmark_id).map_position)
@@ -253,3 +258,31 @@ func _place_crew() -> void:
 
 func _ground_y(p: Vector3) -> float:
 	return terrain.height_at(Vector2(p.x, p.z) * RegionTerrain3D.PX_PER_M)
+
+
+# --- keep stops and trails clear of scattered terrain props -------------------------------------
+
+## Hides scattered trees/rocks (MultiMesh "Props_*" under the terrain) that stand on a stop,
+## a landmark prop or a trail, so the rover and crew are never inside a tree.
+func _clear_scatter() -> void:
+	var keep: Array = []  # [Vector2 xz, radius]
+	for landmark in trail_map.landmarks:
+		var stop: Vector3 = terrain.map_to_world(landmark.map_position)
+		keep.append([Vector2(stop.x, stop.z), CLEAR_STOP_M])
+		var at: Vector3 = terrain.map_to_world(landmark.map_position + PROP_OFFSET_M * RegionTerrain3D.PX_PER_M)
+		keep.append([Vector2(at.x, at.z), CLEAR_PROP_M])
+	for edge in trail_map.edges:
+		var a := trail_map.get_landmark(edge.from_id).map_position / RegionTerrain3D.PX_PER_M
+		var b := trail_map.get_landmark(edge.to_id).map_position / RegionTerrain3D.PX_PER_M
+		var steps := maxi(1, int(a.distance_to(b) / 2.0))
+		for i in steps + 1:
+			keep.append([a.lerp(b, float(i) / steps), CLEAR_TRAIL_M])
+	for inst: MultiMeshInstance3D in terrain.find_children("Props_*", "MultiMeshInstance3D", false, false):
+		var mm := inst.multimesh
+		for i in mm.instance_count:
+			var t := mm.get_instance_transform(i)
+			var xz := Vector2(t.origin.x, t.origin.z)
+			for k in keep:
+				if xz.distance_to(k[0]) < k[1]:
+					mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ZERO), t.origin))
+					break
