@@ -43,6 +43,17 @@ A cold, quiet, sunlit-or-aurora-lit Arctic where the only warm colours are peopl
 | Grass, snow tufts, leaves | Camera-facing billboard quads lit like the ground under them |
 | Water and ice | Refraction plus planar reflection; wave lines from one procedural texture |
 
+### Luke's own look test (Dec 13)
+
+Luke's Godot test scene (toon shading, painterly grass shadows, pixelation, angled overhead camera; shaders sent to the Godot base thread, which is the reference implementation). What it adds to the rules above:
+
+- **Shadows are the hero.** Cast shadows are large, soft-valued and dark-teal/blue, and their edges are broken by grass shapes (painterly, brush-like), not straight. Keep that on snow: shadow edges broken by snow tufts and sastrugi.
+- **Ground is calm.** Big low-contrast patches of value (like cloud shadow), not fine noise. Detail comes from scattered grass/tuft shapes. This replaces the busy rock dither seen in early terrain shots.
+- **Grass/tufts overlap object bases.** Billboard tufts draw over the bottom few pixels of buildings and props, so things sit in the ground instead of on it.
+- **Light top-edge highlight instead of heavy outlines.** Objects get a 1 px lighter line on lit top edges; dark outlines stay subtle or come from the shadow itself. **GUESS:** keep the 1 px dark depth outline only where an object meets a same-value background.
+- **Two to three toon bands**, flat colour per face, low saturation ground so the coloured objects pop.
+- **Camera looks more top-down** than 30 degrees (roughly 50 to 60 degrees). **GUESS, confirm:** the terrain thread and crew pipeline currently use 30 degrees.
+
 ### Poly budgets (triangles)
 
 The low-res render hides detail, so keep silhouettes strong and polygons few. Bevels and small details go in the texture, not the mesh.
