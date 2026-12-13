@@ -93,6 +93,18 @@ func _initialize() -> void:
 	_check(rig.mode == CameraRig.Mode.MACRO, "driving uses the Macro travel camera")
 	_check(off_frames == 0, "rover stays in the Macro frame while driving (%d frames off)" % off_frames)
 
+	# --- cabin view at stops ---------------------------------------------------------------
+	scene.travel.paused = true
+	rig.set_mode(CameraRig.Mode.CABIN, true)
+	await _frames(3)
+	_shot("cabin")
+	var box := CameraRig._local_bounds(scene.rover)
+	var cam_local: Vector3 = scene.rover.global_transform.affine_inverse() * view.camera.global_position
+	_check(box.grow(0.01).has_point(cam_local), "Cabin camera sits inside the rover")
+	_check(view.camera.projection == Camera3D.PROJECTION_PERSPECTIVE and is_equal_approx(view.camera.fov, rig.cabin_fov),
+		"Cabin uses the cabin lens")
+	_check(scene.stop_camera == CameraRig.Mode.CABIN, "stops use the Cabin camera")
+
 	print("Camera checks passed." if failures == 0 else "Camera checks FAILED: %d" % failures)
 	quit(failures)
 
