@@ -123,7 +123,7 @@ The commands are in the README there.
 - `--preset game` gives 64x96 cells with the figure 76 px tall.
 - `--preset course` gives 64x64 for the course rules (black means transparent).
 
-**Where it lives.** `tools/character-pipeline/render_pixel.py` and `palettes.json`. It covers 8 directions, and `--actions Name:N` sets the frames per clip. `assets/sprites/rover/rover.png` is a rendered sprite.
+**Where it lives.** `tools/character-pipeline/render_pixel.py` and `palettes.json`. It covers 8 directions, and `--actions Name:N` sets the frames per clip.
 
 **Inspector tunables.** None. It's a command-line tool, so its options are command-line flags.
 
