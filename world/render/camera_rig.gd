@@ -74,6 +74,9 @@ var _tween: Tween
 
 
 func _ready() -> void:
+	# Run after everything else each frame, so the camera sees where the rover is *this* frame.
+	# (The rover moves fast at landscape scale; a one-frame lag can leave it off screen.)
+	process_priority = 100
 	if view:
 		view.rig_controlled = true
 

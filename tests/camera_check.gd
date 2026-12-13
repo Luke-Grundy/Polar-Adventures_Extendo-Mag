@@ -79,6 +79,17 @@ func _initialize() -> void:
 		await _frames(3)
 		_shot("driving_%02d" % int(f * 100))
 
+	# --- real driving: the rover must stay in the middle of the frame every frame --------------
+	scene._drive(edge)
+	scene.travel.paused = false
+	var worst_px := 0.0
+	for i in 45:
+		await process_frame
+		var centre := Vector2(PixelWorldView.RENDER_SIZE) * 0.5
+		worst_px = maxf(worst_px, view.project(scene.rover.global_position).distance_to(centre))
+	_shot("driving_live")
+	_check(worst_px < 4.0, "rover stays centred while driving (worst %.1f px off)" % worst_px)
+
 	print("Camera checks passed." if failures == 0 else "Camera checks FAILED: %d" % failures)
 	quit(failures)
 
