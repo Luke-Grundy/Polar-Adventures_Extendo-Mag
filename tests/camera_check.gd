@@ -109,9 +109,50 @@ func _initialize() -> void:
 	_check(view.camera.projection == Camera3D.PROJECTION_PERSPECTIVE and is_equal_approx(view.camera.fov, rig.cabin_fov),
 		"Cabin uses the cabin lens")
 	_check(scene.stop_camera == CameraRig.Mode.CABIN, "stops use the Cabin camera")
+	# the cabin is cramped: the eye must stand in free air (not inside a pipe, rib or console),
+	# the view to the console must be clear, and the drop in through the roof must touch nothing
+	var parts := _cabin_parts(scene.rover)
+	_check(parts.size() > 20, "rover has a cabin interior to test against (%d parts)" % parts.size())
+	_check(_hit_part(parts, Vector3(-2.4, 5.35, 2.1)) != "", "the old Cam_Interior spot counts as blocked (it is inside a pipe)")
+	_check(_hit_part(parts, cam_local) == "", "Cabin camera stands in free air (inside: %s)" % _hit_part(parts, cam_local))
+	var blocked := ""
+	for i in 20:
+		var p: Vector3 = rig.cabin_eye.lerp(rig.cabin_look, i / 20.0 * 0.7)
+		if blocked == "":
+			blocked = _hit_part(parts, p)
+	_check(blocked == "", "Cabin camera sees the console (blocked by: %s)" % blocked)
+	var crossed := ""
+	for i in 40:
+		rig.cabin_amount = 0.5 + 0.5 * i / 39.0
+		await process_frame
+		var at: Vector3 = scene.rover.global_transform.affine_inverse() * view.camera.global_position
+		if crossed == "":
+			crossed = _hit_part(parts, at)
+	_check(crossed == "", "fly-in drops into the cabin without passing through anything (hit: %s)" % crossed)
+	_shot("cabin_settled")
 
 	print("Camera checks passed." if failures == 0 else "Camera checks FAILED: %d" % failures)
 	quit(failures)
+
+
+## Boxes (rover space) of every mesh in the rover's cabin interior, by node name.
+func _cabin_parts(rover: Node3D) -> Dictionary:
+	var parts := {}
+	var interior := rover.find_child("Interior", true, false)
+	if interior == null:
+		return parts
+	var inv := rover.global_transform.affine_inverse()
+	for mesh: MeshInstance3D in interior.find_children("*", "MeshInstance3D", true, false):
+		parts[mesh.name] = inv * mesh.global_transform * mesh.get_aabb()
+	return parts
+
+
+## Name of the cabin part whose box holds [param p] (grown by a 5 cm margin), or "".
+func _hit_part(parts: Dictionary, p: Vector3) -> String:
+	for name in parts:
+		if (parts[name] as AABB).grow(0.05).has_point(p):
+			return name
+	return ""
 
 
 func _frames(n: int) -> void:
