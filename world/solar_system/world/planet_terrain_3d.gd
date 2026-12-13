@@ -18,7 +18,7 @@ extends Node3D
 ##                  every sample_step_m), via the region sampler from PolarTerrain.
 ##   2. heights   - upscale to the 2 m vertex grid, add rolling hills, then cut terraces:
 ##                  flat shelves with steep 4 m risers (the low-poly cliff look). Then, if a
-##                  trail_map is given, level a pad at each stop and grade each trail in a valley.
+##                  trail_map is given, level a pad at each stop and grade a road along each trail.
 ##   3. textures  - one ground texture per vertex: rock where it is too steep for snow, else
 ##                  the generator biome, then the Arctic rule (snow, wind-scoured tundra patches).
 ##                  "Texture is the data": texture_at() reads the biome back from Terrain3D.
@@ -29,7 +29,7 @@ extends Node3D
 ##
 ## TRAILS AND STOPS
 ##   Pass the trail map to create_for / create_for_async: stops get level pads, trails get a
-##   graded road through a valley whose sides stay below the camera's line of sight.
+##   graded road (optionally in a valley, see valley_width_m).
 ##   keep_clear(xz, r)      levels a flat pad (rover and crew stand level) and clears props.
 ##   keep_clear_line(a, b)  grades a smooth road between two stops and clears props.
 ##
@@ -74,16 +74,18 @@ extends Node3D
 
 @export_group("Trails and stops")
 ## Trails are smoothed over this distance (m), so a road climbs a cliff as a gentle ramp.
-@export var grade_smoothing_m := 80.0
+@export var grade_smoothing_m := 50.0
 ## Radius (m) of the flat pad levelled at every stop.
 @export var pad_radius_m := 8.0
 ## Half-width (m) of the flat road bed.
 @export var road_half_width_m := 3.0
-## Each trail runs through a valley this many metres to each side, where the ground may rise
-## no steeper than valley_slope. Keeps ridges from hiding the rover from the 30 degree camera.
-@export var valley_width_m := 70.0
-## Steepest rise (m per m) beside a trail. Below tan(30 deg) = 0.58 the camera always sees the road.
-@export var valley_slope := 0.5
+## Beside a trail, for this many metres, the ground may rise no steeper than valley_slope:
+## road cuts get sloped banks instead of sheer walls. 0 = off. Wider (40-70) also stops ridges
+## hiding the rover, but walls in the Macro shot; the CameraRig clips ridges in front anyway.
+@export var valley_width_m := 30.0
+## Steepest bank (m per m) beside a trail. At or below tan(30 deg) = 0.58 the iso camera
+## sees over it.
+@export var valley_slope := 0.6
 ## Width (m) of the soft edge between a levelled pad or road and the natural ground.
 @export var grade_falloff_m := 6.0
 
@@ -115,6 +117,8 @@ var _gw := 0
 var _gh := 0
 var _grid_origin := Vector2.ZERO
 var _maps_dirty := false
+var _task := -1   # WorkerThreadPool task id while build_async() runs
+var _locked := {}  # vertex index -> true: flat stop pads that later edits leave alone
 var _view_camera: Camera3D
 var _lod_focus: Camera3D
 var _focus_y := 0.0
@@ -122,7 +126,7 @@ var _images := []   # [height, control, start xz], made on the worker, imported 
 
 
 ## One call: build the region's ground into [param parent] and follow [param camera].
-## With [param trails], every stop gets a level pad and every trail a graded road in a valley.
+## With [param trails], every stop gets a level pad and every trail a graded road.
 ## Blocks for a second or two; prefer create_for_async() behind a loading screen.
 static func create_for(planet: PlanetInfo, region: RegionInfo, parent: Node3D, camera: Camera3D = null, trails: TrailMap = null) -> PlanetTerrain3D:
 	var t := _make(planet, parent)
@@ -161,11 +165,23 @@ func build(sampler: Callable) -> void:
 ## build() with steps 1-3 on a worker thread. Await it.
 func build_async(sampler: Callable) -> void:
 	var t0 := Time.get_ticks_msec()
-	var task := WorkerThreadPool.add_task(_generate.bind(sampler), true, "PlanetTerrain3D")
-	while not WorkerThreadPool.is_task_completed(task):
+	_task = WorkerThreadPool.add_task(_generate.bind(sampler), true, "PlanetTerrain3D")
+	while is_inside_tree() and not WorkerThreadPool.is_task_completed(_task):
 		await get_tree().process_frame
-	WorkerThreadPool.wait_for_task_completion(task)
-	_finish(t0)
+	_wait_for_task()
+	if is_inside_tree():
+		_finish(t0)
+
+
+func _wait_for_task() -> void:
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		_wait_for_task()   # never free this node while the worker is still filling it
 
 
 ## Steps 1-3: data only (no nodes), safe on a worker thread.
@@ -219,11 +235,14 @@ func _follow_view() -> void:
 		_lod_focus.global_position = Vector3(f.x, height_at_world(f.x, f.y) + 10.0, f.y)
 
 
-## The ground point (world x/z) at the centre of the view camera.
+## Where detail is needed (world x/z): for the orthographic iso view, the ground point at the
+## centre of the view; for a perspective view (the Macro shot), the camera itself.
 func focus_point() -> Vector2:
 	if _view_camera == null:
 		return size_m() * 0.5
 	var t := _view_camera.global_transform
+	if _view_camera.projection == Camera3D.PROJECTION_PERSPECTIVE:
+		return Vector2(t.origin.x, t.origin.z)
 	var forward := -t.basis.z
 	var p := t.origin
 	if forward.y < -0.01:
@@ -241,7 +260,10 @@ func size_m() -> Vector2:
 
 ## Returns {w, h, origin (world m), height[], biome[]}, one sample every SAMPLE_STEP_M.
 func _sample(sampler: Callable) -> Dictionary:
-	var origin := -Vector2(margin_m, margin_m)
+	# chosen so the vertex grid made from these samples starts exactly on a vertex
+	# (see _build_heights): our grid then lines up 1:1 with Terrain3D's vertices
+	var k := int(round(SAMPLE_STEP_M / vertex_spacing))
+	var origin := -Vector2.ONE * snappedf(margin_m, vertex_spacing) + Vector2.ONE * (k - 1) * 0.5 * vertex_spacing
 	var w := int((size_m().x + 2 * margin_m) / SAMPLE_STEP_M) + 2
 	var h := int((size_m().y + 2 * margin_m) / SAMPLE_STEP_M) + 2
 	var heights := PackedFloat32Array()
@@ -485,38 +507,47 @@ func _add_water() -> void:
 	var water := MeshInstance3D.new()
 	water.name = "Water"
 	var plane := PlaneMesh.new()
-	plane.size = size_m() + Vector2(4, 4) * margin_m
+	plane.size = Vector2(40000, 40000)   # to the horizon of the Macro shot
 	water.mesh = plane
 	water.position = Vector3(size_m().x * 0.5, WATER_Y, size_m().y * 0.5)
 	water.material_override = PixelMaterials.water(Color("1d3f78"), Color(0.33, 0.6, 0.85, 0.75), plane.size / 24.0)
+	water.extra_cull_margin = 16384.0
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(water)
 
 
 # --- trails and stops: level pads, graded roads -------------------------------------------
 
-## Step 2b: pads at every stop, then graded roads in valleys (data only, on the worker).
+## Step 2b: graded roads, then level pads at every stop (data only, on the worker).
+## Pads go last so no road ramp tilts a stop.
 func _shape_trails() -> void:
 	if trail_map == null:
 		return
-	for landmark in trail_map.landmarks:
-		level_pad(landmark.map_position * metres_per_px, pad_radius_m)
 	for edge in trail_map.edges:
 		var a := trail_map.get_landmark(edge.from_id).map_position * metres_per_px
 		var b := trail_map.get_landmark(edge.to_id).map_position * metres_per_px
 		grade_trail(a, b, road_half_width_m, valley_width_m)
+	for landmark in trail_map.landmarks:
+		level_pad(landmark.map_position * metres_per_px, pad_radius_m, true)
 
 
 ## Levels a round pad at the height of its centre, blending out over grade_falloff_m.
-## Stops and landmark props sit on these, so the rover and crew stand level.
-func level_pad(xz: Vector2, radius_m: float) -> void:
+## Stops and landmark props sit on these, so the rover and crew stand level. A pad on the
+## shore fills in the water under it. With [param lock], later edits (props, roads) leave the
+## flat part alone, so a stop stays level.
+func level_pad(xz: Vector2, radius_m: float, lock := false) -> void:
 	var target := height_at_world(xz.x, xz.y)
 	if target <= WATER_Y + 0.05:
 		return   # on water or sea ice: already flat
 	var reach := radius_m + grade_falloff_m
-	_edit_heights(Rect2(xz - Vector2.ONE * reach, Vector2.ONE * reach * 2.0), func(p: Vector2, h: float) -> float:
+	var box := Rect2(xz - Vector2.ONE * reach, Vector2.ONE * reach * 2.0)
+	_edit_heights(box, func(p: Vector2, h: float) -> float:
 		var w := 1.0 - smoothstep(radius_m, reach, p.distance_to(xz))
-		return lerpf(h, target, w))
+		return lerpf(maxf(h, WATER_Y), target, w), null, true)
+	if lock:
+		_for_vertices(box, func(i: int, p: Vector2) -> void:
+			if p.distance_to(xz) <= radius_m:
+				_locked[i] = true)
 
 
 ## Grades a road from a to b: the ground's own profile along the line, smoothed over
@@ -575,18 +606,30 @@ static func _box_blur(v: PackedFloat32Array, r: int) -> PackedFloat32Array:
 	return out
 
 
+## Calls [param fn](vertex index, world xz) for every grid vertex inside [param box].
+func _for_vertices(box: Rect2, fn: Callable) -> void:
+	var lo := Vector2i(((box.position - _grid_origin) / vertex_spacing).floor()).clamp(Vector2i.ZERO, Vector2i(_gw - 1, _gh - 1))
+	var hi := Vector2i(((box.end - _grid_origin) / vertex_spacing).ceil()).clamp(Vector2i.ZERO, Vector2i(_gw - 1, _gh - 1))
+	for gy in range(lo.y, hi.y + 1):
+		for gx in range(lo.x, hi.x + 1):
+			fn.call(gy * _gw + gx, _grid_origin + Vector2(gx, gy) * vertex_spacing)
+
+
 ## Runs [param fn](world xz, height) -> new height on every land vertex in [param box],
 ## writing into our grid and into Terrain3D. The mesh refreshes once, at the end of the frame.
-## [param done]: vertex indices already edited in this pass (skipped), for overlapping boxes.
-func _edit_heights(box: Rect2, fn: Callable, done := {}) -> void:
+## Skips locked stop pads. [param done]: vertex indices already edited in this pass (skipped),
+## for overlapping boxes. [param fill_water]: also edit sea-floor vertices (shore pads).
+func _edit_heights(box: Rect2, fn: Callable, done: Variant = null, fill_water := false) -> void:
+	if done == null:
+		done = {}
 	var lo := Vector2i(((box.position - _grid_origin) / vertex_spacing).floor()).clamp(Vector2i.ZERO, Vector2i(_gw - 1, _gh - 1))
 	var hi := Vector2i(((box.end - _grid_origin) / vertex_spacing).ceil()).clamp(Vector2i.ZERO, Vector2i(_gw - 1, _gh - 1))
 	for gy in range(lo.y, hi.y + 1):
 		for gx in range(lo.x, hi.x + 1):
 			var i := gy * _gw + gx
 			var old := _heights[i]
-			if old <= WATER_Y or done.has(i):
-				continue   # leave the sea floor alone
+			if (old <= WATER_Y and not fill_water) or done.has(i) or _locked.has(i):
+				continue
 			done[i] = true
 			var p := _grid_origin + Vector2(gx, gy) * vertex_spacing
 			var h: float = fn.call(p, old)
@@ -687,8 +730,10 @@ func keep_clear(xz: Vector2, radius_m: float) -> void:
 		scatter.keep_clear(xz, radius_m)
 
 
-## Keeps a trail clear: grades a smooth road between two stops and keeps scatter off it.
+## Keeps a trail clear: grades a smooth road between two stops (unless the trail_map already
+## shaped the roads at build time) and keeps scatter off it.
 func keep_clear_line(a: Vector2, b: Vector2, radius_m: float) -> void:
-	grade_trail(a, b, radius_m)
+	if trail_map == null:
+		grade_trail(a, b, radius_m)
 	if scatter:
 		scatter.keep_clear_line(a, b, radius_m)

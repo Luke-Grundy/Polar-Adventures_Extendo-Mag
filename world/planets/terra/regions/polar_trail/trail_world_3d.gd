@@ -289,6 +289,7 @@ func _on_progressed(edge: TrailEdge, km_done: float) -> void:
 func _on_arrived(landmark_id: StringName) -> void:
 	GameState.current_landmark_id = landmark_id
 	camera_rig.micro_zoom = 1
+	_tilt_to_ground(rover)   # settle on the stop's level pad (the last drive step can't tilt)
 	_place_crew()
 	GameState.visited.append(landmark_id)
 	EventBus.landmark_reached.emit(landmark_id)
@@ -502,8 +503,11 @@ func build_default_nodes() -> void:
 ## Pitches and rolls a vehicle so it sits on the slope under it instead of cutting into it.
 func _tilt_to_ground(node: Node3D, half_length := 3.0) -> void:
 	var p := node.position
-	var fwd := node.global_transform.basis.z.normalized()
-	var side := node.global_transform.basis.x.normalized()
+	# heading only: flatten the current axes, or an old tilt would carry over onto flat ground
+	var fwd := Vector3(node.global_transform.basis.z.x, 0.0, node.global_transform.basis.z.z).normalized()
+	var side := Vector3.UP.cross(fwd).normalized()
+	if node.global_transform.basis.x.dot(side) < 0.0:
+		side = -side   # keep the model's own handedness
 	var front := _ground_y(p + fwd * half_length)
 	var back := _ground_y(p - fwd * half_length)
 	var right := _ground_y(p + side * half_length * 0.5)

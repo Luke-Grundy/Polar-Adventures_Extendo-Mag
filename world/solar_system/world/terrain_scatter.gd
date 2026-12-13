@@ -141,6 +141,9 @@ func _place(ring_name: String, slot: int, p: Vector3, rng: RandomNumberGenerator
 			if not BOULDER_SLOTS.has(slot):
 				return []
 			var s := rng.randf_range(1.5, 5.0)
+			for side in [Vector2(s, 0), Vector2(-s, 0), Vector2(0, s), Vector2(0, -s)]:
+				if is_clear_blocked(Vector2(p.x, p.z) + side):
+					return []   # a big rock must not reach onto a trail or stop
 			var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.6, 1.3), s))
 			return ["rock", Transform3D(b, p - Vector3(0, s * 0.2, 0))]
 	return []
