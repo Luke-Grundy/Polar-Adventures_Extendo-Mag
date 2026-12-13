@@ -12,6 +12,13 @@ static func spawn(role: String) -> Node3D:
 	var scene: PackedScene = load("res://assets/models/crew/%s.glb" % role)
 	var root: Node3D = scene.instantiate()
 	root.name = role
+	stylize(root)
+	return root
+
+
+## Gives an already-instanced crew model the shared toon material and looping clips
+## (used for crew saved in scenes, e.g. trail_world_3d.tscn's Crew node).
+static func stylize(root: Node) -> void:
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
 		var mesh: Mesh = mi.mesh
 		for s in mesh.get_surface_count():
@@ -23,7 +30,6 @@ static func spawn(role: String) -> Node3D:
 		for n in LOOPING:
 			if ap.has_animation(n):
 				ap.get_animation(n).loop_mode = Animation.LOOP_LINEAR
-	return root
 
 
 static func anim_player(root: Node) -> AnimationPlayer:

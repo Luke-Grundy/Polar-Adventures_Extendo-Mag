@@ -1,0 +1,59 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/render/pixel_world_view.gd" id="1_ry6ef"]
+[ext_resource type="Shader" path="res://assets/shaders/outline_material.gdshader" id="2_7b8j6"]
+
+[sub_resource type="Environment" id="Environment_10hdh"]
+background_mode = 1
+background_color = Color(0.043137256, 0.07058824, 0.1254902, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.55, 0.65, 0.8, 1)
+ambient_light_energy = 0.35
+tonemap_mode = 2
+tonemap_exposure = 0.9
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ldyqv"]
+render_priority = 0
+shader = ExtResource("2_7b8j6")
+shader_parameter/shadow_strength = 0.5
+shader_parameter/highlight_strength = 0.2
+
+[sub_resource type="QuadMesh" id="QuadMesh_2do0b"]
+
+[node name="PixelWorldView" type="SubViewportContainer" unique_id=1989255570]
+texture_filter = 1
+offset_right = 640.0
+offset_bottom = 360.0
+stretch = true
+script = ExtResource("1_ry6ef")
+
+[node name="SubViewport" type="SubViewport" parent="." unique_id=364591211]
+positional_shadow_atlas_size = 0
+size = Vector2i(640, 360)
+
+[node name="World" type="Node3D" parent="SubViewport" unique_id=2008657497]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="SubViewport/World" unique_id=2129233123]
+environment = SubResource("Environment_10hdh")
+
+[node name="Sun" type="DirectionalLight3D" parent="SubViewport/World" unique_id=625129514]
+transform = Transform3D(0.8660254, 0.38302222, -0.32139382, 0, 0.64278764, 0.76604444, 0.5, -0.66341394, 0.5566704, 0, 0, 0)
+light_color = Color(1, 0.95, 0.85, 1)
+light_energy = 2.2
+shadow_enabled = true
+directional_shadow_mode = 0
+directional_shadow_max_distance = 120.0
+
+[node name="Camera3D" type="Camera3D" parent="SubViewport/World" unique_id=1680599044]
+transform = Transform3D(0.70710677, -0.35355338, 0.6123724, 0, 0.8660254, 0.5, -0.70710677, -0.35355338, 0.6123724, 0, 0, 0)
+projection = 1
+size = 7.5
+near = 0.5
+far = 400.0
+
+[node name="Outline" type="MeshInstance3D" parent="SubViewport/World/Camera3D" unique_id=1924276180]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
+material_override = SubResource("ShaderMaterial_ldyqv")
+cast_shadow = 0
+extra_cull_margin = 16384.0
+mesh = SubResource("QuadMesh_2do0b")

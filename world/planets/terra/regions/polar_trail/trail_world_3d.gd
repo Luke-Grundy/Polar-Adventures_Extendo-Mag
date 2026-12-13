@@ -11,7 +11,7 @@ const ROUTE_DRIVEN := Color(1.0, 0.95, 0.7)
 
 var region: RegionInfo
 var trail_map: TrailMap
-var travel := RoverTravel.new()
+var travel  # RoverTravel node (untyped: its script uses autoloads, see CLAUDE.md)
 ## Integer zoom step while driving (1 m = 48 / DRIVE_ZOOM px); landmarks show at zoom 1.
 const DRIVE_ZOOM := 2
 const PLANET_TERRAIN_SCRIPT := "res://world/solar_system/world/planet_terrain_3d.gd"
@@ -28,68 +28,65 @@ const CLEAR_TRAIL_M := 3.0
 ## Crew walking speed (m/s), matched to the walk clip's stride.
 const CREW_WALK_SPEED := 1.4
 
-var view := PixelWorldView.new()
+var view: PixelWorldView
 ## PlanetTerrain3D (Terrain3D plugin) when the extension is loaded, else the RegionTerrain3D
 ## stand-in. Both offer build(), height_at(map_pos) and map_to_world(map_pos).
 var terrain: Node3D
 var rover: Node3D
-var crew := Node3D.new()
+var crew: Node3D
+var _landmarks: Node3D
+var _terrain_root: Node3D
 var _prop_offset := {}  # landmark id -> Vector2 metres
-var _routes := MeshInstance3D.new()
-var _labels := Control.new()
+var _routes: MeshInstance3D
+var _labels: Control
 var _driven: Array[TrailEdge] = []
-var _overlay := CrtOverlay.new()
+var _overlay: CrtOverlay
 
 @onready var hud: TrailHud = $TrailHud
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	if not has_node("View"):
+		build_default_nodes()
+	view = $View
+	_terrain_root = $View/SubViewport/World/Terrain
+	_landmarks = $View/SubViewport/World/Landmarks
+	rover = $View/SubViewport/World/Rover
+	crew = $View/SubViewport/World/Crew
+	_routes = $View/SubViewport/World/Routes
+	_labels = $Labels
+	_overlay = $CrtOverlay
+	travel = $RoverTravel
+
 	region = GameState.current_region()
 	trail_map = GameState.trail_map if GameState.trail_map else region.trail_map
 	var planet := DataRegistry.get_planet(GameState.planet_id)
 
-	add_child(view)
-	move_child(view, 0)
 	if ClassDB.class_exists(&"Terrain3D"):
 		# loaded by path so this script still parses when the extension is missing
-		terrain = load(PLANET_TERRAIN_SCRIPT).create_for(planet, region, view.world, view.camera)
+		terrain = load(PLANET_TERRAIN_SCRIPT).create_for(planet, region, _terrain_root, view.camera)
 	else:
 		terrain = RegionTerrain3D.new()
+		_terrain_root.add_child(terrain)
 		terrain.build(PolarTerrain.region_sampler(planet, region))
-		view.world.add_child(terrain)
 	for landmark in trail_map.landmarks:
 		var prop := PropFactory.make(landmark.icon, hash(landmark.id))
 		prop.rotation.y = float(hash(landmark.id) % 628) / 100.0
-		view.world.add_child(prop)
+		_landmarks.add_child(prop)
 		# set the prop back from the stop, by its own size, so the rover parks beside it
 		var reach := _footprint_radius(prop) + PROP_GAP_M
 		_prop_offset[landmark.id] = PROP_DIRECTION * reach
 		prop.position = terrain.map_to_world(landmark.map_position + _prop_offset[landmark.id] * RegionTerrain3D.PX_PER_M)
 	_clear_scatter()
-	rover = PropFactory.rover()
-	view.world.add_child(rover)
 	rover.position = terrain.map_to_world(trail_map.get_landmark(GameState.current_landmark_id).map_position)
 	_build_crew()
-	view.world.add_child(crew)
 	_place_crew()
-	var route_mat := StandardMaterial3D.new()
-	route_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	route_mat.vertex_color_use_as_albedo = true
-	_routes.material_override = route_mat
 	_routes.mesh = ImmediateMesh.new()
-	view.world.add_child(_routes)
-
-	_labels.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_labels.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_labels.draw.connect(_draw_labels)
-	add_child(_labels)
-	move_child(_labels, 1)
 
 	travel.trail_map = trail_map
 	travel.event_deck = region.event_deck
 	travel.km_per_second = 30.0
-	add_child(travel)
 	travel.progressed.connect(_on_progressed)
 	travel.event_happened.connect(func(text: String, _e): hud.flash_event(text); EventBus.travel_event.emit(text))
 	travel.arrived.connect(_on_arrived)
@@ -102,7 +99,6 @@ func _ready() -> void:
 	hud.question_bank = region.question_bank
 	hud.show_supplies(GameState.inventory)
 	GameState.inventory.changed.connect(func(_id, _n): hud.show_supplies(GameState.inventory))
-	add_child(_overlay)
 	_overlay.set_grid(10000.0, Vector2.ZERO, 0.0)
 	_overlay.flash(0.5)
 	EventBus.region_entered.emit(region.id)
@@ -236,16 +232,18 @@ func _draw_labels() -> void:
 # --- crew ---------------------------------------------------------------------------------------
 
 ## One model per role (the player's role first), standing beside the rover at each stop.
+## The saved Crew node holds one model per role; the player's role goes first, and each model
+## gets the shared toon materials and looping clips.
 func _build_crew() -> void:
-	crew.name = "Crew"
-	var roles: Array[StringName] = []
-	if GameState.crew_role:
-		roles.append(GameState.crew_role.id)
-	for role in DataRegistry.crew_roles:
-		if role.id not in roles:
-			roles.append(role.id)
-	for role_id in roles:
-		crew.add_child(CrewModel.spawn(String(role_id)))
+	var by_role := {}
+	for member in crew.get_children():
+		by_role[StringName(member.name.to_snake_case())] = member
+		CrewModel.stylize(member)
+	if GameState.crew_role and by_role.has(GameState.crew_role.id):
+		crew.move_child(by_role[GameState.crew_role.id], 0)
+	for role in DataRegistry.crew_roles:  # roles added as data but missing from the scene
+		if not by_role.has(role.id):
+			crew.add_child(CrewModel.spawn(String(role.id)))
 
 
 func _place_crew() -> void:
@@ -311,3 +309,48 @@ func _footprint_radius(node: Node3D) -> float:
 	if first:
 		return 3.0
 	return maxf(box.size.x, box.size.z) * 0.5
+
+
+## Builds the default node tree (tools/bake_scenes.gd saves it as trail_world_3d.tscn).
+func build_default_nodes() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var v := PixelWorldView.create()
+	v.name = "View"
+	add_child(v)
+	var w: Node3D = v.get_node("SubViewport/World")
+	for holder in ["Terrain", "Landmarks"]:
+		var n := Node3D.new()
+		n.name = holder
+		w.add_child(n)
+	var r := PropFactory.rover()
+	r.name = "Rover"
+	w.add_child(r)
+	var c := Node3D.new()
+	c.name = "Crew"
+	w.add_child(c)
+	for role_id in CrewModel.ROLES:
+		var member: Node3D = (load("res://assets/models/crew/%s.glb" % role_id) as PackedScene).instantiate()
+		member.name = String(role_id).to_pascal_case()
+		c.add_child(member)
+	var routes := MeshInstance3D.new()
+	routes.name = "Routes"
+	var route_mat := StandardMaterial3D.new()
+	route_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	route_mat.vertex_color_use_as_albedo = true
+	routes.material_override = route_mat
+	w.add_child(routes)
+	var labels := Control.new()
+	labels.name = "Labels"
+	labels.set_anchors_preset(Control.PRESET_FULL_RECT)
+	labels.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(labels)
+	var rt: Node = load("res://systems/travel/rover_travel.gd").new()
+	rt.name = "RoverTravel"
+	add_child(rt)
+	var overlay := CrtOverlay.new()
+	overlay.name = "CrtOverlay"
+	add_child(overlay)
+	var h: Node = (load("res://ui/hud/trail_hud.tscn") as PackedScene).instantiate()
+	h.name = "TrailHud"
+	add_child(h)
