@@ -5,7 +5,7 @@ extends SceneTree
 ##   godot --path . -s tools/perf_probe.gd                       # on Luke's PC (real GPU)
 ##   xvfb-run -a godot --path . --rendering-driver vulkan -s tools/perf_probe.gd   # cloud
 ##
-## Env: SEED (default "aurora"), FRAMES per stage (default 240), OUT (default
+## Env: SEED (default "aurora"), SECONDS per stage (default 3; fly-ins run until they finish), OUT (default
 ## res://.perf/perf_<renderer>.json; .perf/ is git-ignored), SKIP_DRIVE=1 skips driving stages
 ## (cloud llvmpipe can crash once Terrain3D is seen through a moving perspective camera).
 ##
@@ -19,7 +19,9 @@ extends SceneTree
 
 const STAGES_NOTE := "frame/script/rcpu/gpu in ms: avg, p95, max"
 
-var _frames := 240
+var _seconds := 3.0
+## Scrub stage length in frames (the rover is moved by hand once per frame).
+const SCRUB_FRAMES := 240
 var _results: Array[Dictionary] = []
 var _loads := {}
 var _last_usec := 0
@@ -52,7 +54,7 @@ func _wait(frames: int) -> void:
 func _go() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
-	_frames = int(_env("FRAMES", "240"))
+	_seconds = float(_env("SECONDS", "3"))
 	var seed_text := _env("SEED", "aurora")
 	var skip_drive := _env("SKIP_DRIVE", "0") == "1"
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
@@ -118,10 +120,12 @@ func _go() -> void:
 		# scrub the rover along the trail instead of driving it (Micro only)
 		trail.camera_rig.set_mode(CameraRig.Mode.MICRO, true)
 		await _measure("trail Micro scrub", world_vp, Callable(), func(i: int):
-			trail._on_progressed(edge, edge.distance_km * float(i) / _frames))
+			trail._on_progressed(edge, edge.distance_km * float(i) / SCRUB_FRAMES))
 	else:
 		trail.travel.paused = false
+		t0 = Time.get_ticks_usec()
 		trail._drive(edge)
+		_loads["drive_start_ms"] = (Time.get_ticks_usec() - t0) / 1000.0
 		trail.camera_rig.set_mode(CameraRig.Mode.MICRO, true)
 		await _measure("trail Micro driving", world_vp)
 		trail.camera_rig.set_mode(CameraRig.Mode.MACRO, true)
@@ -132,8 +136,10 @@ func _go() -> void:
 	quit()
 
 
-## Samples [member _frames] frames (or until [param done] returns true, at least 10 frames).
-## [param step] runs before each frame with the frame index.
+## Samples frames for [member _seconds], or, with [param done], until it returns true (at most
+## 30 s). Time-based so a fast PC measures the same moments as a slow one: a fly-in is measured
+## to its end, including the stage change. [param step] runs before each frame (frame index) and
+## then the stage lasts SCRUB_FRAMES frames.
 func _measure(name: String, sub_vp: SubViewport, done := Callable(), step := Callable()) -> void:
 	if sub_vp != null:
 		RenderingServer.viewport_set_measure_render_time(sub_vp.get_viewport_rid(), true)
@@ -145,7 +151,10 @@ func _measure(name: String, sub_vp: SubViewport, done := Callable(), step := Cal
 	var objects := 0
 	var prims := 0
 	_last_usec = Time.get_ticks_usec()
-	for i in _frames:
+	var start := Time.get_ticks_usec()
+	var limit := (30.0 if done.is_valid() else _seconds) * 1000000.0
+	var i := 0
+	while true:
 		if step.is_valid():
 			step.call(i)
 		await process_frame
@@ -164,7 +173,14 @@ func _measure(name: String, sub_vp: SubViewport, done := Callable(), step := Cal
 		draws = maxi(draws, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
 		objects = maxi(objects, int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)))
 		prims = maxi(prims, int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)))
-		if done.is_valid() and i >= 10 and done.call():
+		i += 1
+		if step.is_valid():
+			if i >= SCRUB_FRAMES:
+				break
+		elif done.is_valid():
+			if i >= 10 and done.call():
+				break
+		if Time.get_ticks_usec() - start > limit:
 			break
 	_results.append({
 		"stage": name, "frames": frame_ms.size(),
