@@ -24,7 +24,7 @@ extends RefCounted
 ##   "quiz"               which questions get asked
 ##   "narrative"          which crew member arrival text mentions
 ##   "camera"             any camera shake or idle drift
-##   "rover_condition"    starting wear on the rover (wheels, hull, battery, call sign)
+##   "rover"              rover wear (wheels, hull, battery) and call sign
 
 
 ## Seed for one named stream. 64-bit SplitMix64 mix of the world seed and the name's hash:

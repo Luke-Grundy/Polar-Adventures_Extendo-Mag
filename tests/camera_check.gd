@@ -17,7 +17,12 @@ func _initialize() -> void:
 	state.new_run(registry.crew_roles[0], PackedStringArray(["A", "B", "C", "D", "E"]), &"spring", &"mountain_pass", region.trail_map)
 	var scene: Node = load(region.scene_path).instantiate()
 	root.add_child(scene)
-	await _frames(5)
+	# the scene builds the landscape behind a loading curtain: wait for it
+	for i in 900:
+		await process_frame
+		if scene.terrain != null and scene.is_processing():
+			break
+	await _frames(3)
 	var rig: CameraRig = scene.camera_rig
 	var view: PixelWorldView = scene.view
 	scene.travel.paused = true

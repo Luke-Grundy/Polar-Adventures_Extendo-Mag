@@ -59,8 +59,7 @@ func new_cargo() -> Inventory:
 	return cargo
 
 
-## This run's rover wear, rolled from the run seed (same seed, same rover).
-## TODO(Integration): switch to the universal seed once it lands; only this line changes.
+## This run's rover wear, rolled from the world seed's "rover" stream (same seed, same rover).
 func rover_condition() -> RoverCondition:
 	return RoverCondition.roll(rover_spec(), world_seed) if rover_spec() else null
 

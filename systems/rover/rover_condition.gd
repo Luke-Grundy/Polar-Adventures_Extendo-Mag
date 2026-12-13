@@ -12,11 +12,13 @@ var battery := 1.0
 var call_sign := ""
 
 
+## The rover's stream of the universal world seed (core/seeds.gd).
+const SEED_STREAM := "rover"
 
 
-static func roll(spec: RoverSpec, run_seed: int) -> RoverCondition:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = Seeds.derive(run_seed, "rover_condition")   # world seed stream, see core/seeds.gd
+## [param world_seed] is the run's universal world seed (GameState.world_seed).
+static func roll(spec: RoverSpec, world_seed: int) -> RoverCondition:
+	var rng := Seeds.rng(world_seed, SEED_STREAM)
 	var c := RoverCondition.new()
 	for i in spec.wheel_count:
 		c.wheels.append(snappedf(rng.randf_range(spec.worst_wheel, 1.0), 0.01))

@@ -1,7 +1,8 @@
 @tool
 class_name TrailGenerator
 extends RefCounted
-## Builds a new TrailMap for a region from a seed: crash sites near the edge of the map, points
+## Builds a new TrailMap for a region from a seed: the fuel depot in the centre, crash sites in a
+## ring near the edge of the map around it, points
 ## of interest on the square grid matched to the terrain under them, and one-way trails that always
 ## lead closer to the goal (so there are no loops and every place can reach the depot).
 ##
@@ -14,6 +15,10 @@ var templates: Array[LandmarkTemplate] = []
 var crash_sites := 4
 var points_of_interest := 9
 var max_links := 3
+## Crash-site ring around the depot, as a fraction of the half map size (1 = touching the edge).
+var ring_radius := 0.8
+## Random turn added to each crash site's angle on the ring, in radians.
+var ring_jitter := 0.35
 
 var _rng := RandomNumberGenerator.new()
 
@@ -31,11 +36,16 @@ func generate(seed_value: int, biome_at: Callable, goal_pos: Vector2) -> TrailMa
 	map.landmarks.append(goal)
 	used[GridRef.cell_of(goal_pos)] = true
 
-	# Crash sites: spread across the bottom rows, on solid ground or ice.
+	# Crash sites: evenly spaced on a ring around the depot (seeded start angle and jitter), each
+	# on the nearest free cell of solid ground or ice.
 	var crash_template := _first(Landmark.Kind.LANDING_SITE)
-	var columns := _spread(crash_sites, 1, 14)
-	for i in columns.size():
-		var cell := _find_cell(Vector2i(columns[i], 8), Rect2i(columns[i] - 1, 7, 3, 3), biome_at, used)
+	var start_angle := _rng.randf() * TAU
+	var half := MAP_SIZE * 0.5
+	for i in crash_sites:
+		var angle := start_angle + TAU * i / crash_sites + _rng.randf_range(-ring_jitter, ring_jitter)
+		var target := goal_pos + Vector2(cos(angle) * half.x, sin(angle) * half.y) * ring_radius
+		var preferred := GridRef.cell_of(target.clamp(Vector2.ZERO, MAP_SIZE - Vector2.ONE))
+		var cell := _find_cell(preferred, Rect2i(preferred - Vector2i(2, 2), Vector2i(5, 5)), biome_at, used)
 		if cell.x < 0:
 			continue
 		used[cell] = true
@@ -45,12 +55,12 @@ func generate(seed_value: int, biome_at: Callable, goal_pos: Vector2) -> TrailMa
 		site.landing_blurb = _blurb_for(biome_at.call(pos))
 		map.landmarks.append(site)
 
-	# Points of interest: random free cells between the crash sites and the goal.
+	# Points of interest: random free cells between the crash sites and the depot.
 	var attempts := 0
 	var placed := 0
 	while placed < points_of_interest and attempts < 400:
 		attempts += 1
-		var cell := Vector2i(_rng.randi_range(1, 14), _rng.randi_range(1, 7))
+		var cell := Vector2i(_rng.randi_range(1, 14), _rng.randi_range(1, 8))
 		if used.has(cell) or _near_used(cell, used):
 			continue
 		var pos := _cell_centre(cell) + Vector2(_rng.randf_range(-8, 8), _rng.randf_range(-8, 8))
@@ -192,13 +202,6 @@ func _coastal(pos: Vector2, biome_at: Callable) -> bool:
 			return true
 	return false
 
-
-func _spread(count: int, from: int, to: int) -> Array[int]:
-	var result: Array[int] = []
-	for i in count:
-		var t := (i + 0.5) / count
-		result.append(clampi(int(round(lerpf(from, to, t))) + _rng.randi_range(-1, 1), from, to))
-	return result
 
 
 static func _cell_centre(cell: Vector2i) -> Vector2:
