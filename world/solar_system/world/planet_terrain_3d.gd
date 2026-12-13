@@ -1,43 +1,71 @@
 class_name PlanetTerrain3D
 extends Node3D
-## A region of a generated planet as real Terrain3D ground (Planets and Terrain team).
-## Drop-in for RegionTerrain3D: same build(sampler) / height_at(map_pos) / map_to_world(map_pos),
-## same scale (trail map 640x400 px, 4 px = 1 m, so the region is 160 x 100 m).
+## A region of a generated planet as real Terrain3D ground, at landscape scale.
+## Owner: Planets and Terrain team. Drop-in for RegionTerrain3D (same build / height_at /
+## map_to_world), but the trail map is stretched over kilometres instead of metres.
 ##
-## Heights and biomes come from the planet's TerrainGenerator through the region sampler, so the
-## ground matches the pixel planet and the polar map. "Texture is the data": the Terrain3D control
-## map stores one ground texture per metre (TerrainStyle.Tex, from the biome), and gameplay reads it
-## back with texture_at(). Ground, props and grass all use Luke's shader stack:
-##   ground -> Terrain3D's shader + the same 3-cut toon light() as toon_shader
-##   props  -> PixelMaterials.toon, grass -> PixelMaterials.grass, water -> PixelMaterials.water
+## SCALE
+##   The trail map is 640 x 400 px. One map pixel covers [member metres_per_px] metres
+##   (default 25 m), so the region is 16 x 10 km, with tall mountains and wide plains.
+##   Objects (rover, crew, props) stay real size, so the world feels vast around them.
+##   Use [member px_per_m] when converting metres to map pixels (e.g. offsets near a stop).
 ##
-## Usage (inside any World3D, e.g. PixelWorldView.world):
-##   var terrain := PlanetTerrain3D.new()
-##   view.world.add_child(terrain)          # add first: Terrain3D needs to be in the tree
-##   terrain.build(PolarTerrain.region_sampler(planet, region))
-##   terrain.set_camera(view.camera)        # clipmap follows the view
-## or in one call: PlanetTerrain3D.create_for(planet, region, view.world, view.camera)
+## HOW IT IS BUILT (build())
+##   1. sample    - ask the planet generator for height + biome on a coarse grid (one sample
+##                  every SAMPLE_PX map pixels), via the region sampler from PolarTerrain.
+##   2. heights   - upscale to the Terrain3D vertex grid (vertex_spacing m) and add ridged
+##                  crag noise, strongest on mountains, so slopes break into cliffs.
+##   3. textures  - one ground texture per vertex from the biome (TerrainStyle.Tex), with a
+##                  noise wobble so biome borders are organic, not stair-steps.
+##                  "Texture is the data": texture_at() reads the biome back from Terrain3D.
+##   4. Terrain3D - import heights + control map; the ground gets toon_shader's 3-cut light().
+##   5. water + TerrainScatter (trees, rocks and grass streamed around the camera).
+##
+## USE (inside any World3D, e.g. PixelWorldView.world)
+##   var terrain := PlanetTerrain3D.create_for(planet, region, view.world, view.camera)
+##   rover.position = terrain.map_to_world(map_pos)
+##   terrain.keep_clear(Vector2(x, z), radius_m)   # no trees on stops / trails
 
-const PX_PER_M := 4.0
-const SIZE_M := Vector2(160, 100)
-## Extra ground sampled past each edge so the view never sees the end of the world.
-const MARGIN_M := 48
-const WATER_Y := -0.25
-const SEA_ICE_Y := 0.12
-const GRASS_TEXELS_PER_M := 48.0
+# --- tunables (Inspector, or set in code before build()) ---------------------------------
 
-## Relief: land height in metres for generator height 1.0 (RegionTerrain3D used 5).
-@export var land_height := 9.0
-@export var detail_height := 0.6
-@export var grass_per_m2 := 2
+## Metres covered by one trail-map pixel. 25 -> a 16 x 10 km region.
+@export var metres_per_px := 25.0
+## Height in metres of the highest generator mountains (generator height 1.0).
+@export var land_height := 650.0
+## Depth in metres of the deepest sea floor.
+@export var sea_depth := 40.0
+## Crag detail on mountains, as a fraction of land_height.
+@export var crag_strength := 0.18
+## Distance between Terrain3D vertices (m). Bigger = chunkier facets and faster builds.
+@export var vertex_spacing := 8.0
+## Extra ground around the region so the horizon never shows the edge (m).
+@export var margin_m := 1000.0
+## Ground texture density. 48 = one texel per screen pixel at the closest zoom; lower reads
+## calmer from the wide cameras (textures are 32 x 32).
+@export var texels_per_m := 8.0
+## Stream trees, rocks and grass around the camera (TerrainScatter).
 @export var props_enabled := true
 
+const MAP_SIZE_PX := Vector2(640, 400)
+## The generator is sampled once every SAMPLE_PX map pixels; heights are upscaled from there.
+const SAMPLE_PX := 2.0
+const WATER_Y := 0.0
+const SEA_ICE_Y := 0.6
+const REGION_SIZE := 256
+
+## Map pixels per metre (inverse of metres_per_px), for code that turns metres into map px.
+var px_per_m: float:
+	get: return 1.0 / metres_per_px
+
 var terrain: Terrain3D
-var _heights := PackedFloat32Array()   # 1 m grid over SIZE_M + margins
-var _slots := PackedByteArray()        # TerrainStyle.Tex per metre
-var _w := 0
-var _h := 0
+var scatter: TerrainScatter
 var _seed := 0
+# Vertex grid: one value per Terrain3D vertex, starting at world x/z _grid_origin.
+var _heights := PackedFloat32Array()
+var _slots := PackedByteArray()
+var _gw := 0
+var _gh := 0
+var _grid_origin := Vector2.ZERO
 
 
 ## One call: build the region's ground into [param parent] and follow [param camera].
@@ -55,104 +83,226 @@ static func create_for(planet: PlanetInfo, region: RegionInfo, parent: Node3D, c
 ## [param sampler]: Callable(map_pos: Vector2) -> Vector2(height, biome), as PolarTerrain makes.
 func build(sampler: Callable) -> void:
 	var t0 := Time.get_ticks_msec()
-	_w = int(SIZE_M.x) + 2 * MARGIN_M
-	_h = int(SIZE_M.y) + 2 * MARGIN_M
-	_heights.resize(_w * _h)
-	_slots.resize(_w * _h)
-	var biomes := PackedInt32Array()
-	biomes.resize(_w * _h)
-	var detail := FastNoiseLite.new()
-	detail.seed = _seed + 99
-	detail.frequency = 0.09
-	detail.fractal_octaves = 2
-	for y in _h:
-		for x in _w:
-			var m := Vector2(x - MARGIN_M, y - MARGIN_M)   # pixel = Terrain3D vertex
-			var s: Vector2 = sampler.call(m * PX_PER_M)
-			var b := int(s.y)
-			var i := y * _w + x
-			biomes[i] = b
-			_heights[i] = _height_for(s.x, b, detail.get_noise_2d(m.x, m.y))
-			_slots[i] = TerrainStyle.BIOME_TEXTURE.get(b, TerrainStyle.Tex.TUNDRA)
-	_build_terrain(biomes)
+	var coarse := _sample(sampler)
+	_build_heights(coarse)
+	_build_textures(coarse)
+	_create_terrain()
 	_add_water()
-	var n_grass := _scatter_grass()
-	var n_props := _scatter_props() if props_enabled else 0
-	print("[PlanetTerrain3D] %dx%d m, %d grass, %d props, %d ms" % [_w, _h, n_grass, n_props, Time.get_ticks_msec() - t0])
+	if props_enabled:
+		scatter = TerrainScatter.new()
+		scatter.name = "Scatter"
+		add_child(scatter)
+		scatter.setup(self, _seed)
+	print("[PlanetTerrain3D] %.1f x %.1f km region, %d x %d vertices at %.0f m, %d ms" % [
+		size_m().x / 1000.0, size_m().y / 1000.0, _gw, _gh, vertex_spacing, Time.get_ticks_msec() - t0])
 
 
-## Terrain3D streams detail around a camera; point it at the view's camera.
+## Terrain3D streams detail (and the scatter streams props) around this camera.
 func set_camera(camera: Camera3D) -> void:
 	if terrain:
 		terrain.set_camera(camera)
+	if scatter:
+		scatter.camera = camera
 
 
-func _height_for(h: float, biome: int, n: float) -> float:
+## Region size in metres.
+func size_m() -> Vector2:
+	return MAP_SIZE_PX * metres_per_px
+
+
+# --- 1. sample the generator on a coarse grid ---------------------------------------------
+
+## Returns {w, h, origin (map px), step (map px), height[], biome[]}.
+func _sample(sampler: Callable) -> Dictionary:
+	var margin_px := margin_m / metres_per_px
+	var origin := -Vector2(margin_px, margin_px)
+	var w := int((MAP_SIZE_PX.x + 2 * margin_px) / SAMPLE_PX) + 2
+	var h := int((MAP_SIZE_PX.y + 2 * margin_px) / SAMPLE_PX) + 2
+	var heights := PackedFloat32Array()
+	var biomes := PackedInt32Array()
+	heights.resize(w * h)
+	biomes.resize(w * h)
+	for y in h:
+		for x in w:
+			var s: Vector2 = sampler.call(origin + Vector2(x, y) * SAMPLE_PX)
+			heights[y * w + x] = s.x
+			biomes[y * w + x] = int(s.y)
+	return {"w": w, "h": h, "origin": origin, "step": SAMPLE_PX, "height": heights, "biome": biomes}
+
+
+## Fractional coarse-grid coordinates of a world x/z point.
+func _coarse_coord(c: Dictionary, x: float, z: float) -> Vector2:
+	return (Vector2(x, z) / metres_per_px - c.origin) / c.step
+
+
+## Biome of the nearest coarse sample.
+func _coarse_biome(c: Dictionary, x: float, z: float) -> int:
+	var cc := _coarse_coord(c, x, z)
+	var biomes: PackedInt32Array = c.biome
+	return biomes[clampi(int(cc.y + 0.5), 0, c.h - 1) * c.w + clampi(int(cc.x + 0.5), 0, c.w - 1)]
+
+
+# --- 2. heights on the vertex grid ----------------------------------------------------------
+
+func _build_heights(c: Dictionary) -> void:
+	_grid_origin = Vector2(-margin_m, -margin_m)
+	_gw = int((size_m().x + 2 * margin_m) / vertex_spacing) + 1
+	_gh = int((size_m().y + 2 * margin_m) / vertex_spacing) + 1
+	# Upscale the coarse heights smoothly (cubic) so one image pixel = one vertex.
+	var cw: int = c.w
+	var ch: int = c.h
+	var small := Image.create_from_data(cw, ch, false, Image.FORMAT_RF, (c.height as PackedFloat32Array).to_byte_array())
+	var vertices_per_sample := SAMPLE_PX * metres_per_px / vertex_spacing
+	var big_w := int(round(cw * vertices_per_sample))
+	var big_h := int(round(ch * vertices_per_sample))
+	small.resize(big_w, big_h, Image.INTERPOLATE_CUBIC)
+	var up := small.get_data().to_float32_array()
+	# Image.resize maps pixel centres, so coarse sample i sits at big pixel (i + 0.5) * k - 0.5.
+	var shift := 0.5 * vertices_per_sample - 0.5
+
+	var crags := FastNoiseLite.new()
+	crags.seed = _seed + 99
+	crags.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	crags.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+	crags.fractal_octaves = 4
+	crags.frequency = 1.0 / 900.0
+	# coarse-grid position of vertex (gx, gy) = base + g * per_vertex (in coarse samples)
+	var per_vertex := vertex_spacing / (metres_per_px * SAMPLE_PX)
+	var base := _coarse_coord(c, _grid_origin.x, _grid_origin.y)
+	var biomes: PackedInt32Array = c.biome
+	_heights.resize(_gw * _gh)
+	for gy in _gh:
+		var z := _grid_origin.y + gy * vertex_spacing
+		var cy := base.y + gy * per_vertex
+		var by := clampi(int(round(cy * vertices_per_sample + shift)), 0, big_h - 1)
+		var brow := clampi(int(cy + 0.5), 0, ch - 1) * cw
+		for gx in _gw:
+			var cx := base.x + gx * per_vertex
+			var bx := clampi(int(round(cx * vertices_per_sample + shift)), 0, big_w - 1)
+			var b := biomes[brow + clampi(int(cx + 0.5), 0, cw - 1)]
+			var x := _grid_origin.x + gx * vertex_spacing
+			_heights[gy * _gw + gx] = _height_for(up[by * big_w + bx], b, crags.get_noise_2d(x, z))
+
+
+## Generator height (-1..1) + biome + crag noise -> metres.
+func _height_for(h: float, biome: int, crag: float) -> float:
 	if biome == Biomes.SEA_ICE:
 		return SEA_ICE_Y
-	if Biomes.is_water(biome):
-		return WATER_Y - 1.0 + clampf(h, -1.0, 0.0) * 2.0
-	var land := 0.2 + pow(maxf(h, 0.0), 1.3) * land_height
-	return land + n * detail_height * clampf(h * 4.0, 0.2, 1.0)
+	if h <= 0.0:
+		return WATER_Y - 2.0 + h * sea_depth
+	var land := 1.0 + pow(h, 1.4) * land_height
+	# crags grow with altitude: calm plains, broken ridges on the mountains
+	var mountain := smoothstep(0.15, 0.6, h)
+	return land + crag * crag_strength * land_height * mountain
 
 
-func _build_terrain(biomes: PackedInt32Array) -> void:
-	# control map: base = biome texture, overlay = rock, blend = slope (steep ground shows rock)
+# --- 3. one ground texture per vertex -------------------------------------------------------
+
+func _build_textures(c: Dictionary) -> void:
+	var wobble := FastNoiseLite.new()
+	wobble.seed = _seed + 5
+	wobble.frequency = 1.0 / 120.0
+	wobble.fractal_octaves = 3
+	var wobble_m := 60.0   # how far a biome border can wander (m)
+	var biomes: PackedInt32Array = c.biome
+	var cw: int = c.w
+	var ch: int = c.h
+	var to_coarse := 1.0 / (metres_per_px * SAMPLE_PX)   # metres -> coarse samples
+	var origin: Vector2 = c.origin / SAMPLE_PX
+	_slots.resize(_gw * _gh)
+	for gy in _gh:
+		var z := _grid_origin.y + gy * vertex_spacing
+		for gx in _gw:
+			var x := _grid_origin.x + gx * vertex_spacing
+			var jx := (x + wobble.get_noise_2d(x, z) * wobble_m) * to_coarse - origin.x
+			var jz := (z + wobble.get_noise_2d(z + 777.0, x) * wobble_m) * to_coarse - origin.y
+			var b := biomes[clampi(int(jz + 0.5), 0, ch - 1) * cw + clampi(int(jx + 0.5), 0, cw - 1)]
+			var slot: int = TerrainStyle.BIOME_TEXTURE.get(b, TerrainStyle.Tex.TUNDRA)
+			if slot == TerrainStyle.Tex.SAND and _heights[gy * _gw + gx] > 3.0:
+				slot = TerrainStyle.Tex.TUNDRA   # sand only on real shores: no orange rims inland
+			_slots[gy * _gw + gx] = slot
+
+
+# --- 4. Terrain3D -------------------------------------------------------------------------
+
+func _create_terrain() -> void:
+	terrain = Terrain3D.new()
+	terrain.name = "Terrain3D"
+	terrain.region_size = REGION_SIZE
+	terrain.vertex_spacing = vertex_spacing
+	terrain.mesh_size = 48
+	terrain.mesh_lods = 5
+	terrain.collision_mode = 0   # height_at() reads Terrain3D's data directly
+	add_child(terrain)
+	terrain.material.world_background = Terrain3DMaterial.NONE
+	terrain.material.texture_filtering = 1   # nearest
+	terrain.material.auto_shader = false
+	terrain.assets = Terrain3DAssets.new()
+	for slot in TerrainStyle.TEX_NAMES.size():
+		var tex := TerrainStyle.make_texture_asset(slot, _seed)
+		tex.uv_scale = texels_per_m / 32.0
+		tex.detiling_rotation = 0.0   # rotation detiling swirls at this scale
+		terrain.assets.set_texture(slot, tex)
+	var images := _padded_images()
+	var start: Vector2 = images[2]
+	terrain.data.import_images([images[0], images[1], null], Vector3(start.x, 0, start.y), 0.0, 1.0)
+	_apply_toon()
+
+
+## Heights + control map as images, padded so the import starts on a region corner
+## (Terrain3D 1.0.2 only fills every region when it does). Returns [height, control, start xz].
+func _padded_images() -> Array:
 	var levels := 8
 	var nslots := TerrainStyle.TEX_NAMES.size()
-	var table := PackedFloat32Array()
+	var table := PackedFloat32Array()   # pre-encoded control values: base slot x rock level
 	table.resize(nslots * levels)
 	for b in nslots:
 		for l in levels:
 			var u: int = Terrain3DUtil.enc_base(b) | Terrain3DUtil.enc_overlay(TerrainStyle.Tex.ROCK) \
 					| Terrain3DUtil.enc_blend(int(l * 255.0 / (levels - 1)))
 			table[b * levels + l] = Terrain3DUtil.as_float(u)
+	var region_m := REGION_SIZE * vertex_spacing
+	var start := (_grid_origin / region_m).floor() * region_m
+	var off := Vector2i(((_grid_origin - start) / vertex_spacing).round())
+	var pw := ceili(float(off.x + _gw) / REGION_SIZE) * REGION_SIZE
+	var ph := ceili(float(off.y + _gh) / REGION_SIZE) * REGION_SIZE
+	# control value per vertex: base texture + rock overlay where the ground is steep
 	var control := PackedFloat32Array()
-	control.resize(_w * _h)
-	for y in _h:
-		for x in _w:
-			var i := y * _w + x
-			var lvl := 0
-			if not Biomes.is_water(biomes[i]):
-				var hx := _heights[y * _w + mini(x + 1, _w - 1)] - _heights[i]
-				var hy := _heights[mini(y + 1, _h - 1) * _w + x] - _heights[i]
-				lvl = clampi(int((sqrt(hx * hx + hy * hy) - 0.6) * 8.0), 0, levels - 1)
+	control.resize(_gw * _gh)
+	for y in _gh:
+		for x in _gw:
+			var i := y * _gw + x
+			var h := _heights[i]
+			var dx := _heights[y * _gw + mini(x + 1, _gw - 1)] - h
+			var dz := _heights[mini(y + 1, _gh - 1) * _gw + x] - h
+			var slope := sqrt(dx * dx + dz * dz) / vertex_spacing   # metres per metre
+			var lvl := 0 if h <= WATER_Y else clampi(int((slope - 0.45) * 10.0), 0, levels - 1)
 			control[i] = table[_slots[i] * levels + lvl]
-	# Terrain3D 1.0.2 only fills every region when the import starts on a region corner, so pad
-	# the grid out to whole 256 m regions starting at (-256, -256), edge pixels repeated.
-	var rs := 256
-	var pw := (ceili(float(_w - MARGIN_M) / rs) + 1) * rs
-	var ph := (ceili(float(_h - MARGIN_M) / rs) + 1) * rs
-	var off := rs - MARGIN_M
-	var hp := PackedFloat32Array()
-	var cp := PackedFloat32Array()
-	hp.resize(pw * ph)
-	cp.resize(pw * ph)
-	for y in ph:
-		var sy := clampi(y - off, 0, _h - 1)
-		for x in pw:
-			var sx := clampi(x - off, 0, _w - 1)
-			hp[y * pw + x] = _heights[sy * _w + sx]
-			cp[y * pw + x] = control[sy * _w + sx]
-	var himg := Image.create_from_data(pw, ph, false, Image.FORMAT_RF, hp.to_byte_array())
-	var cimg := Image.create_from_data(pw, ph, false, Image.FORMAT_RF, cp.to_byte_array())
+	var hp := _pad(_heights, off, pw, ph)
+	var cp := _pad(control, off, pw, ph)
+	return [
+		Image.create_from_data(pw, ph, false, Image.FORMAT_RF, hp.to_byte_array()),
+		Image.create_from_data(pw, ph, false, Image.FORMAT_RF, cp.to_byte_array()),
+		start,
+	]
 
-	terrain = Terrain3D.new()
-	terrain.name = "Terrain3D"
-	terrain.region_size = 256
-	terrain.vertex_spacing = 1.0
-	terrain.mesh_size = 48
-	terrain.mesh_lods = 5
-	terrain.collision_mode = 0   # height_at() reads our own grid
-	add_child(terrain)
-	terrain.material.world_background = Terrain3DMaterial.NONE
-	terrain.material.texture_filtering = 1   # nearest
-	terrain.material.auto_shader = false
-	terrain.assets = Terrain3DAssets.new()
-	for slot in nslots:
-		terrain.assets.set_texture(slot, TerrainStyle.make_texture_asset(slot, _seed))
-	terrain.data.import_images([himg, cimg, null], Vector3(-rs, 0, -rs), 0.0, 1.0)
-	_apply_toon()
+
+## Copies a _gw x _gh grid into a pw x ph image at offset [param off], repeating edge pixels.
+func _pad(grid: PackedFloat32Array, off: Vector2i, pw: int, ph: int) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for y in ph:
+		var sy := clampi(y - off.y, 0, _gh - 1)
+		var row := grid.slice(sy * _gw, (sy + 1) * _gw)
+		var left := PackedFloat32Array()
+		left.resize(off.x)
+		left.fill(row[0])
+		var right := PackedFloat32Array()
+		right.resize(pw - off.x - _gw)
+		right.fill(row[_gw - 1])
+		out.append_array(left)
+		out.append_array(row)
+		out.append_array(right)
+	return out
 
 
 ## Ground toon bands: Terrain3D's own generated shader plus toon_shader's light() (3 cuts).
@@ -186,128 +336,64 @@ void light() {
 """
 
 
+# --- 5. water -----------------------------------------------------------------------------
+
 func _add_water() -> void:
 	var water := MeshInstance3D.new()
 	water.name = "Water"
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(_w, _h) + Vector2(80, 80)
+	plane.size = size_m() + Vector2(4, 4) * margin_m
 	water.mesh = plane
-	water.position = Vector3(SIZE_M.x * 0.5, WATER_Y, SIZE_M.y * 0.5)
-	water.material_override = PixelMaterials.water(Color("1d3f78"), Color(0.33, 0.6, 0.85, 0.75), plane.size / 6.0)
+	water.position = Vector3(size_m().x * 0.5, WATER_Y, size_m().y * 0.5)
+	water.material_override = PixelMaterials.water(Color("1d3f78"), Color(0.33, 0.6, 0.85, 0.75), plane.size / 24.0)
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(water)
 
 
-const GRASS_SLOTS := [TerrainStyle.Tex.GRASS, TerrainStyle.Tex.FOREST, TerrainStyle.Tex.TUNDRA,
-		TerrainStyle.Tex.SAVANNA, TerrainStyle.Tex.JUNGLE, TerrainStyle.Tex.TAIGA]
+# --- queries (RegionTerrain3D API + extras) -----------------------------------------------
 
-## Luke's grass masks (white) on Shadow_grass billboards, tinted to the ground texture's ramp.
-func _scatter_grass() -> int:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = _seed + 1405
-	var batches := {}   # Vector2i(texture index, slot) -> Array[Vector3]
-	for y in _h:
-		for x in _w:
-			var slot := _slots[y * _w + x]
-			if not GRASS_SLOTS.has(slot):
-				continue
-			for k in grass_per_m2:
-				var p := Vector3(x - MARGIN_M + rng.randf(), 0.0, y - MARGIN_M + rng.randf())
-				p.y = height_at_world(p.x, p.z) - 0.02
-				if p.y < 0.1:
-					continue
-				var key := Vector2i(rng.randi_range(1, 2) if rng.randf() < 0.25 else 0, slot)
-				if not batches.has(key):
-					batches[key] = []
-				batches[key].append(p)
-	var total := 0
-	for key: Vector2i in batches:
-		var items: Array = batches[key]
-		var tex: Texture2D = PixelMaterials.GRASS_TEXTURES[key.x]
-		var quad := QuadMesh.new()
-		quad.size = Vector2(tex.get_width(), tex.get_height()) / GRASS_TEXELS_PER_M
-		quad.center_offset = Vector3(0, quad.size.y * 0.5, 0)
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = quad
-		mm.instance_count = items.size()
-		for i in items.size():
-			mm.set_instance_transform(i, Transform3D(Basis(), items[i]))
-		var inst := MultiMeshInstance3D.new()
-		inst.name = "Grass%d_%s" % [key.x, TerrainStyle.TEX_NAMES[key.y]]
-		inst.multimesh = mm
-		inst.material_override = PixelMaterials.grass(tex, Color(TerrainStyle.RAMPS[key.y][3]))
-		inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(inst)
-		total += items.size()
-	return total
-
-
-## Low-poly props from the ground texture (PropMeshes), one MultiMesh per kind.
-func _scatter_props() -> int:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = _seed + 7
-	var buckets := {}
-	for y in range(0, _h, 2):
-		for x in range(0, _w, 2):
-			var spec := PropMeshes.prop_for_texture(_slots[y * _w + x])
-			if spec.is_empty() or rng.randf() > float(spec[1]) * 0.35:
-				continue
-			var p := Vector3(x - MARGIN_M + rng.randf() * 2.0, 0.0, y - MARGIN_M + rng.randf() * 2.0)
-			p.y = height_at_world(p.x, p.z)
-			if p.y < 0.1:
-				continue
-			var s := rng.randf_range(0.7, 1.2)
-			if not buckets.has(spec[0]):
-				buckets[spec[0]] = []
-			buckets[spec[0]].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), p))
-	var total := 0
-	for kind in buckets:
-		var list: Array = buckets[kind]
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = PropMeshes.get_mesh(kind)
-		mm.instance_count = list.size()
-		for i in list.size():
-			mm.set_instance_transform(i, list[i])
-		var inst := MultiMeshInstance3D.new()
-		inst.name = "Props_%s" % kind
-		inst.multimesh = mm
-		add_child(inst)
-		total += list.size()
-	return total
-
-
-# --- queries (RegionTerrain3D API + extras) -------------------------------------------------
-
-## Ground height in metres at world x/z (bilinear on the 1 m grid; water counts as WATER_Y).
+## Ground height in metres at world x/z (the water surface counts as ground).
 func height_at_world(x: float, z: float) -> float:
-	if _w == 0:
+	var h := NAN
+	if terrain:
+		h = terrain.data.get_height(Vector3(x, 0.0, z))   # exact: matches the drawn mesh
+	if is_nan(h):
+		h = _grid_height(x, z)
+	return maxf(h, WATER_Y)
+
+
+## Bilinear height from our own vertex grid (fallback outside Terrain3D's regions).
+func _grid_height(x: float, z: float) -> float:
+	if _gw == 0:
 		return 0.0
-	var gx := x + MARGIN_M
-	var gz := z + MARGIN_M
-	var c := clampi(int(floor(gx)), 0, _w - 2)
-	var r := clampi(int(floor(gz)), 0, _h - 2)
-	var fx := clampf(gx - c, 0.0, 1.0)
-	var fz := clampf(gz - r, 0.0, 1.0)
-	var h00 := _heights[r * _w + c]
-	var h10 := _heights[r * _w + c + 1]
-	var h01 := _heights[(r + 1) * _w + c]
-	var h11 := _heights[(r + 1) * _w + c + 1]
-	return maxf(lerpf(lerpf(h00, h10, fx), lerpf(h01, h11, fx), fz), WATER_Y)
+	var g := (Vector2(x, z) - _grid_origin) / vertex_spacing
+	var c := clampi(int(floor(g.x)), 0, _gw - 2)
+	var r := clampi(int(floor(g.y)), 0, _gh - 2)
+	var fx := clampf(g.x - c, 0.0, 1.0)
+	var fz := clampf(g.y - r, 0.0, 1.0)
+	var h0 := lerpf(_heights[r * _gw + c], _heights[r * _gw + c + 1], fx)
+	var h1 := lerpf(_heights[(r + 1) * _gw + c], _heights[(r + 1) * _gw + c + 1], fx)
+	return lerpf(h0, h1, fz)
 
 
-## Ground height under a trail-map point (map px, 4 px = 1 m).
+## Ground height under a trail-map point (map px).
 func height_at(map_pos: Vector2) -> float:
-	var m := map_pos / PX_PER_M
+	var m := map_pos * metres_per_px
 	return height_at_world(m.x, m.y)
 
 
+## Trail-map point (map px) -> world position on the ground.
 func map_to_world(map_pos: Vector2) -> Vector3:
-	return Vector3(map_pos.x / PX_PER_M, height_at(map_pos), map_pos.y / PX_PER_M)
+	var m := map_pos * metres_per_px
+	return Vector3(m.x, height_at_world(m.x, m.y), m.y)
 
 
-## The ground texture (TerrainStyle.Tex) at a world point: the biome data, read from the control map.
+## World position -> trail-map point (map px).
+func world_to_map(p: Vector3) -> Vector2:
+	return Vector2(p.x, p.z) * px_per_m
+
+
+## The ground texture (TerrainStyle.Tex) at a world point: the biome data, read from Terrain3D.
 func texture_at(p: Vector3) -> int:
 	if terrain:
 		return terrain.data.get_control_base_id(Vector3(p.x, 0.0, p.z))
@@ -317,3 +403,21 @@ func texture_at(p: Vector3) -> int:
 func texture_name_at(p: Vector3) -> String:
 	var t := texture_at(p)
 	return TerrainStyle.TEX_NAMES[t] if t >= 0 and t < TerrainStyle.TEX_NAMES.size() else ""
+
+
+## Texture slot from our own grid (fast; the scatter uses it).
+func slot_at(x: float, z: float) -> int:
+	var g := ((Vector2(x, z) - _grid_origin) / vertex_spacing).round()
+	return _slots[clampi(int(g.y), 0, _gh - 1) * _gw + clampi(int(g.x), 0, _gw - 1)]
+
+
+## Keeps trees, rocks and grass out of a circle (stops, landmark props, trails).
+func keep_clear(xz: Vector2, radius_m: float) -> void:
+	if scatter:
+		scatter.keep_clear(xz, radius_m)
+
+
+## Keeps a strip clear between two world x/z points (a trail).
+func keep_clear_line(a: Vector2, b: Vector2, radius_m: float) -> void:
+	if scatter:
+		scatter.keep_clear_line(a, b, radius_m)
