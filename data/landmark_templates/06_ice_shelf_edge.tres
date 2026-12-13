@@ -10,4 +10,9 @@ icon = &"ice_shelf"
 biomes = PackedStringArray("Ice cap", "Sea ice", "Snow")
 needs_coast = true
 weight = 1.5
-description = "The rover grinds to a halt where the frozen ocean meets a towering wall of ancient ice. Deep blue layers stretch above you, streaked with trapped air bubbles and dark sediment. Beyond the edge, the sea ice creaks and shifts with the distant groan of moving water. Look closely, and you may spot seals resting near cracks in the ice. Beneath the surface, microscopic algae grow on the underside of sea ice, forming the foundation of a food web that supports tiny organisms, Arctic cod, seals, and polar bears. Two routes lie ahead. The Cliff Face offers the more direct approach toward the fuel depot, while the Research station provides an opportunity to gather information and examine previous discoveries. The ice shelf is unstable, so choose carefully."
+description = "The rover stops where flat sea ice meets a wall of old glacier ice, blue and banded with trapped air and grit. The ice creaks as the tide lifts it. Seals rest beside cracks in the distance. Under your wheels, tiny algae grow on the bottom of the sea ice. They feed the small animals that feed Arctic cod, and the cod feed the seals and the bears that hunt them. Don't stay parked here long."
+role_notes = {
+"wildlife": "{crew} lowers a sample tube through a crack and brings up ice stained green and brown: algae, the start of the whole food web.",
+"fossils": "Dark bands in the ice wall are dust from storms long ago. {crew} chips a sample to read like tree rings.",
+"repairs": "The ice flexes under the rover. {leader} lowers the tyre pressure to spread the weight before you move on."
+}

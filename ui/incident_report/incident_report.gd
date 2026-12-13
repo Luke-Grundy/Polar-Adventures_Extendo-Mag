@@ -89,12 +89,13 @@ func _build_form() -> void:
 	panel.add_child(box)
 
 	var title := Label.new()
-	title.text = "INCIDENT REPORT"
+	var copy := NarrativeFill.copy()
+	title.text = copy.form_title
 	title.add_theme_font_size_override("font_size", 14)
 	title.add_theme_color_override("font_color", HOLO)
 	box.add_child(title)
-	box.add_child(_small("Form PA-6  //  Report no. PA-%04d" % (randi() % 10000)))
-	box.add_child(_small("Incident: research vessel stranded. Fuel exhausted. Crew safe."))
+	box.add_child(_small(NarrativeFill.fill(copy.form_code, {"number": "%04d" % (randi() % 10000)})))
+	box.add_child(_small(copy.incident_line))
 
 	box.add_child(_section("REPORTING OFFICER"))
 	_leader.text = GameState.DEFAULT_CREW[0]
@@ -102,6 +103,7 @@ func _build_form() -> void:
 	box.add_child(_field("Name", _leader))
 	for role in DataRegistry.crew_roles:
 		_role.add_item(role.display_name)
+	_role.item_selected.connect(_on_role_selected)
 	box.add_child(_field("Role", _role))
 	for season in SEASONS:
 		_season.add_item(season.capitalize())
@@ -132,7 +134,7 @@ func _build_form() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(spacer)
-	_submit.text = "SUBMIT REPORT"
+	_submit.text = copy.submit_label
 	_submit.disabled = true
 	_submit.pressed.connect(_on_submit)
 	box.add_child(_submit)
@@ -178,6 +180,12 @@ func _on_stage_changed(stage: MapScreen.Stage) -> void:
 		_set_site(null)
 	elif _map.selected_site:
 		_set_site(_map.selected_site)
+
+
+func _on_role_selected(index: int) -> void:
+	var role: CrewRole = DataRegistry.crew_roles[index]
+	_prompt.text = "> " + NarrativeFill.fill(NarrativeFill.copy().role_prompt,
+		{"role": role.display_name, "description": role.description})
 
 
 func _on_site_selected(site: Landmark) -> void:

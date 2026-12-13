@@ -10,4 +10,4 @@ kind = 0
 icon = &"crash"
 biomes = PackedStringArray("Sea ice")
 max_count = 9
-blurb = "Flat sea ice makes for fast driving, but cracks in the ice can open into freezing water. Seals live under the ice and polar bears hunt them on top."
+blurb = "Flat sea ice means fast driving, but cracks can open into freezing water. Seals live under the ice and polar bears hunt them on top."

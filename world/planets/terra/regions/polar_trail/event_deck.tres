@@ -3,61 +3,167 @@
 [ext_resource type="Script" path="res://systems/events/travel_event.gd" id="1_r2ysc"]
 [ext_resource type="Script" path="res://systems/events/event_deck.gd" id="2_w7ucl"]
 
-[sub_resource type="Resource" id="Resource_psw17"]
+[sub_resource type="Resource" id="Event_00"]
 script = ExtResource("1_r2ysc")
 text = "{crew} spots a polar bear hunting seals in the distance."
 biomes = Array[StringName]([&"sea_ice"])
 
-[sub_resource type="Resource" id="Resource_lv65c"]
+[sub_resource type="Resource" id="Event_01"]
 script = ExtResource("1_r2ysc")
-text = "{crew} has frostbite on their fingers!"
+text = "{crew} has frostbite on their fingers. The first aid kit gets used up."
 effects = {
 "equipment": -1
 }
 
-[sub_resource type="Resource" id="Resource_x3kj5"]
+[sub_resource type="Resource" id="Event_02"]
 script = ExtResource("1_r2ysc")
 text = "{crew} finds an old artifact sticking out of the snow!"
 
-[sub_resource type="Resource" id="Resource_mv7kd"]
+[sub_resource type="Resource" id="Event_03"]
 script = ExtResource("1_r2ysc")
 text = "{crew} falls into a snowdrift but climbs out laughing."
 
-[sub_resource type="Resource" id="Resource_l7rls"]
+[sub_resource type="Resource" id="Event_04"]
 script = ExtResource("1_r2ysc")
-text = "A crack opens in the ice and the rover has to go around it."
+text = "A crack opens in the ice and the rover has to go the long way around."
 effects = {
 "fuel": -1
 }
 biomes = Array[StringName]([&"sea_ice", &"glacier"])
 
-[sub_resource type="Resource" id="Resource_nwrip"]
+[sub_resource type="Resource" id="Event_05"]
 script = ExtResource("1_r2ysc")
-text = "A blizzard rolls in and the crew can barely see."
+text = "A blizzard rolls in. The crew waits it out and eats into the food."
 effects = {
 "food": -5
 }
 
-[sub_resource type="Resource" id="Resource_obt5b"]
+[sub_resource type="Resource" id="Event_06"]
 script = ExtResource("1_r2ysc")
-text = "A herd of muskox forms a circle to protect their young."
+text = "A herd of muskox forms a ring to protect their calves."
 biomes = Array[StringName]([&"tundra"])
 
-[sub_resource type="Resource" id="Resource_3rv80"]
+[sub_resource type="Resource" id="Event_07"]
 script = ExtResource("1_r2ysc")
 text = "One of the rover's tracks slips off and needs repairs."
 effects = {
 "equipment": -1
 }
 
-[sub_resource type="Resource" id="Resource_y0fr6"]
+[sub_resource type="Resource" id="Event_08"]
 script = ExtResource("1_r2ysc")
-text = "An Arctic fox follows the rover, hoping for scraps."
+text = "An Arctic fox follows the rover, and {crew} can't resist feeding it."
 effects = {
 "food": -2
 }
 biomes = Array[StringName]([&"tundra", &"sea_ice"])
 
+[sub_resource type="Resource" id="Event_09"]
+script = ExtResource("1_r2ysc")
+text = "{crew} spots a snowy owl perched on a rock, watching for lemmings."
+biomes = Array[StringName]([&"tundra"])
+
+[sub_resource type="Resource" id="Event_10"]
+script = ExtResource("1_r2ysc")
+text = "The rover rolls over a patch of soft, thawing ground. {crew} digs it free."
+weight = 0.8
+effects = {
+"fuel": -1
+}
+biomes = Array[StringName]([&"tundra"])
+
+[sub_resource type="Resource" id="Event_11"]
+script = ExtResource("1_r2ysc")
+text = "A low sun turns the snow gold. {crew} takes photos for the journal."
+weight = 0.6
+
+[sub_resource type="Resource" id="Event_12"]
+script = ExtResource("1_r2ysc")
+text = "{crew} finds a cache left by an earlier expedition: sealed water bottles!"
+weight = 0.5
+effects = {
+"water": 10
+}
+
+[sub_resource type="Resource" id="Event_13"]
+script = ExtResource("1_r2ysc")
+text = "Pressure ridges block the way. The crew spends an hour chipping a path."
+weight = 0.8
+effects = {
+"equipment": -1
+}
+biomes = Array[StringName]([&"sea_ice"])
+
+[sub_resource type="Resource" id="Event_14"]
+script = ExtResource("1_r2ysc")
+text = "A ringed seal pops up through a breathing hole, stares at the rover, and vanishes."
+biomes = Array[StringName]([&"sea_ice"])
+
+[sub_resource type="Resource" id="Event_15"]
+script = ExtResource("1_r2ysc")
+text = "Whiteout. The horizon disappears and the crew drives by instruments alone."
+effects = {
+"fuel": -1
+}
+biomes = Array[StringName]([&"glacier", &"polar"])
+
+[sub_resource type="Resource" id="Event_16"]
+script = ExtResource("1_r2ysc")
+text = "{crew} spots a crevasse on the scanner just in time. The rover backs away slowly."
+biomes = Array[StringName]([&"glacier"])
+
+[sub_resource type="Resource" id="Event_17"]
+script = ExtResource("1_r2ysc")
+text = "Wind scours the ice clean and the rover makes great time."
+weight = 0.8
+biomes = Array[StringName]([&"glacier", &"polar", &"sea_ice"])
+
+[sub_resource type="Resource" id="Event_18"]
+script = ExtResource("1_r2ysc")
+text = "A rock slide blocks the trail. Clearing it takes tools and time."
+weight = 0.8
+effects = {
+"equipment": -1,
+"food": -2
+}
+biomes = Array[StringName]([&"mountains"])
+
+[sub_resource type="Resource" id="Event_19"]
+script = ExtResource("1_r2ysc")
+text = "The thin mountain air has everyone breathing hard. {crew} hands out the oxygen."
+effects = {
+"oxygen": -1
+}
+biomes = Array[StringName]([&"mountains"])
+
+[sub_resource type="Resource" id="Event_20"]
+script = ExtResource("1_r2ysc")
+text = "{crew} finds fossil shells in a loose rock by the trail."
+weight = 0.8
+biomes = Array[StringName]([&"mountains"])
+
+[sub_resource type="Resource" id="Event_21"]
+script = ExtResource("1_r2ysc")
+text = "A water line freezes overnight and splits. Some of the water is lost."
+weight = 0.7
+effects = {
+"water": -8
+}
+
+[sub_resource type="Resource" id="Event_22"]
+script = ExtResource("1_r2ysc")
+text = "{crew} melts clean snow on the engine block to top up the water tanks."
+weight = 0.6
+effects = {
+"water": 6
+}
+biomes = Array[StringName]([&"glacier", &"polar", &"mountains"])
+
+[sub_resource type="Resource" id="Event_23"]
+script = ExtResource("1_r2ysc")
+text = "The northern lights ripple green overhead. Nobody talks for a while."
+weight = 0.5
+
 [resource]
 script = ExtResource("2_w7ucl")
-events = Array[ExtResource("1_r2ysc")]([SubResource("Resource_psw17"), SubResource("Resource_lv65c"), SubResource("Resource_x3kj5"), SubResource("Resource_mv7kd"), SubResource("Resource_l7rls"), SubResource("Resource_nwrip"), SubResource("Resource_obt5b"), SubResource("Resource_3rv80"), SubResource("Resource_y0fr6")])
+events = Array[ExtResource("1_r2ysc")]([SubResource("Event_00"), SubResource("Event_01"), SubResource("Event_02"), SubResource("Event_03"), SubResource("Event_04"), SubResource("Event_05"), SubResource("Event_06"), SubResource("Event_07"), SubResource("Event_08"), SubResource("Event_09"), SubResource("Event_10"), SubResource("Event_11"), SubResource("Event_12"), SubResource("Event_13"), SubResource("Event_14"), SubResource("Event_15"), SubResource("Event_16"), SubResource("Event_17"), SubResource("Event_18"), SubResource("Event_19"), SubResource("Event_20"), SubResource("Event_21"), SubResource("Event_22"), SubResource("Event_23")])

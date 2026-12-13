@@ -6,7 +6,7 @@
 script = ExtResource("1_e3lun")
 id = &"ship_engineer"
 display_name = "Ship Engineer"
-description = "Ship engineers keep the ship and rover running. Their mission proposal was so optimized that it got the smallest budget, but they pack extra spare parts."
+description = "Keeps the ship and the rover running. Their mission plan was so lean it got the smallest budget, but they pack the most spare parts. On the trail, they fix problems before they become disasters."
 starting_funds = 1200.0
 starting_supplies = {
 "equipment": 12,

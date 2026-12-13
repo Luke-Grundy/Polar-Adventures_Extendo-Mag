@@ -10,4 +10,9 @@ icon = &"herd"
 biomes = PackedStringArray("Sea ice", "Beach", "Tundra")
 needs_coast = true
 weight = 1.2
-description = "A deep chorus of grunts and bellows echoes across the frozen shoreline as your rover approaches an enormous gathering of walruses. Their bulky bodies crowd together on the ice, their long ivory tusks catching the pale Arctic light. Some rest while others haul themselves toward the water. Walruses use their sensitive whiskers to locate clams and other shellfish buried in seafloor sediment, sweeping the ocean floor in search of food. Your research crew has a rare opportunity to observe their behaviour and document the herd without disturbing it. Keep your distance, as a startled herd can become dangerous when the animals move together. Beyond the gathering, the trail leads toward the Research station. The rover's tracks disappear behind you as the expedition continues inland."
+description = "You hear the walruses before you see them: grunts and bellows from a crowd of brown bodies packed along the shore. Some sleep, some shove their way to the water. Walruses find clams on the dark seafloor by touch, using hundreds of stiff whiskers on their snouts. Keep the rover well back. A spooked herd stampedes for the water and can crush anything in the way."
+role_notes = {
+"wildlife": "{crew} counts the herd through binoculars and notes calves among the adults. A good sign for the colony.",
+"fossils": "A worn tusk lies on the gravel, far older than this herd. {crew} bags it for the collection.",
+"repairs": "Salt spray is crusting the rover's joints. {leader} wipes them down before it can freeze them solid."
+}

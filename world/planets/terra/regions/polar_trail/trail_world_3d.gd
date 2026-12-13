@@ -159,7 +159,8 @@ func _on_arrived(landmark_id: StringName) -> void:
 	EventBus.landmark_reached.emit(landmark_id)
 	var landmark := trail_map.get_landmark(landmark_id)
 	hud.show_landmark("%s (grid %s)" % [landmark.display_name, GridRef.label(landmark.map_position)],
-		landmark.description, landmark.kind == Landmark.Kind.GOAL)
+		NarrativeFill.arrival_text(landmark, trail_map, GameState.crew_names, GameState.crew_role),
+		landmark.kind == Landmark.Kind.GOAL)
 	_rebuild_routes()
 
 

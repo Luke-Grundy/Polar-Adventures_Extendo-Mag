@@ -10,4 +10,4 @@ kind = 0
 icon = &"crash"
 biomes = PackedStringArray("Mountain", "Snow")
 max_count = 9
-blurb = "Steep slopes and storms that roll in fast. Very little lives up here except lichens growing on the rocks."
+blurb = "High, steep ground where storms roll in fast. Almost nothing grows up here except lichen on the rocks. A slow, hard start."

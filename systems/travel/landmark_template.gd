@@ -17,3 +17,6 @@ extends Resource
 @export_multiline var description: String
 ## Crash sites only: shown when the site is picked on the incident report.
 @export_multiline var blurb: String
+## Extra line on arrival for the player's crew role: CrewRole.specialty ("wildlife", "fossils",
+## "repairs") -> text. Uses NarrativeFill tokens.
+@export var role_notes: Dictionary = {}

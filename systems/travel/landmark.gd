@@ -16,5 +16,7 @@ enum Kind { LANDING_SITE, LANDMARK, GOAL }
 @export_multiline var landing_blurb: String
 ## Arrival text (Narrative & Science). Becomes the journal/codex entry.
 @export_multiline var description: String
+## CrewRole.specialty -> extra arrival line (copied from the LandmarkTemplate).
+@export var role_notes: Dictionary = {}
 ## Optional detailed scene for this place, built by World & Level. Empty = map only.
 @export_file("*.tscn") var scene_path: String

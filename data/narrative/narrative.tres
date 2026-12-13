@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="NarrativeText" format=3]
+
+[ext_resource type="Script" path="res://systems/narrative/narrative_text.gd" id="1_narr"]
+
+[resource]
+script = ExtResource("1_narr")
+form_title = "INCIDENT REPORT"
+form_code = "Form PA-6  //  Report no. PA-{number}"
+incident_line = "Incident: research vessel down near the north pole of Terra. Fuel tanks empty. All crew alive. Requesting route to nearest fuel depot."
+submit_label = "SUBMIT REPORT"
+role_prompt = "{role} selected. {description}"
+scan_system = "Scanning for the distress beacon. Select the planet sending it, or press REFINE."
+scan_planet = "{planet}. {scan_note} Beacon at {coords}. Press REFINE to scan the pole."
+scan_region = "North pole of {planet}, seen from above. The beacon is inside the marked area. Select it or press REFINE."
+scan_sites = "{count} possible crash sites found. Select the one your crew is at. Icons mark points of interest. The trails between them are still unknown."
+route_one = "One trail leads on from here: {routes}."
+route_many = "Trails lead on from here to {routes}. Once the rover sets off, there is no turning back."
+finish_goal_title = "Expedition complete!"
+finish_goal_body = "{leader}'s crew reached the North Pole Fuel Depot. The tanks are full, the journal is packed with notes, and the ship is waiting. Time to bring everyone home."
+finish_quit_title = "Expedition called off."
+finish_quit_body = "{leader} turns the rover back toward the ship. The depot will have to wait for another crew."

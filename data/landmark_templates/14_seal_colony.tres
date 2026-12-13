@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="LandmarkTemplate" format=3]
+
+[ext_resource type="Script" path="res://systems/travel/landmark_template.gd" id="1_lmtpl"]
+
+[resource]
+script = ExtResource("1_lmtpl")
+id = &"seal_colony"
+display_name = "Seal colony"
+icon = &"herd"
+biomes = PackedStringArray("Sea ice")
+needs_coast = true
+max_count = 2
+weight = 1.0
+description = "Dark shapes dot the sea ice around a scatter of holes: a colony of ringed seals hauled out in the low sun. Each seal keeps its own breathing hole open all winter, scratching away new ice with the strong claws on its front flippers. Some dig snow caves over their holes to hide their pups. Polar bears know this too, so keep an eye on the horizon."
+role_notes = {
+"wildlife": "{crew} spots a seal pup slipping into a hidden snow cave and marks the spot on the map, well away from the route.",
+"fossils": "{leader} finds a worn bone harpoon point near the holes. Someone hunted seals here long before your crew arrived.",
+"repairs": "The ice is thin near the holes. {crew} plots a route that keeps the rover's full weight away from them."
+}
