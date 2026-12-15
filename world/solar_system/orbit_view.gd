@@ -63,6 +63,11 @@ const KM_PER_UNIT := 12742.0 / 22.0
 @export var camera_up := 12.5
 ## What the camera looks at: 0 = the home planet, 1 = the star.
 @export_range(0.0, 1.0) var look_toward_star := 0.22
+## Planets near the star (any planet can be viewed): the lock camera swings sideways round
+## the planet until the star, with this much of its glow (1 = the disc only), sits clear of it.
+@export var lock_star_clear := 1.3
+## The furthest it swings: how many times camera_along (1 = never swings).
+@export_range(1.0, 8.0) var lock_swing_max := 5.0
 ## Focal length in screen px at the lock. Smaller = wider lens: the far star and planets shrink
 ## compared to the near home planet.
 @export var lock_focal_px := 110.0
@@ -94,19 +99,30 @@ const KM_PER_UNIT := 12742.0 / 22.0
 var approach_zoom := 1.0
 
 @export_group("Asteroid belt")
-## Rocks in the belt (seeded from the "asteroids" stream). The belt sits in the orbit gap
-## just inside the home planet (see AsteroidBelt).
-@export var belt_rocks := 240
+## Rocks in the belt (seeded from the "asteroids" stream). The belt sits outside every
+## planet's orbit (Luke, Dec 15; see AsteroidBelt).
+@export var belt_rocks := 360
 ## A rock's true size range in system units (Terra is 22 across), so they come out 1-3 px.
 @export var belt_rock_size := Vector2(0.15, 0.6)
-## How much of the orbit gap the belt fills (0..1), and how far rocks stray above or below
-## the orbit plane (system units).
-@export_range(0.1, 1.0) var belt_width := 0.55
+## Space between the outermost planet's edge and the belt's inner edge, and the belt's width
+## (system units). Then how far rocks stray above or below the orbit plane (system units).
+@export var belt_gap := 18.0
+@export var belt_band := 22.0
 @export var belt_thickness := 1.5
 ## Rocks are never drawn bigger than this (px), and rocks closer to the camera than this
 ## (system units) are skipped, so no asteroid ever looms in front of the camera.
 @export var belt_max_px := 3
 @export var belt_min_distance := 10.0
+## Rocks smaller than this on screen (px) are not drawn at all; between this and 1 px they are
+## one faint pixel (fainter the smaller), so the belt thins out smoothly with distance.
+@export_range(0.05, 1.0) var belt_min_px := 0.2
+## Large asteroids in the belt that can be selected and orbited like a planet (Deep-Fold
+## Asteroid sprites, no orbit path). How many, and their true size range (system units).
+@export var large_asteroids := Vector2i(3, 5)
+@export var large_asteroid_size := Vector2i(4, 7)
+## Large asteroids never draw smaller than this (px), so they stay visible and clickable from
+## the system overview. Their true size by distance takes over once they are bigger.
+@export var large_asteroid_min_px := 3
 
 @export_group("Bodies")
 ## The star's true diameter in system-map units (the system map draws it at this many px).
@@ -215,7 +231,15 @@ func setup(planets: Array[PlanetInfo], home_id: StringName, star_seed: int, star
 	else:
 		rng = RandomNumberGenerator.new()
 		rng.seed = hash("asteroids")
-	_belt.build(planets, _home, rng, belt_rocks, belt_rock_size, belt_width, belt_thickness)
+	_belt.build(planets, rng, belt_rocks, belt_rock_size, belt_gap, belt_band, belt_thickness)
+	var large_rng: RandomNumberGenerator
+	if world_seed:
+		large_rng = world_seed.rng("asteroids:large")
+	else:
+		large_rng = RandomNumberGenerator.new()
+		large_rng.seed = hash("asteroids:large")
+	_belt.build_large(large_rng, large_rng.randi_range(large_asteroids.x, large_asteroids.y),
+			large_asteroid_size, star_seed)
 	_path_back = OrbitPathDraw.new()
 	_path_back.name = "OrbitPathBack"
 	_path_back.z_index = Z_PATH_BACK
@@ -237,11 +261,11 @@ func setup(planets: Array[PlanetInfo], home_id: StringName, star_seed: int, star
 	_trail = OrbitTrailDraw.new()
 	_trail.name = "Trail"
 	add_child(_trail)
-	for p in planets:
+	for p in planets + _belt.large:
 		if p == _home:
 			continue
 		var s := PlanetSprite.new()
-		s.name = "Planet_%s" % p.id
+		s.name = ("Asteroid_%s" if _is_minor(p) else "Planet_%s") % p.id
 		s.setup(p, maxi(3, p.size_px))
 		add_child(s)
 		_others[p] = s
@@ -289,7 +313,7 @@ func fly_back_to_lock(seconds := 1.2) -> void:
 
 ## Which planet the lock and approach poses frame. Only change it at the overview.
 func set_focus(id: StringName) -> void:
-	for p in _planets:
+	for p in _planets + _belt.large:
 		if p.id == id:
 			_focus = p
 	_update()
@@ -297,6 +321,16 @@ func set_focus(id: StringName) -> void:
 
 func focus() -> PlanetInfo:
 	return _focus
+
+
+## The large belt asteroids: selectable and orbitable like planets, but not planets (no orbit
+## path, not in the planet list). MapScreen labels them on hover.
+func minor_bodies() -> Array[PlanetInfo]:
+	return _belt.large
+
+
+func _is_minor(p: PlanetInfo) -> bool:
+	return _belt.large.has(p)
 
 
 ## The landable planet's globe (the PLANET stage turns on its grid and flight path).
@@ -413,7 +447,7 @@ func _pose(pose_name: StringName) -> Array:
 	var k := float(_focus.size_px) / maxf(1.0, _home.size_px)
 	var out := home.normalized()
 	var along := Vector3.UP.cross(out).normalized()
-	var lock_cam := home + (out * camera_out + along * camera_along + Vector3.UP * camera_up) * k
+	var lock_cam := _lock_camera(home, out, along, k)
 	match pose_name:
 		&"overview":
 			# looking down at the star from the side the system map is drawn from (+z is the
@@ -427,6 +461,29 @@ func _pose(pose_name: StringName) -> Array:
 			# look a little toward the star (scaled like the camera offsets)
 			var look := home - out * (look_toward_star * _home.orbit_radius * k)
 			return [lock_cam, look, lock_focal_px]
+
+
+## Where the lock camera sits for a focus planet at [param home]: the tuned offset (scaled by
+## the planet's size, k), swung round the planet along its orbit until the star sits clear of
+## it on screen. Inner planets see a big star right behind them from the tuned spot (Luke,
+## Dec 15: any planet's orbit view); the swing keeps the distance, so the planet's size holds.
+func _lock_camera(home: Vector3, out: Vector3, along: Vector3, k: float) -> Vector3:
+	var offset := out * camera_out + along * camera_along + Vector3.UP * camera_up
+	var dist := offset.length() * k
+	var planet_r := _focus.size_px * 0.55          # with its atmosphere
+	var star_r := star_world_diameter * 0.5 * lock_star_clear
+	var cam := home + offset.normalized() * dist
+	var swing := 1.0
+	while swing <= lock_swing_max:
+		cam = home + (out * camera_out + along * camera_along * swing + Vector3.UP * camera_up).normalized() * dist
+		var to_planet := home - cam
+		var to_star := -cam
+		var gap := to_planet.angle_to(to_star)
+		var needed := asin(minf(1.0, planet_r / to_planet.length())) + asin(minf(1.0, star_r / to_star.length()))
+		if gap >= needed:
+			break
+		swing += 0.25
+	return cam
 
 
 ## The camera for this frame: the flight blend between two poses, eased. The focal length is
@@ -515,6 +572,8 @@ func _update() -> void:
 			continue
 		sprite.modulate.a = alpha
 		sprite.position = Vector2(q.x, q.y).round()
+		if _is_minor(p):
+			px = maxi(large_asteroid_min_px, px)
 		sprite.set_diameter(maxi(2, px))
 		sprite.z_index = _z_for(q.z)
 		if s.z > 0:
@@ -585,7 +644,8 @@ func _update() -> void:
 	_trail.redraw_fps = trail_fps
 	_trail.max_width_px = trail_max_px
 	_trail.modulate.a = around
-	_trail.visible = around > 0.01
+	# no orbit streak behind a large asteroid (Luke: they have no orbit path)
+	_trail.visible = around > 0.01 and not _is_minor(_focus)
 	_trail.show_trail(trail, Vector2(focus_screen.x, focus_screen.y), maxf(focus_screen.z, 1.0))
 
 	_update_belt(project, cam, focal, s, around)
@@ -594,23 +654,42 @@ func _update() -> void:
 
 
 ## Asteroid belt rocks: projected like the planets, sized from their true size and distance,
-## split behind / in front of the star like the orbit dots.
+## split behind / in front of the star like the orbit dots. Rocks hidden behind a planet are
+## left out (the rocks are drawn on one layer per side of the star, so draw order alone can't
+## hide them). Sub-pixel rocks are passed with their fractional size and drawn faint.
 func _update_belt(project: Callable, cam: Vector3, focal: float, star: Vector3, alpha: float) -> void:
 	var back := PackedVector4Array()
 	var front := PackedVector4Array()
 	if alpha > 0.01:
+		# planets that can hide rocks: Vector4(screen x, screen y, radius px, camera distance)
+		var blockers := PackedVector4Array()
+		for p: PlanetInfo in _screen:
+			var b: Vector3 = _screen[p]
+			if b.z >= 1.0:
+				blockers.append(Vector4(b.x, b.y, b.z, camera_distance(p.id)))
+		var max_x := screen_center.x * 2.0 + 4.0
+		var max_y := screen_center.y * 2.0 + 4.0
 		for i in _belt.count():
 			var world := _belt.position(i, _time)
 			var dist := world.distance_to(cam)
 			if dist < belt_min_distance:
 				continue
-			var q: Vector3 = project.call(world)
-			if q.z <= 0.0 or q.x < -4 or q.y < -4 or q.x > screen_center.x * 2 + 4 or q.y > screen_center.y * 2 + 4:
-				continue
 			var px := focal * _belt.sizes[i] / dist
-			if px < 0.25:
+			if px < belt_min_px:
 				continue      # too far to see
-			var rock := Vector4(q.x, q.y, clampf(roundf(px), 1.0, float(belt_max_px)), _belt.shades[i])
+			var q: Vector3 = project.call(world)
+			if q.z <= 0.0 or q.x < -4.0 or q.y < -4.0 or q.x > max_x or q.y > max_y:
+				continue
+			var pos := Vector2(q.x, q.y)
+			var hidden := false
+			for b in blockers:
+				if dist > b.w and pos.distance_to(Vector2(b.x, b.y)) < b.z:
+					hidden = true
+					break
+			if hidden:
+				continue
+			var size := minf(px, float(belt_max_px)) if px >= 1.0 else px
+			var rock := Vector4(q.x, q.y, size, _belt.shades[i])
 			if star.z > 0.0 and q.z > star.z:
 				back.append(rock)
 			else:

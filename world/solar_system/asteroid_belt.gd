@@ -8,12 +8,18 @@ extends RefCounted
 ## asteroids"). From an orbit lock the belt is a scatter of 1-3 px specks; from the overview it
 ## is a faint ring.
 ##
-## Where it sits: in the gap just inside the home planet's orbit (between it and the next planet
-## in), so it shows between the home planet and the star and the orbit camera, which sits
-## outside the home orbit, never flies through it. If the home planet is the innermost, the
-## belt goes in the gap outside it.
-##
+## Where it sits: outside every planet's orbit (Luke, Dec 15: "the asteroid belt should be outside
+## of any orbiting planets for now"). Its inner edge is [param gap] system units beyond the
+## outermost planet's edge, and it is [param band] units wide, so no orbit camera ever sits in it.
+
 ## Seeded: the world seed's "asteroids" stream picks every rock's orbit, size, height and colour.
+##
+## Large asteroids (Luke, Dec 15): a few bigger rocks ride in the belt as real, selectable
+## bodies. Each is a PlanetInfo with look ASTEROID (drawn by PlanetSprite with Deep-Fold's
+## Asteroid), so the orbit camera can lock onto it like a planet. They have no orbit path, and
+## they are not in the planet list, so nothing that walks the planets (orbit dots, labels of the
+## system scan, the belt's own placement) treats them as planets. Seeded from their own stream
+## ("asteroids:large"), so changing the rock count never moves them.
 ##
 ## This only holds the rocks and does the maths. OrbitView projects them each frame and hands
 ## the screen dots to two AsteroidBeltDraw layers (behind and in front of the star).
@@ -29,30 +35,25 @@ var shades := PackedFloat32Array()
 ## The belt's middle radius and half width (system units), for tests and the codex.
 var center_radius := 0.0
 var half_width := 0.0
+## The large, selectable asteroids (see build_large()).
+var large: Array[PlanetInfo] = []
+
+const LARGE_NOTE := "Large belt asteroid, slow tumble. Too small to hold the rover. No signal."
+## Rock colours for the large asteroids, light to dark (match AsteroidBeltDraw's specks).
+## Each asteroid gets these nudged a little warmer or cooler, so no two look the same.
+const LARGE_COLORS := [Color("cdbca6"), Color("8c7f84"), Color("5a5262")]
+const LARGE_PREFIXES := ["KR", "VX", "TL", "OS", "DR", "MN", "QA", "ZB"]
 
 
-## Build the belt for [param planets] (inner to outer) around [param home].
+## Build the belt for [param planets] (inner to outer).
 ## [param count] rocks, true sizes in [param size_range] (system units; Terra is 22 across).
-func build(planets: Array[PlanetInfo], home: PlanetInfo, rng: RandomNumberGenerator,
-		count: int, size_range: Vector2, width_of_gap: float, thickness: float) -> void:
-	var slot := planets.find(home)
-	var inner := 0.0
-	var outer := 0.0
-	if slot > 0:
-		inner = planets[slot - 1].orbit_radius + planets[slot - 1].size_px * 0.5
-		outer = home.orbit_radius - home.size_px * 0.5
-	elif planets.size() > 1:
-		inner = home.orbit_radius + home.size_px * 0.5
-		outer = planets[1].orbit_radius - planets[1].size_px * 0.5
-	else:
-		inner = home.orbit_radius * 0.6
-		outer = home.orbit_radius * 0.8
-	if outer < inner:
-		var mid := (inner + outer) * 0.5
-		inner = mid - 2.0
-		outer = mid + 2.0
-	center_radius = (inner + outer) * 0.5
-	half_width = (outer - inner) * 0.5 * width_of_gap
+func build(planets: Array[PlanetInfo], rng: RandomNumberGenerator, count: int,
+		size_range: Vector2, gap: float, band: float, thickness: float) -> void:
+	var edge := 0.0      # outermost reach of any planet
+	for p in planets:
+		edge = maxf(edge, p.orbit_radius + p.size_px * 0.5)
+	half_width = maxf(0.5, band * 0.5)
+	center_radius = edge + gap + half_width
 	var inner_period := SolarSystemGen.INNER_PERIOD_S
 	for i in count:
 		# a soft band: most rocks near the middle of the belt
@@ -73,3 +74,29 @@ func count() -> int:
 func position(i: int, time: float) -> Vector3:
 	var a := phases[i] + time * TAU / periods[i]
 	return Vector3(cos(a) * radii[i], heights[i], sin(a) * radii[i])
+
+
+## Make [param count] large asteroids inside the belt (call after build()). True sizes in
+## [param size_range] (system units, Terra is 22 across): small enough that from the overview
+## they are only a few px, big enough that the orbit lock shows the Deep-Fold rock.
+func build_large(rng: RandomNumberGenerator, count: int, size_range: Vector2i, system_seed: int) -> void:
+	large.clear()
+	var phase0 := rng.randf() * TAU
+	for i in count:
+		var a := PlanetInfo.new()
+		a.look = PlanetInfo.Look.ASTEROID
+		# spread round the belt, so they never bunch up
+		a.orbit_phase = fposmod(phase0 + TAU * (i + rng.randf_range(-0.3, 0.3)) / maxf(1.0, count), TAU)
+		a.orbit_radius = center_radius + rng.randf_range(-0.6, 0.6) * half_width
+		a.orbit_period_s = SolarSystemGen.INNER_PERIOD_S * pow(a.orbit_radius / SolarSystemGen.INNER_ORBIT, 1.5)
+		a.size_px = rng.randi_range(size_range.x, size_range.y)
+		a.display_name = "%s-%d" % [LARGE_PREFIXES[rng.randi() % LARGE_PREFIXES.size()], rng.randi_range(100, 999)]
+		a.id = StringName("asteroid_%d" % i)
+		a.scan_note = LARGE_NOTE
+		var warm := rng.randf_range(-0.04, 0.04)
+		var tone := rng.randf_range(-0.06, 0.06)
+		for c: Color in LARGE_COLORS:
+			a.palette.append(Color(c.r + warm + tone, c.g + tone, c.b - warm + tone))
+		a.system_seed = system_seed
+		a.planet_index = 100 + i
+		large.append(a)

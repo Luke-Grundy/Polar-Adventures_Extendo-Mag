@@ -11,6 +11,9 @@ const SEASONS := ["spring", "summer", "fall", "winter"]
 const LOCATION_FIELDS := ["System", "Planet", "Region", "Crash site", "Grid ref"]
 const SCREEN_RECT := Rect2(12, 12, 400, 300)
 const FORM_RECT := Rect2(424, 12, 204, 456)
+## Where the DEBUG overlay (F3) sits in this scene: the empty strip under the console, so it
+## never covers the wall-screen header.
+const DEBUG_OVERLAY_AT := Vector2(14, 384)
 ## Colours used when building the default nodes (to restyle, edit the saved nodes or the theme).
 const AMBER := Color("f2d16b")
 const HOLO := Color(0.55, 0.9, 1.0)
@@ -85,6 +88,10 @@ func _ready() -> void:
 	_map = %MapScreen
 	_map.screen_material = _screen_box.material as ShaderMaterial   # grid + static live in the screen material
 	_prompt = %Prompt
+	var debug := get_node_or_null("/root/Debug")
+	if debug:
+		debug.place_at(DEBUG_OVERLAY_AT)
+		tree_exiting.connect(debug.reset_position)
 	_back = %Back
 	_refine = %Refine
 	_rescan = %Rescan

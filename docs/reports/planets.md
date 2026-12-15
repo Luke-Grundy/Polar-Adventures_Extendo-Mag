@@ -41,7 +41,7 @@ see-through hologram.
 - Trail is `OrbitTrailDraw`: rasterised per screen pixel, 4 Bayer-dithered brightness levels,
   lanes with travelling gusts and a swaying tail (Trail group on OrbitView).
 - All Deep-Fold types are planet kinds (adds OCEAN, ISLANDS, ASTEROID); orbits 46-190 with
-  golden-angle starting phases; `AsteroidDrift` rocks cross the screen edges (seed stream
+  golden-angle starting phases; a seeded 3D `AsteroidBelt` orbits the star, sized by distance (seed stream
   `asteroids`). Wall-screen text uses a pixel font (`MapScreen.screen_font`).
 
 ## Systems

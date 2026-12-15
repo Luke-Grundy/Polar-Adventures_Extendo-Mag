@@ -27,6 +27,12 @@ static var _no_effects: ImageTexture
 var planet: PlanetInfo
 var diameter: int = 24
 var spin_speed: float = 0.15
+## Asteroids tumble (Luke, Dec 15: "have the asteroid rotate around"): Deep-Fold's Asteroid has
+## no spin of its own, so this turns it. Turns per second, range; each rock gets a seeded speed
+## and direction from its "planet:<id>" stream.
+var asteroid_tumble := Vector2(0.04, 0.09)
+var _tumble_speed := 0.0
+var _tumble := 0.0
 var _mat := ShaderMaterial.new()
 var _lon := 0.0
 var _spinning := true
@@ -89,15 +95,39 @@ func _add_deep_fold() -> void:
 	deep_fold.name = "DeepFold"
 	deep_fold.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	deep_fold.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	# Deep-Fold's scenes keep their shader materials as shared sub-resources, so two planets
+	# of the same kind would share one "pixels" uniform: the bigger one came out blocky in the
+	# orbit view. Give every instance its own copies. Their layers are Controls that would also
+	# swallow clicks meant for the wall screen (clicking a planet did nothing): let them through.
+	_prepare_deep_fold(deep_fold)
 	add_child(deep_fold)
 	deep_fold.set_pixels(diameter)
 	deep_fold.position = -Vector2(diameter, diameter) * 0.5
 	# one seeded generator per planet: same world seed -> same colours, pattern and tilt
 	deep_fold.rng = planet_rng(planet)
 	deep_fold.randomize_colors()
+	# a large belt asteroid brings its own rock colours (AsteroidBelt.build_large): Deep-Fold's
+	# random schemes come out teal or green, which reads as a tiny planet, not a rock
+	if planet.look == PlanetInfo.Look.ASTEROID and planet.palette.size() >= 3:
+		deep_fold.set_colors(Array(planet.palette))
 	deep_fold.set_seed(deep_fold.rng.randi())
 	deep_fold.set_rotates(deep_fold.rng.randf() * TAU)
+	if planet.look == PlanetInfo.Look.ASTEROID:
+		_tumble = deep_fold.rng.randf()
+		_tumble_speed = deep_fold.rng.randf_range(asteroid_tumble.x, asteroid_tumble.y) \
+				* (1.0 if deep_fold.rng.randf() < 0.5 else -1.0)
+		deep_fold.override_time = true
+		deep_fold.set_custom_time(_tumble)
 	set_light_dir(Vector2(-0.6, -0.4))
+
+
+static func _prepare_deep_fold(node: Node) -> void:
+	if node is CanvasItem and (node as CanvasItem).material:
+		(node as CanvasItem).material = (node as CanvasItem).material.duplicate()
+	if node is Control:
+		(node as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for child in node.get_children():
+		_prepare_deep_fold(child)
 
 
 ## Seeded generator for one planet's look, from the world seed's "planet:<id>" stream.
@@ -140,6 +170,9 @@ static func empty_effects() -> ImageTexture:
 
 
 func _process(delta: float) -> void:
+	if _tumble_speed != 0.0 and deep_fold:
+		_tumble = fposmod(_tumble + delta * _tumble_speed, 1.0)
+		deep_fold.set_custom_time(_tumble)
 	if _spinning and planet and planet.look == PlanetInfo.Look.EARTH_LIKE:
 		_lon = wrapf(_lon + delta * spin_speed, -PI, PI)
 		_mat.set_shader_parameter("center_lon", _lon)

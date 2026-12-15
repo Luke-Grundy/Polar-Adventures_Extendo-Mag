@@ -5,14 +5,14 @@
 
 - Seed streams: `"solar_system"` (which planets, order, orbits;
   smaller planets closer to the star), `"planet:<id>"` (pixel-planet colours), `"terrain:<id>"`
-  `"scatter:<id>"` and `"asteroids"` (`AsteroidDrift` rocks) (see `core/seeds.gd`). Rebuild on `WorldSeed.seed_changed`.
+  `"scatter:<id>"` and `"asteroids"` (`AsteroidBelt` rocks) (see `core/seeds.gd`). Rebuild on `WorldSeed.seed_changed`.
 - Terrain API the trail world relies on: `create_for` / `create_for_async(planet, region, parent,
   camera, trail_map)`, `height_at(map_pos)`, `map_to_world(map_pos)`, `px_per_m`,
   `keep_clear(xz, r)` (levels a pad and clears scatter), `keep_clear_line(a, b, r)`.
 - Wall screen: SYSTEM and ORBIT are one `OrbitView` (overview pose -> fly_in -> lock), so the
   look never switches renderer. Depth order comes from camera distance; the star hides the far
   orbit by draw order (OrbitPathBack under it, OrbitPathFront over it). Trail = `OrbitTrailDraw`
-  (1 px raster, Bayer-dithered levels, wind gusts). `AsteroidBelt` = seeded 3D belt inside the home orbit, sized by distance (AsteroidDrift edge rocks unused since Dec 15). The PLANET stage is the approach pose of the same OrbitView: the home globe stays, everything else fades, rocket + grid come in, drag spins it.
+  (1 px raster, Bayer-dithered levels, wind gusts). `AsteroidBelt` = seeded 3D belt outside every planet orbit (Luke, Dec 15), sized by distance (replaced the AsteroidDrift edge rocks, Dec 15; occluded by planets, sub-px rocks fade). The PLANET stage is the approach pose of the same OrbitView: the home globe stays, everything else fades, rocket + grid come in, drag spins it.
 - Every Deep-Fold type is a `PlanetInfo.Look` (BARREN, GAS_GIANT, LAVA, ICE, DRY, OCEAN, ISLANDS,
   ASTEROID) mapped in `PlanetSprite.DEEP_FOLD_SCENES`; `solar_system_check.gd` checks each one
   comes up across seeds. Luke intends to visit every planet later: `OrbitView.setup(home_id)`
