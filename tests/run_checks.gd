@@ -221,6 +221,21 @@ func _initialize() -> void:
 	var copy_book := FieldJournal.new()
 	copy_book.from_array(book.to_array())
 	_check(copy_book.entries == book.entries, "journal save round trip")
+	# Seasons (#36): each season has light data, and shifts event odds.
+	for season_id in [&"spring", &"summer", &"fall", &"winter"]:
+		_check(registry.get_season(season_id) != null, "season data for " + season_id)
+	var winter: SeasonInfo = registry.get_season(&"winter")
+	var summer: SeasonInfo = registry.get_season(&"summer")
+	_check(winter.event_chance_scale > summer.event_chance_scale and winter.sun_energy < summer.sun_energy, "winter is darker and rougher than summer")
+	var aurora: TravelEvent = null
+	for event in region.event_deck.events:
+		if event.text.contains("northern lights"):
+			aurora = event
+	_check(aurora != null and aurora.weight_for(1.0, &"summer") == 0.0 and aurora.weight_for(1.0, &"winter") > aurora.weight, "no aurora under the midnight sun, more in polar night")
+	var aurora_deck := EventDeck.new()
+	aurora_deck.chance_per_km = 1.0
+	aurora_deck.events = [aurora]
+	_check(aurora_deck.roll(&"", false, Seeds.rng(1, "events"), 1.0, &"", summer) == null, "a season weight of 0 keeps the event out of the pool")
 	var summary := NarrativeFill.journal_summary(book, {"leader": "Rowan"})
 	_check(summary.contains("2 wildlife sightings") and summary.contains("1 fossil find") and not summary.contains("{"), "journal summary: " + summary)
 	var diag = load("res://ui/rover_diagnostics/rover_diagnostics.tscn").instantiate()
@@ -283,6 +298,7 @@ func _initialize() -> void:
 				hud._close_panel()
 				hud.landmark_closed.emit()
 	_check(finished[0], "generated map run reaches the depot " + str(state.visited))
+	_check(is_equal_approx(scene.view.sun.light_energy, registry.get_season(&"winter").sun_energy), "the winter run is lit by the winter season")
 	_check(state.journal.count(state.crew_role.specialty) > 0, "the leader's specialty logs finds during the run (%d entries)" % state.journal.entries.size())
 	_check(state.inventory is RoverCargo, "the run's inventory is the rover's cargo")
 	hud._close_panel()

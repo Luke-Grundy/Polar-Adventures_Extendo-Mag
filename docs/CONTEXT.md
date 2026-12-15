@@ -18,7 +18,7 @@ One universal world seed (`WorldSeed` autoload) builds everything deterministica
 | Area | Path | Key classes / files |
 |---|---|---|
 | Autoloads | `core/` | `WorldSeed`, `Seeds` (stream list), `GameState`, `EventBus`, `DataRegistry`, `SaveSystem`, `Debug`, `Settings` (user://settings.cfg) |
-| Data types | `systems/` | `PlanetInfo` (`Look` enum), `RegionInfo`, `Landmark`, `TrailMap`, `TrailGenerator`, `Inventory`, `SupplyType`, `CrewRole`, `EventDeck`, `QuestionBank`, `NarrativeFill`, `FieldJournal` (`GameState.journal`) |
+| Data types | `systems/` | `PlanetInfo` (`Look` enum), `RegionInfo`, `SeasonInfo` (`data/seasons/`), `Landmark`, `TrailMap`, `TrailGenerator`, `Inventory`, `SupplyType`, `CrewRole`, `EventDeck`, `QuestionBank`, `NarrativeFill`, `FieldJournal` (`GameState.journal`) |
 | Rover | `systems/rover/`, `data/rovers/`, `ui/rover_diagnostics/` | `RoverCargo`, `RoverSpec`, `CargoBay`, `RoverCondition` |
 | Game data | `data/`, `world/planets/<id>/planet.tres`, `.../regions/<id>/region.tres` | `.tres` only; `DataRegistry` loads them |
 | Main menu | `ui/main_menu/` | `MainMenu` (entry scene; screens open in `%ScreenHolder` and close on `back_requested`/`closed`: `settings/`, `debug/`, `codex/`), `SettingsScreen`, `PauseMenu` (Esc; `open_settings`, `go_to_main_menu`) |

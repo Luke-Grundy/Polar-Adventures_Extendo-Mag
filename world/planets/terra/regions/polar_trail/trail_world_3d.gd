@@ -104,6 +104,7 @@ func _ready() -> void:
 		return
 
 	_apply_settings()
+	_apply_season()
 	region = GameState.current_region()
 	trail_map = GameState.trail_map if GameState.trail_map else region.trail_map
 	var planet := DataRegistry.get_planet(GameState.planet_id)
@@ -160,6 +161,14 @@ func _apply_settings() -> void:
 		return
 	travel_camera = settings.get_value(&"travel_camera")
 	drive_zoom = settings.get_value(&"micro_zoom")
+
+
+## Lights the world for the run's season (data/seasons/<id>.tres): polar night in winter,
+## midnight sun in summer. Without season data the scene's saved light stays.
+func _apply_season() -> void:
+	var season: SeasonInfo = DataRegistry.get_season(GameState.season)
+	if season:
+		season.apply_to(view.sun, view.environment)
 
 
 func _bind_nodes() -> void:

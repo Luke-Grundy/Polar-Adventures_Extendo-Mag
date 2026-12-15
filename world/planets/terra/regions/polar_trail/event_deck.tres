@@ -11,6 +11,10 @@ biomes = Array[StringName]([&"sea_ice"])
 [sub_resource type="Resource" id="Event_01"]
 script = ExtResource("1_r2ysc")
 text = "{crew} has frostbite on their fingers. The first aid kit gets used up."
+season_weights = {
+"summer": 0.3,
+"winter": 2.0
+}
 effects = {
 "equipment": -1
 }
@@ -34,6 +38,11 @@ biomes = Array[StringName]([&"sea_ice", &"glacier"])
 [sub_resource type="Resource" id="Event_05"]
 script = ExtResource("1_r2ysc")
 text = "A blizzard rolls in. The crew waits it out and eats into the food."
+season_weights = {
+"fall": 1.5,
+"summer": 0.3,
+"winter": 2.5
+}
 effects = {
 "food": -5
 }
@@ -66,6 +75,11 @@ biomes = Array[StringName]([&"tundra"])
 [sub_resource type="Resource" id="Event_10"]
 script = ExtResource("1_r2ysc")
 text = "The rover rolls over a patch of soft, thawing ground. {crew} digs it free."
+season_weights = {
+"spring": 1.5,
+"summer": 3.0,
+"winter": 0.0
+}
 weight = 0.8
 effects = {
 "fuel": -1
@@ -75,6 +89,11 @@ biomes = Array[StringName]([&"tundra"])
 [sub_resource type="Resource" id="Event_11"]
 script = ExtResource("1_r2ysc")
 text = "A low sun turns the snow gold. {crew} takes photos for the journal."
+season_weights = {
+"fall": 1.5,
+"summer": 2.0,
+"winter": 0.0
+}
 weight = 0.6
 
 [sub_resource type="Resource" id="Event_12"]
@@ -102,6 +121,10 @@ biomes = Array[StringName]([&"sea_ice"])
 [sub_resource type="Resource" id="Event_15"]
 script = ExtResource("1_r2ysc")
 text = "Whiteout. The horizon disappears and the crew drives by instruments alone."
+season_weights = {
+"summer": 0.5,
+"winter": 2.0
+}
 effects = {
 "fuel": -1
 }
@@ -145,6 +168,10 @@ biomes = Array[StringName]([&"mountains"])
 [sub_resource type="Resource" id="Event_21"]
 script = ExtResource("1_r2ysc")
 text = "A water line freezes overnight and splits. Some of the water is lost."
+season_weights = {
+"summer": 0.0,
+"winter": 2.5
+}
 weight = 0.7
 effects = {
 "water": -8
@@ -162,6 +189,12 @@ biomes = Array[StringName]([&"glacier", &"polar", &"mountains"])
 [sub_resource type="Resource" id="Event_23"]
 script = ExtResource("1_r2ysc")
 text = "The northern lights ripple green overhead. Nobody talks for a while."
+season_weights = {
+"fall": 1.5,
+"spring": 0.5,
+"summer": 0.0,
+"winter": 3.0
+}
 weight = 0.5
 
 [sub_resource type="Resource" id="Event_24"]
@@ -188,6 +221,9 @@ find = &"wildlife"
 [sub_resource type="Resource" id="Event_27"]
 script = ExtResource("1_r2ysc")
 text = "Fox tracks cross the trail, then the fox itself, in its thick white winter coat. {crew} logs the sighting and the time."
+season_weights = {
+"summer": 0.0
+}
 weight = 0.8
 roles = Array[StringName]([&"wildlife"])
 find = &"wildlife"

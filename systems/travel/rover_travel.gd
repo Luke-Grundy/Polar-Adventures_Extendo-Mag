@@ -71,7 +71,8 @@ func _roll_events() -> void:
 			continue
 		var role: CrewRole = GameState.crew_role
 		var event := event_deck.roll(biome, Debug.enabled, GameState.events_rng,
-			condition.average_wheel() if condition else 1.0, role.specialty if role else &"")
+			condition.average_wheel() if condition else 1.0, role.specialty if role else &"",
+			DataRegistry.get_season(GameState.season))
 		if event:
 			GameState.inventory.apply_effects(event.effects)
 			var text := event.format_text(GameState.crew_names, GameState.events_rng)
