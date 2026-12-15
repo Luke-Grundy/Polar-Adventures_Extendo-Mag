@@ -34,7 +34,7 @@ One universal world seed (`WorldSeed` autoload) builds everything deterministica
 | Debug launcher | `ui/main_menu/debug/` | `DebugLauncher` (main menu DEBUG, or F6), `DebugSession` (stub run, F7 camera F8 hold F9 relaunch F10 back), `DebugLaunchConfig` (saved to `user://debug_launch.tres`), HUD and wall-screen benches. New part = `Target` value + `TARGET_SCENES` entry; rebake with its `bake_debug_scenes.gd`, check with `debug_launcher_check.gd` |
 | Tests | `tests/run_checks.gd` (must pass), `tests/qa_matrix.gd`, `world/solar_system/tests/solar_system_check.gd`, `tests/camera_check.gd` (Vulkan) | |
 | Profiling | `tools/perf_probe.gd` | frame/script/GPU ms per stage, see `docs/departments/performance/` |
-| Repo docs | `README.md` (public face), `docs/README.md` (docs index), `docs/media/` (README images, `.gdignore`) | `tools/readme_shots.gd` re-renders them (Vulkan, see Cloud setup) |
+| Repo docs | `README.md` (public face), `docs/README.md` (docs index), `docs/media/` (README images, `.gdignore`), `docs/wiki/` (wiki tab pages, synced by `.github/workflows/wiki-sync.yml`) | `tools/readme_shots.gd` re-renders them (Vulkan, see Cloud setup) |
 
 ## Teams and what they own
 
@@ -52,9 +52,20 @@ Each team is a Claude thread; restart one by opening a thread that follows its g
 | Performance | `performance/` | `tools/perf_probe.gd`, frame budget; perf fixes in others' files via reviewed PRs |
 | QA & Playtest | `qa_playtest/` | `tests/qa_playtest.gd`, `tests/qa_matrix.gd`, build smoke tests |
 
-Shared by all: `assets/shaders/`, `docs/architecture.md`. Cross-team asks go in
+Shared by all: `assets/shaders/`, `docs/architecture.md`. Cross-team asks: open an issue with the
+owner's team label (below); for detail, also leave a note in
 `docs/departments/<team>/inbox/YYYY-MM-DD_topic.md` (what, why, files, design doc link); the
 owner moves it to `done/`. Message the thread too if urgent; the note is the record.
+
+## Issues (how work is tracked)
+
+Every thread opens an issue for its work, or links the existing one, before it starts. Labels:
+one or more `team: <name>` (integration, planets-terrain, camera-rendering, modelling, art-design,
+narrative-science, rover-inventory, performance, qa-playtest), a type (`feature`, `bug`,
+`playtest-feedback`), and `needs-luke` while waiting on his check or choice. Progress and
+questions go in issue comments. PR bodies say `Closes #N`; GitHub only auto-closes on merges to
+`main`, so whoever merges into `claude/godot-base` closes the issue by hand. Luke's playtest notes
+become one issue per problem. The wiki (`docs/wiki/`, edit there, not on GitHub) is the short tour.
 
 ## Wall screen in one paragraph
 
@@ -128,5 +139,5 @@ Micro camera for the trail). When a feature visibly changes, re-run it and updat
 ## Working with Luke
 
 - Questions as multiple-choice cards. Playtest feedback arrives in chunks; route by area.
-- Open work: `docs/backlog.md`. When you ship, update your `docs/reports/<team>.md` and your system's page in `data/codex/` (duplicate a page `.tres` to add one; run_checks validates them).
+- Open work: GitHub issues (`docs/backlog.md` maps the old list). When you ship, update your `docs/reports/<team>.md` and your system's page in `data/codex/` (duplicate a page `.tres` to add one; run_checks validates them).
 - Keep this file under ~150 lines: edit the line that changed rather than appending.
