@@ -42,6 +42,19 @@ extends Resource
 @export_range(0.0, 1.0) var worst_hull := 0.8
 @export_range(0.0, 1.0) var worst_battery := 0.75
 
+@export_group("Wear in travel")
+## Wheel condition lost per km driven (before each wheel's own wear rate). 0.0002 = 20% per 1000 km.
+@export_range(0.0, 0.01, 0.00001) var wheel_wear_per_km := 0.0002
+## Speed multiplier when the wheels average 0 (worn out). New wheels drive at full speed.
+@export_range(0.1, 1.0) var worn_out_speed := 0.55
+## A crew whose role can repair (CrewRole.field_repair > 0) patches the worst wheel once it
+## drops below this.
+@export_range(0.0, 1.0) var repair_below := 0.6
+## Equipment used per field repair.
+@export var repair_equipment_cost := 1
+## How much one repair can restore before the role's skill (CrewRole.field_repair) scales it.
+@export_range(0.0, 1.0) var repair_amount := 0.3
+
 
 func get_bay(bay_id: StringName) -> CargoBay:
 	for bay in bays:

@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="CodexPage" format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_block.gd" id="1_lrwsr"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_flow.gd" id="2_g2el4"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_table.gd" id="3_1jrqv"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_text.gd" id="4_3e2ep"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/codex_page.gd" id="5_38vfq"]
+
+[sub_resource type="Resource" id="Resource_ljcsx"]
+script = ExtResource("2_g2el4")
+steps = PackedStringArray("Route choice: Macro on options", "Drive: events per km", "Arrive: level pad, Cabin", "Arrival text: Narrative")
+loop_to = 0
+loop_label = "next stop, until the depot"
+heading = "Loop"
+caption = "Before the loop: a loading curtain while the terrain builds on a worker thread."
+
+[sub_resource type="Resource" id="Resource_l1af5"]
+script = ExtResource("3_1jrqv")
+columns = PackedStringArray("Piece", "Rule")
+rows = PackedStringArray("Fuel depot | on the pole, map centre (320, 200)", "Crash sites | seeded ring near the edge (radius 0.8, jitter 0.35)", "Points of interest | free cells whose biome matches the template", "Trails | one-way toward the depot, no loops, all reach the goal", "Stops | only on ground a dry road joins to the depot (no islands)", "Roads | RoutePlanner: A* on 8 px cells, slope + biome cost, no open water, smoothed", "Trail km | measured along the road (1.6 km per map px)")
+heading = "Generated trail map"
+
+[sub_resource type="Resource" id="Resource_fovq7"]
+script = ExtResource("4_3e2ep")
+text = "- Quiz: pays once per stop.
+- Save, end the expedition.
+- Tab or I: rover diagnostics."
+heading = "Expedition menu"
+
+[resource]
+script = ExtResource("5_38vfq")
+id = &"trail_loop"
+title = "Trail game loop"
+category = "Trail"
+team = "Integration & Systems"
+updated = "2026-12-15"
+summary = "TrailWorld3D runs the drive from the crash site to the depot: choose a route, drive, arrive, read, repeat."
+blocks = Array[ExtResource("1_lrwsr")]([SubResource("Resource_ljcsx"), SubResource("Resource_l1af5"), SubResource("Resource_fovq7")])
+files = PackedStringArray("world/planets/terra/regions/polar_trail/trail_world_3d.gd", "systems/travel/trail_generator.gd", "systems/travel/route_planner.gd")

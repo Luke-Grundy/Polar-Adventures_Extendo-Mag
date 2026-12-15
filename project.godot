@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Polar Adventures Extendo-Mag"
 config/description="Base environment for all of Luke's games. Polar Adventures is the first region."
-run/main_scene="res://ui/incident_report/incident_report.tscn"
+run/main_scene="res://ui/main_menu/main_menu.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 
 [autoload]
@@ -23,6 +23,7 @@ DataRegistry="*res://core/data_registry.gd"
 GameState="*res://core/game_state.gd"
 SaveSystem="*res://core/save_system.gd"
 Debug="*res://core/debug.gd"
+Settings="*res://core/settings.gd"
 
 [display]
 

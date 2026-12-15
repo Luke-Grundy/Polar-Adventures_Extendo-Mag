@@ -1,20 +1,27 @@
 # Feature backlog (to do)
 
-Ordered roughly by priority. Each item names its owner and when it counts as done. Add new
-requests from Luke here; move finished items to the bottom with the PR that did them.
+Open work now lives in **GitHub issues**, one per feature, labelled by team:
+<https://github.com/luke-grundy/polar-adventures_extendo-mag/issues>. Add new requests from Luke
+as issues (see "Issues" in `docs/CONTEXT.md`), not here. The old table moved like this:
 
-| # | Feature | Owner | Done when |
-|---|---|---|---|
-| 1 | **Route pathing.** Plan each trail on the top-down site map instead of driving in a straight line: a path search over the trail-map grid (A* on the 40 px cells or a finer cost grid) that weighs slope, biome (avoid open water and cliffs, prefer tundra and sea ice), and keeps roads smooth. The path is stored per `TrailEdge` (polyline in map px, seeded), drawn on the site map and the trail HUD map, graded into the terrain (`keep_clear_line` per segment) and followed by `RoverTravel`; trail km = path length. (Luke, Dec 13) | Integration & Systems (path search, RoverTravel), Planets & Terrain (cost grid, road grading) | Rover follows a curved, terrain-aware path between stops; same seed gives the same paths; run_checks checks every edge has a path |
-| 3 | Supply use while driving (fuel per km, food per day) with a fail state | Integration & Systems | Running out ends the run with Narrative's text |
-| 4 | Bidding stage replacing the shop (`RoverCargo` hooks ready). Open question for Luke: keep the funds economy? | Rover & Inventory + Systems | Bid on lots with `starting_funds`, won lots stowed |
-| 5 | Season effects: polar night / midnight sun lighting and event odds | Systems + Camera & Rendering | Season changes light and events |
-| 6 | Crew specialties feeding a journal (wildlife, fossils, repairs) | Systems + Narrative | Each role logs finds |
-| 7 | Rover wear in travel (worn wheels slow the rover, Engineer repairs) | Rover & Inventory | `RoverCondition` affects speed and events |
-| 8 | Quiz voice pass and codex entries, with sources | Narrative & Science | Quiz rewritten; codex per animal/fossil |
-| 9 | Planet view: list a planet's regions and enter one | Planets + Systems | Second region playable |
+| Old # | Issue |
+|---|---|
+| 1 Route pathing | #32 (done) |
+| 3 Supply use and fail state | #33 |
+| 4 Bidding stage | #35 |
+| 5 Season effects | #36 (done) |
+| 6 Crew journal | #37 (done) |
+| 7 Rover wear in travel | #38 (done) |
+| 8 Quiz voice pass and codex | #39 (done) |
+| 9 Planet view, second region | #40 (done) |
 
+Luke's open checks and asks: Load/Continue #34, GPU check of 3D trail parts #41, cabin framing #42,
+Micro zoom vs 48 px/m #43, perf re-probe #44. Modelling handoff: Arctic locations #45 (done).
 
 ## Done
 
+- #5 #6 #7 Season effects, crew field journal, rover wear in travel (Systems + Narrative + Rover, issues #36 #37 #38, PR 50).
+- #1 Route pathing: trails follow terrain-aware roads (Integration + Planets, issue #32, PR 52).
+- #9 Planet view lists a planet's regions and enters one: Fjord Peninsula is the second playable region (Planets + Systems, issue #40).
+- #8 Quiz voice pass and field guide codex pages with sources (Narrative & Science, closes #39: 32 questions rewritten, 15 `fg_*` pages, refs in `narrative_science/sources.md`).
 - #2 Consistent pixel density on the wall screen (Planets & Terrain, PR 17: bodies redrawn at apparent diameter, no scaling).

@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="CodexPage" format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_block.gd" id="1_2bscq"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_table.gd" id="2_mmmjr"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_text.gd" id="3_2oxeb"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/codex_page.gd" id="4_ybp61"]
+
+[sub_resource type="Resource" id="Resource_mnagd"]
+script = ExtResource("2_mmmjr")
+columns = PackedStringArray("Group", "Values")
+rows = PackedStringArray("Drive | 8 wheels, 40 km/h, 0.12 fuel per km", "Life support | 5 seats, food 2, water 1.5, O2 0.2 per crew-day", "Power | 120 kWh battery, 6 kW heater, 60 km radio", "Worst wear | wheel 0.72, hull 0.8, battery 0.75", "Wear in travel | wheels -0.0002 per km (x0.6-1.4 per wheel), 55% speed when worn out", "Field repair | below 60%, 1 equipment, +30% x role skill (Engineer 1.0)")
+heading = "Expedition 8x8"
+
+[sub_resource type="Resource" id="Resource_ivoxc"]
+script = ExtResource("3_2oxeb")
+text = "Wheels wear every km. The speed multiplier lerps from worn_out_speed to 1.0 by average wheel condition, and breakdown events (TravelEvent.wheel_damage, wear_weight) get likelier as wheels wear. A crew led by a role with field_repair (the Ship Engineer) patches the worst wheel when it drops below repair_below, spending equipment. Wheel values are saved. Fuel and food are still display-only (issue #33)."
+heading = "Status"
+
+[resource]
+script = ExtResource("4_ybp61")
+id = &"rover_spec"
+title = "Rover spec and wear"
+category = "Rover"
+order = 1
+team = "Rover & Inventory"
+updated = "2026-12-15"
+summary = "RoverSpec describes a rover model. RoverCondition rolls each run's wheel, hull and battery wear from the world seed's rover stream, then wears the wheels as the rover drives."
+blocks = Array[ExtResource("1_2bscq")]([SubResource("Resource_mnagd"), SubResource("Resource_ivoxc")])
+files = PackedStringArray("systems/rover/rover_spec.gd", "systems/rover/rover_condition.gd", "systems/travel/rover_travel.gd")

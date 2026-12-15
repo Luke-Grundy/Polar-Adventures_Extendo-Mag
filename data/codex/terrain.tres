@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CodexPage" format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_block.gd" id="1_nw0kk"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_table.gd" id="2_0e37h"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_flow.gd" id="3_lj8ni"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_bars.gd" id="4_164rm"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/codex_page.gd" id="5_7ee6m"]
+
+[sub_resource type="Resource" id="Resource_7g4d2"]
+script = ExtResource("2_0e37h")
+columns = PackedStringArray("", "Before", "Now")
+rows = PackedStringArray("Region | 16 x 10 km, 8 m grid | 2.56 x 1.6 km, 2 m grid", "Relief | peaks ~650 m | peaks ~120 m, 10 m hills", "Ground | camo blocks, green | snow, 9% tundra, 8% rock", "Rover at a stop | tipped to 45 deg | level, 0 deg", "Build | 4.2 s, freezes | 1.9 s on a worker thread")
+heading = "Before and after (PR 7)"
+
+[sub_resource type="Resource" id="Resource_0vfhh"]
+script = ExtResource("3_lj8ni")
+steps = PackedStringArray("Sample: every 16 m", "Upscale: 2 m + hills", "Terraces: 4 m risers", "Trails: graded roads", "Textures: per vertex", "Import: Terrain3D", "Scatter: water, props")
+heading = "Build steps"
+
+[sub_resource type="Resource" id="Resource_vks84"]
+script = ExtResource("4_164rm")
+labels = PackedStringArray("Snow tufts (1 m cells)", "Props (3 m cells)", "Boulders (20 m cells)")
+values = PackedFloat32Array(32, 160, 900)
+unit = " m"
+color = "mint"
+heading = "Scatter rings (radius)"
+caption = "Rings rebuild when the view moves a quarter radius, at most one per frame."
+
+[sub_resource type="Resource" id="Resource_bcq0f"]
+script = ExtResource("2_0e37h")
+columns = PackedStringArray("Group", "Settings")
+rows = PackedStringArray("Scale | metres_per_px 4, vertex_spacing 2, land_height 120", "Shape | hill_height 10, terrace_step 4, terrace_coverage 0.45", "Ground look | snow_cover 0.8, texels_per_m 48, rock_slope 0.9", "Trails | grade_smoothing_m 50, pad_radius_m 8, valley_width_m 30")
+heading = "Key tunables"
+
+[resource]
+script = ExtResource("5_7ee6m")
+id = &"terrain"
+title = "Trail terrain"
+category = "World"
+order = 3
+team = "Planets & Terrain"
+updated = "2026-12-15"
+summary = "PlanetTerrain3D builds the trail region as Terrain3D ground from the planet generator, at a scale where a 1.7 m person reads against cliffs."
+blocks = Array[ExtResource("1_nw0kk")]([SubResource("Resource_7g4d2"), SubResource("Resource_0vfhh"), SubResource("Resource_vks84"), SubResource("Resource_bcq0f")])
+files = PackedStringArray("world/solar_system/world/planet_terrain_3d.gd", "world/solar_system/world/terrain_scatter.gd", "world/solar_system/world/terrain_style.gd")

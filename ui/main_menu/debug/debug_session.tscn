@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu/debug/debug_session.gd" id="1_167n1"]
+[ext_resource type="Theme" path="res://ui/theme/pixel_text_theme.tres" id="2_eg25v"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rciij"]
+content_margin_left = 3.0
+content_margin_top = 1.0
+content_margin_right = 3.0
+content_margin_bottom = 1.0
+bg_color = Color(0, 0, 0, 0.6)
+
+[node name="DebugSession" type="CanvasLayer" unique_id=162951902]
+layer = 90
+script = ExtResource("1_167n1")
+
+[node name="Tag" type="PanelContainer" parent="." unique_id=2048835798]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -4.0
+offset_top = 4.0
+offset_right = -4.0
+grow_horizontal = 0
+mouse_filter = 2
+theme = ExtResource("2_eg25v")
+theme_override_styles/panel = SubResource("StyleBoxFlat_rciij")
+
+[node name="TagText" type="Label" parent="Tag" unique_id=1142574523]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9490196, 0.81960785, 0.41960785, 1)

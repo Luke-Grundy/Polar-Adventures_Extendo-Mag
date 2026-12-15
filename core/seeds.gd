@@ -19,6 +19,7 @@ extends RefCounted
 ##   "terrain:<id>"       a planet's terrain heights and biomes
 ##   "scatter:<id>"       grass, rocks and snow drifts on a planet's terrain
 ##   "trail_map"          crash sites, points of interest and trails for the region
+##   "route_paths"        small wander in the cost of trail roads (derived from the trail_map seed)
 ##   "report"             incident report form number
 ##   "events"             travel events and which crew member they mention
 ##   "quiz"               which questions get asked
@@ -26,6 +27,7 @@ extends RefCounted
 ##   "camera"             any camera shake or idle drift
 ##   "rover"              rover wear (wheels, hull, battery) and call sign
 ##   "asteroids"          asteroids drifting across the wall screen's space view
+##   "menu_backdrop"      stars on the main menu backdrop (fixed seed, same every launch)
 
 
 ## Seed for one named stream. 64-bit SplitMix64 mix of the world seed and the name's hash:

@@ -10,10 +10,13 @@ extends Node3D
 ##          toward them (perspective lens). Used while driving (objective = where the rover is
 ##          heading) and at forks (objectives = the route choices).
 ##
-##   CABIN  close third-person view inside the rover's cabin, used at stops. Placed by the rover
-##          model's "Cam_Interior" node, aimed at "Cam_Interior_Target" (or down Cam_Interior's -Z
-##          when there is no target). The cab roof, "Exterior_CabShell", hides while inside.
-##          Without those nodes, a spot is guessed from the rover's size.
+##   CABIN  close third-person view inside the rover's cabin, used at stops. The camera stands at
+##          the rover model's "Cam_Interior" node (high in the back corner behind the copilot seat)
+##          and looks at "Cam_Interior_Target" (the front console): drag those in the rover scene
+##          to move the shot. It flies in by dropping through the open roof: the cab roof,
+##          "Exterior_CabShell", hides first, then the camera comes down between the ceiling ribs.
+##          Turn use_rover_markers off to use this rig's cabin_eye / cabin_look instead. Rovers
+##          without a cabin get a spot guessed from their size.
 ##
 ## Switch with set_mode(Mode.MACRO / MICRO / CABIN), toggle(), or the "camera_view" key.
 ##
@@ -69,16 +72,31 @@ signal mode_changed(mode: Mode)
 @export var macro_height_seconds := 0.6
 
 @export_group("Cabin (inside the rover)")
-## Vertical field of view inside the cabin (degrees).
-@export_range(30.0, 100.0, 1.0) var cabin_fov := 62.0
-## Node in the rover model that places the cabin camera (Modelling's haul-truck rover).
+## Vertical field of view inside the cabin (degrees). Wide, so the cramped cabin fits the frame.
+@export_range(30.0, 100.0, 1.0) var cabin_fov := 76.0
+## Camera spot in the rover's own space when use_rover_markers is off or the rover has no
+## Cam_Interior (metres; x across, y up from the ground, +z = front). Default: back corner of Modelling's haul-truck cabin, beside the ceiling pipes, in the gap
+## between the first two ceiling ribs, so the drop through the roof touches nothing.
+@export var cabin_eye := Vector3(1.9, 5.0, 2.6)
+## Point the cabin camera looks at, in the rover's own space, when not using the markers (default: the left of the front
+## console, so the seats, nav table, CRTs and windscreen are all in frame).
+@export var cabin_look := Vector3(-0.9, 3.8, 5.6)
+## Place the camera from the rover model's marker nodes (below), so moving Cam_Interior /
+## Cam_Interior_Target in the rover scene moves the shot. Off: use cabin_eye / cabin_look.
+@export var use_rover_markers := true
+## Node in the rover model that places the cabin camera (when use_rover_markers is on).
 @export var cabin_marker_name := &"Cam_Interior"
-## Node in the rover model the cabin camera looks at.
+## Node in the rover model the cabin camera looks at (when use_rover_markers is on).
 @export var cabin_target_name := &"Cam_Interior_Target"
-## Rover part hidden while the camera is inside (the cab roof and upper walls).
+## Rover part hidden while the camera is inside (the cab roof and upper walls). Its presence
+## also tells the rig the rover has a walk-in cabin (otherwise the fallback spot is used).
 @export var cabin_hide_name := &"Exterior_CabShell"
-## Hide that part once the fly-in is this far along (0..1).
-@export_range(0.0, 1.0, 0.01) var cabin_hide_at := 0.6
+## Hide that part once the fly-in is this far along (0..1). Must happen before the camera
+## reaches the roof on its way down.
+@export_range(0.0, 1.0, 0.01) var cabin_hide_at := 0.35
+## How far above cabin_eye the camera lines up before dropping in through the open roof (metres,
+## straight up in the rover's space). The roof is about 1 m above the default eye.
+@export var cabin_drop_height := 6.0
 ## Used when the rover has no marker: spot inside the rover as a fraction of its size
 ## (x across, y up from the bottom, z along, +z = front), looking forward.
 @export var cabin_fallback_spot := Vector3(0.0, 0.8, 0.1)
@@ -213,34 +231,52 @@ func _process(delta: float) -> void:
 		var cabin := _cabin_shot()
 		var c := cabin_amount
 		var cabin_from: Vector3 = cabin[0]
-		var cabin_look: Vector3 = cabin[1]
+		var look_at: Vector3 = cabin[1]
+		var above: Vector3 = cabin[2]
 		# position closes in fast then settles (the gap shrinks like (1 - c)^2.5), so the rover
 		# grows steadily on screen instead of staying tiny until the last moment
 		var k := 1.0 - pow(1.0 - c, 2.5)
-		from = from.lerp(cabin_from, k)
-		focus = focus.lerp(cabin_look, k)
-		fov = lerpf(fov, cabin_fov, c)
+		# curved path (cubic Bezier, both middle handles on the spot above the open roof) from the
+		# outdoor shot down to the eye: it lines up over the roof, and the last stretch is a
+		# straight drop, clear of ribs, pipes and walls
+		# how tall the outdoor picture is at the rover; the lens keeps that size while the camera
+		# closes in (dolly zoom), so the rover never shrinks away at the start of the move
+		var frame_height := 2.0 * from.distance_to(subject) * tan(deg_to_rad(fov) * 0.5)
+		from = from.bezier_interpolate(above, above, cabin_from, k)
+		focus = focus.lerp(look_at, k)
+		var match_fov := rad_to_deg(2.0 * atan(frame_height * 0.5 / maxf(from.distance_to(subject), 0.01)))
+		# the lens can't open wider than the cabin lens; over the last stretch it settles on it
+		fov = lerpf(minf(match_fov, cabin_fov), cabin_fov, smoothstep(0.7, 1.0, c))
 		near = lerpf(near if near > 0.0 else clampf(dist * 0.02, 0.05, 50.0), 0.05, c)
 		# never let the near plane reach the rover while flying in
 		near = maxf(0.05, minf(near, from.distance_to(subject) * 0.25))
+		# dropping in through the roof the cabin furniture is within a metre or two: open the near
+		# plane right up so seat backs and the nav table aren't sliced
+		near = maxf(0.05, minf(near, 0.05 + from.distance_to(cabin_from) * 0.1))
 	view.show_perspective(from, focus, fov, macro_view_distance, near)
 
 
-## Returns [camera position, look point] for the cabin view, from the rover's CabinCamera marker
-## or, without one, from cabin_fallback_spot and the rover's size.
+## Returns [camera position, look point, drop-in point above the roof] for the cabin view, in
+## world space: from cabin_eye / cabin_look (or the rover's markers), or, for a rover without a
+## cabin, from cabin_fallback_spot and the rover's size.
 func _cabin_shot() -> Array:
-	var marker := follow.find_child(String(cabin_marker_name), true, false) as Node3D
-	if marker:
-		var t := marker.global_transform
-		var target := follow.find_child(String(cabin_target_name), true, false) as Node3D
-		if target:
-			return [t.origin, target.global_position]
-		return [t.origin, t.origin - t.basis.z * 10.0]
+	var rover := follow.global_transform
+	var up := rover.basis.y.normalized()
+	if use_rover_markers:
+		var marker := follow.find_child(String(cabin_marker_name), true, false) as Node3D
+		if marker:
+			var t := marker.global_transform
+			var target := follow.find_child(String(cabin_target_name), true, false) as Node3D
+			var look := target.global_position if target else t.origin - t.basis.z * 10.0
+			return [t.origin, look, t.origin + up * cabin_drop_height]
+	if follow.find_child(String(cabin_hide_name), true, false):
+		var eye := rover * cabin_eye
+		return [eye, rover * cabin_look, eye + up * cabin_drop_height]
 	var box := _local_bounds(follow)
 	var spot := box.position + box.size * Vector3(0.5 + cabin_fallback_spot.x * 0.5, cabin_fallback_spot.y, 0.5 + cabin_fallback_spot.z * 0.5)
-	var at := follow.global_transform * spot
-	var forward := follow.global_transform.basis.z.normalized()  # rover models face +Z
-	return [at, at + forward * 10.0]
+	var at := rover * spot
+	var forward := rover.basis.z.normalized()  # rover models face +Z
+	return [at, at + forward * 10.0, at + up * cabin_drop_height]
 
 
 ## Bounding box of every mesh under [param node], in that node's own space.

@@ -95,14 +95,24 @@ choices.
 ## 4. Cabin camera (third-person inside the rover)
 
 **What it does.** At every stop, the camera flies from the outdoor shot into the haul truck's cab.
-It frames an over-the-shoulder view from Modelling's `Cam_Interior` node toward
-`Cam_Interior_Target`. The cab roof (`Exterior_CabShell`) hides once the camera is 60% of the way
-in. Leaving the stop flies back out to Macro. If the rover has none of those nodes, the rig guesses
-a spot from the rover's size.
+The lens keeps the rover the same size while the camera closes in (dolly zoom), the cab roof
+(`Exterior_CabShell`) hides at 35%, and the camera lines up over the open roof and drops straight
+down between the ceiling ribs to the rover's `Cam_Interior` node: the back corner behind the
+copilot seat, looking at `Cam_Interior_Target` on the front console (drag either in the rover scene
+to move the shot), so the seats, nav table, CRTs, switch bank and windscreen are in
+frame. Leaving the stop flies back out to Macro. If the rover has no cabin, the rig guesses a spot
+from the rover's size.
 
-**Inspector (CameraRig, group "Cabin").** `cabin_fov` (62°), `cabin_marker_name`,
-`cabin_target_name`, `cabin_hide_name` (node names in the rover model), `cabin_hide_at` (0.6),
-`cabin_fallback_spot`, `cabin_transition_seconds` (2 s).
+Fixed Dec 13 (Luke: "huge problems"): the model's `Cam_Interior` marker sits inside a ceiling pipe,
+so the shot ended on a grey wall; the straight-line fly-in cut through ribs and pipes, shrank the
+rover away first, and sliced seats with the near plane. Modelling moved the marker (PR 25), so
+`use_rover_markers` is on; off uses the rig's own `cabin_eye` / `cabin_look`. `tests/camera_check.gd` now checks the eye is in free
+air, the console is in view and the drop touches no cabin part.
+
+**Inspector (CameraRig, group "Cabin").** `cabin_fov` (76°), `use_rover_markers` (on), `cabin_eye` /
+`cabin_look` (rover space, metres, used when it's off), `cabin_marker_name`, `cabin_target_name`, `cabin_hide_name`,
+`cabin_hide_at` (0.35), `cabin_drop_height` (6 m), `cabin_fallback_spot`,
+`cabin_transition_seconds` (2 s).
 
 ## 5. Transitions (CameraRig)
 

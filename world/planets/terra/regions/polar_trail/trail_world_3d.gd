@@ -103,6 +103,8 @@ func _ready() -> void:
 			_editor_preview.call_deferred()
 		return
 
+	_apply_settings()
+	_apply_season()
 	region = GameState.current_region()
 	trail_map = GameState.trail_map if GameState.trail_map else region.trail_map
 	var planet := DataRegistry.get_planet(GameState.planet_id)
@@ -130,6 +132,7 @@ func _ready() -> void:
 	travel.progressed.connect(_on_progressed)
 	travel.event_happened.connect(func(text: String, _e): hud.flash_event(text); EventBus.travel_event.emit(text))
 	travel.arrived.connect(_on_arrived)
+	travel.repaired.connect(func(text: String, _wheel): hud.flash_event(text); EventBus.travel_event.emit(text))
 
 	hud.route_chosen.connect(_on_route_chosen)
 	hud.landmark_closed.connect(_next_leg)
@@ -149,6 +152,23 @@ func _ready() -> void:
 	camera_rig.set_process_unhandled_input(true)
 	create_tween().tween_property(curtain, "modulate:a", 0.0, 0.4).finished.connect(curtain.hide)
 	_next_leg()
+
+
+## Player settings (main menu > Settings) override the camera tunables above for this run.
+func _apply_settings() -> void:
+	var settings := get_node_or_null("/root/Settings")
+	if settings == null:
+		return
+	travel_camera = settings.get_value(&"travel_camera")
+	drive_zoom = settings.get_value(&"micro_zoom")
+
+
+## Lights the world for the run's season (data/seasons/<id>.tres): polar night in winter,
+## midnight sun in summer. Without season data the scene's saved light stays.
+func _apply_season() -> void:
+	var season: SeasonInfo = DataRegistry.get_season(GameState.season)
+	if season:
+		season.apply_to(view.sun, view.environment)
 
 
 func _bind_nodes() -> void:
@@ -297,11 +317,12 @@ func _drive(edge: TrailEdge) -> void:
 
 
 func _on_progressed(edge: TrailEdge, km_done: float) -> void:
-	var a := trail_map.get_landmark(edge.from_id).map_position
-	var b := trail_map.get_landmark(edge.to_id).map_position
-	var map_pos := a.lerp(b, km_done / edge.distance_km)
-	rover.position = terrain.map_to_world(map_pos)
-	var ahead: Vector3 = terrain.map_to_world(a.lerp(b, minf(km_done / edge.distance_km + 0.02, 1.0)))
+	# follow the planned road; face a point a few metres further along it
+	var path := trail_map.path_of(edge)
+	var fraction := km_done / edge.distance_km
+	rover.position = terrain.map_to_world(RoutePlanner.point_along(path, fraction))
+	var look_px := 3.0 / RoutePlanner.path_length(path)   # 3 map px = 12 m ahead
+	var ahead: Vector3 = terrain.map_to_world(RoutePlanner.point_along(path, minf(fraction + look_px, 1.0)))
 	if ahead.distance_to(rover.position) > 0.01:
 		rover.look_at(Vector3(ahead.x, rover.position.y, ahead.z), Vector3.UP, true)
 		_tilt_to_ground(rover)
@@ -325,7 +346,7 @@ func _on_arrived(landmark_id: StringName) -> void:
 		await get_tree().process_frame
 	hud.show_landmark("%s (grid %s)" % [landmark.display_name, GridRef.label(landmark.map_position)],
 		NarrativeFill.arrival_text(landmark, trail_map, GameState.crew_names, GameState.crew_role,
-			GameState.narrative_rng),
+			GameState.narrative_rng, GameState.journal),
 		landmark.kind == Landmark.Kind.GOAL)
 
 
@@ -359,14 +380,13 @@ func _rebuild_routes(show_all := false) -> void:
 	mesh.surface_begin(Mesh.PRIMITIVE_LINES)
 	for edge in shown:
 		var color := ROUTE_DRIVEN if edge in _driven else ROUTE_KNOWN
-		var a := trail_map.get_landmark(edge.from_id).map_position
-		var b := trail_map.get_landmark(edge.to_id).map_position
-		var steps := int(a.distance_to(b) / 6.0) + 1
-		for i in steps:
+		# the planned road in 6 px dashes (solid once driven)
+		var dashes := RoutePlanner.resample(trail_map.path_of(edge), 6.0)
+		for i in dashes.size() - 1:
 			if i % 2 == 1 and not edge in _driven:
 				continue  # dashed while untravelled
-			var p0: Vector3 = terrain.map_to_world(a.lerp(b, float(i) / steps)) + Vector3.UP * 0.25
-			var p1: Vector3 = terrain.map_to_world(a.lerp(b, float(i + 1) / steps)) + Vector3.UP * 0.25
+			var p0: Vector3 = terrain.map_to_world(dashes[i]) + Vector3.UP * 0.25
+			var p1: Vector3 = terrain.map_to_world(dashes[i + 1]) + Vector3.UP * 0.25
 			mesh.surface_set_color(color)
 			mesh.surface_add_vertex(p0)
 			mesh.surface_set_color(color)
@@ -448,9 +468,11 @@ func _clear_scatter() -> void:
 		var at: Vector3 = terrain.map_to_world(landmark.map_position + off * terrain.px_per_m)
 		terrain.keep_clear(Vector2(at.x, at.z), _prop_clear.get(landmark.id, clear_prop_m))
 	for edge in trail_map.edges:
-		var a: Vector3 = terrain.map_to_world(trail_map.get_landmark(edge.from_id).map_position)
-		var b: Vector3 = terrain.map_to_world(trail_map.get_landmark(edge.to_id).map_position)
-		terrain.keep_clear_line(Vector2(a.x, a.z), Vector2(b.x, b.z), clear_trail_m)
+		var path := trail_map.path_of(edge)
+		for i in path.size() - 1:
+			var a: Vector3 = terrain.map_to_world(path[i])
+			var b: Vector3 = terrain.map_to_world(path[i + 1])
+			terrain.keep_clear_line(Vector2(a.x, a.z), Vector2(b.x, b.z), clear_trail_m)
 
 
 ## Half the widest horizontal extent of a node's meshes (metres).

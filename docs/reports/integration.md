@@ -83,6 +83,29 @@ Art (PR 2, 5), Modelling crew (PR 3), haul truck (PR 8), depot megastructure (PR
 (PR 6), Terrain rework + Terrain3D 1.1.0 (PR 7), rover cargo (PR 9, 10), QA fixes (PR 12),
 Camera v2 + cabin view, Planets bundles (live screen, seeded system, orbit stage, wall-screen 2).
 
+## HUD keeps the world view clear (Dec 13)
+
+Stop panels (route choice, landmark arrival) covered the middle of the new cabin shot. Every
+TrailHud popup now lives in the 640x120 band under the 640x360 world view: `Band > Status`
+(heading, supplies, event) swaps for `Band > Panel` (Title, Body, Choices row). Text uses
+`pixel_text_theme.tres` (Press Start 2P 8 titles/heading, Silkscreen 8 body), no size overrides.
+Long text may rise up to `panel_max_rise` (40 px) over the cabin floor; today's longest landmark
+fits the band. run_checks covers route and every landmark template.
+
+## Route pathing (Dec 15, #32)
+
+Trails no longer run in straight lines. `RoutePlanner` (systems/travel/) samples the site ground
+(`PolarTerrain.region_sampler`, the same call as the 3D terrain and site map) on 8 px cells, costs
+each by biome and slope (cliffs over 0.45 m/m cost 4x), blocks open water, adds a little seeded
+wander ("route_paths" stream), runs `AStarGrid2D`, then shortcuts corners where the straight line
+costs no more and rounds them (Chaikin). The finished road is checked every 2 px against the
+real sampler and replanned if it clips water. Stops are only placed on ground a dry road joins to
+the depot (`TrailGenerator.reachable`), so no stop sits on an island. Paths live on
+`TrailEdge.path` (map px); `distance_km` is measured along them. The rover, the dashed route lines,
+the scatter clearing and the terrain road grading (`grade_path`) all follow the path. Hand-made
+maps without paths still drive straight (`TrailMap.path_of`). run_checks covers stop-to-stop
+paths, km, no open water, bends and same seed = same paths. Tunables: top of `route_planner.gd`.
+
 ## Known issues and next
 
 - Cloud only: Vulkan on llvmpipe segfaults in the 3D trail with perspective cameras (Terrain3D

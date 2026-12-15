@@ -52,6 +52,7 @@ func _ready() -> void:
 	travel.progressed.connect(_on_progressed)
 	travel.event_happened.connect(_on_event)
 	travel.arrived.connect(_on_arrived)
+	travel.repaired.connect(func(text: String, _wheel): _on_event(text, null))
 
 	rover.texture = preload("res://assets/sprites/rover/rover.png")
 	rover.scale = Vector2(0.5, 0.5)
@@ -102,9 +103,7 @@ func _drive(edge: TrailEdge) -> void:
 
 
 func _on_progressed(edge: TrailEdge, km_done: float) -> void:
-	var a := trail_map.get_landmark(edge.from_id).map_position
-	var b := trail_map.get_landmark(edge.to_id).map_position
-	rover.position = a.lerp(b, km_done / edge.distance_km)
+	rover.position = trail_map.point_along(edge, km_done / edge.distance_km)
 	hud.set_heading(trail_map.get_landmark(edge.to_id).display_name, travel.km_remaining())
 
 
@@ -120,7 +119,7 @@ func _on_arrived(landmark_id: StringName) -> void:
 	var landmark := trail_map.get_landmark(landmark_id)
 	hud.show_landmark("%s (grid %s)" % [landmark.display_name, GridRef.label(landmark.map_position)],
 		NarrativeFill.arrival_text(landmark, trail_map, GameState.crew_names, GameState.crew_role,
-			GameState.narrative_rng),
+			GameState.narrative_rng, GameState.journal),
 		landmark.kind == Landmark.Kind.GOAL)
 	_layer.queue_redraw()
 
@@ -153,17 +152,19 @@ func _draw_map() -> void:
 	for edge in trail_map.edges:
 		if not GameState.is_trail_known(edge):
 			continue
-		var a := trail_map.get_landmark(edge.from_id).map_position
-		var b := trail_map.get_landmark(edge.to_id).map_position
+		var path := trail_map.path_of(edge)
 		var color := LIGHT if edge in _driven else DIM
 		if edge in _driven:
-			c.draw_line(a, b, color, 1.0)
+			c.draw_polyline(path, color, 1.0)
 		else:
-			c.draw_dashed_line(a, b, color, 1.0, 4.0)
-		var mid := a.lerp(b, 0.55)
-		var dir := (b - a).normalized()
+			var dashes := RoutePlanner.resample(path, 4.0)
+			for i in range(0, dashes.size() - 1, 2):
+				c.draw_line(dashes[i], dashes[i + 1], color, 1.0)
+		# arrow and km label sit on the road, pointing along it
+		var mid := RoutePlanner.point_along(path, 0.55)
+		var dir := (RoutePlanner.point_along(path, 0.57) - RoutePlanner.point_along(path, 0.53)).normalized()
 		c.draw_colored_polygon(PackedVector2Array([mid + dir * 5, mid - dir * 3 + dir.orthogonal() * 3, mid - dir * 3 - dir.orthogonal() * 3]), color)
-		var km_pos := a.lerp(b, 0.4) + dir.orthogonal() * 8
+		var km_pos := RoutePlanner.point_along(path, 0.4) + dir.orthogonal() * 8
 		c.draw_string_outline(font, km_pos, "%d" % edge.distance_km, HORIZONTAL_ALIGNMENT_CENTER, -1, 8, 3, Color.BLACK)
 		c.draw_string(font, km_pos, "%d" % edge.distance_km, HORIZONTAL_ALIGNMENT_CENTER, -1, 8, color)
 	# places: every crash site and point of interest is visible as an icon

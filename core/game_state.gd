@@ -11,6 +11,11 @@ var season: StringName = &"spring"
 ## The rover's cargo: supply totals plus which cabin bay holds them (RoverCargo extends Inventory).
 var inventory: Inventory = Inventory.new()
 var rover_id: StringName = DEFAULT_ROVER
+## The rover's live wear this run: rolled from the seed in new_run(), worn by RoverTravel,
+## saved as wheel values. Read it through rover_condition().
+var condition: RoverCondition
+## What the leader's specialty found this run (wildlife, fossils, repairs). Saved.
+var journal := FieldJournal.new()
 
 var planet_id: StringName = &"terra"
 var region_id: StringName = &"polar_trail"
@@ -43,6 +48,8 @@ func new_run(role: CrewRole, names: PackedStringArray, start_season: StringName,
 		inventory.apply_effects(role.starting_supplies)
 	current_landmark_id = landing_site
 	visited = [landing_site]
+	condition = RoverCondition.roll(rover_spec(), world_seed) if rover_spec() else null
+	journal = FieldJournal.new()
 
 
 func rover_spec() -> RoverSpec:
@@ -59,9 +66,12 @@ func new_cargo() -> Inventory:
 	return cargo
 
 
-## This run's rover wear, rolled from the world seed's "rover" stream (same seed, same rover).
+## This run's rover wear: rolled from the world seed's "rover" stream at the start (same seed,
+## same rover), then worn by driving, events and repairs.
 func rover_condition() -> RoverCondition:
-	return RoverCondition.roll(rover_spec(), world_seed) if rover_spec() else null
+	if condition == null and rover_spec():
+		condition = RoverCondition.roll(rover_spec(), world_seed)
+	return condition
 
 
 func current_region() -> RegionInfo:
@@ -99,6 +109,8 @@ func to_dict() -> Dictionary:
 		"rng_state": [str(events_rng.state), str(quiz_rng.state), str(narrative_rng.state)] if events_rng else [],
 		"current_landmark_id": String(current_landmark_id),
 		"visited": visited.map(func(id): return String(id)),
+		"rover_wheels": Array(condition.wheels) if condition else [],
+		"journal": journal.to_array(),
 	}
 
 
@@ -123,3 +135,10 @@ func from_dict(data: Dictionary) -> void:
 	visited.clear()
 	for id in data.get("visited", []):
 		visited.append(StringName(id))
+	# Wear starts from the seed; saved wheel values (older saves have none) replace it.
+	condition = RoverCondition.roll(rover_spec(), world_seed) if rover_spec() else null
+	var wheels: Array = data.get("rover_wheels", [])
+	if condition and wheels.size() == condition.wheels.size():
+		condition.wheels = PackedFloat32Array(wheels)
+	journal = FieldJournal.new()
+	journal.from_array(data.get("journal", []))

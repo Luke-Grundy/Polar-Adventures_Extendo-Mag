@@ -1,0 +1,182 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu/codex/codex_screen.gd" id="1_screen"]
+[ext_resource type="Theme" path="res://ui/theme/pixel_text_theme.tres" id="2_theme"]
+[ext_resource type="Resource" path="res://ui/main_menu/codex/codex_look.tres" id="3_look"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_frame"]
+bg_color = Color(0.03, 0.09, 0.16, 0.6)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.45, 0.85, 1, 0.6)
+
+[node name="CodexScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_screen")
+look = ExtResource("3_look")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.01, 0.03, 0.07, 0.96)
+
+[node name="Frame" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = -6.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_frame")
+
+[node name="Layout" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 9
+
+[node name="Rows" type="VBoxContainer" parent="Layout"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="Header" type="HBoxContainer" parent="Layout/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Title" type="Label" parent="Layout/Rows/Header"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"Heading"
+theme_override_colors/font_color = Color(1, 0.772549, 0.419608, 1)
+text = "SYSTEMS CODEX"
+
+[node name="Spacer" type="Control" parent="Layout/Rows/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Filter" type="LineEdit" parent="Layout/Rows/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+placeholder_text = "filter pages"
+clear_button_enabled = true
+
+[node name="BackButton" type="Button" parent="Layout/Rows/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HeadingButton"
+text = "BACK"
+
+[node name="HeaderRule" type="ColorRect" parent="Layout/Rows"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.45, 0.85, 1, 0.6)
+
+[node name="Body" type="HBoxContainer" parent="Layout/Rows"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="Sidebar" type="ScrollContainer" parent="Layout/Rows/Body"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(148, 0)
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="PageList" type="VBoxContainer" parent="Layout/Rows/Body/Sidebar"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 1
+
+[node name="Divider" type="ColorRect" parent="Layout/Rows/Body"]
+custom_minimum_size = Vector2(1, 0)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.45, 0.85, 1, 0.35)
+
+[node name="Page" type="VBoxContainer" parent="Layout/Rows/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 3
+
+[node name="PageTitle" type="Label" parent="Layout/Rows/Body/Page"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_colors/font_color = Color(1, 0.772549, 0.419608, 1)
+text = "PAGE TITLE"
+
+[node name="PageMeta" type="Label" parent="Layout/Rows/Body/Page"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.7, 0.85, 1)
+text = "Category   owner: team   checked date"
+
+[node name="PageScroll" type="ScrollContainer" parent="Layout/Rows/Body/Page"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="PageBody" type="VBoxContainer" parent="Layout/Rows/Body/Page/PageScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="PageSummary" type="Label" parent="Layout/Rows/Body/Page/PageScroll/PageBody"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 0)
+layout_mode = 2
+text = "What the system is for."
+autowrap_mode = 3
+
+[node name="Blocks" type="VBoxContainer" parent="Layout/Rows/Body/Page/PageScroll/PageBody"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="PageFiles" type="Label" parent="Layout/Rows/Body/Page/PageScroll/PageBody"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.7, 0.85, 1)
+text = "FILES"
+autowrap_mode = 3
+
+[node name="FooterRule" type="ColorRect" parent="Layout/Rows"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.45, 0.85, 1, 0.35)
+
+[node name="Footer" type="Label" parent="Layout/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.7, 0.85, 1)
+text = "UP/DOWN page   WHEEL scroll   ESC back"

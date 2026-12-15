@@ -29,4 +29,9 @@ Arrival text = description + the role's note + "Trails lead on from here to the 
 
 Report: `docs/reports/narrative.md`.
 
-**Next up:** codex entries per animal and fossil, landing-site arrival texts, a quiz pass in the same voice, and role-specific travel events (needs a `roles` filter on `TravelEvent` from Systems).
+## Quiz and field guide (Dec 15, #39)
+
+- Quiz (`question_bank.tres`, 32 questions): one short line of what the crew sees, then the question. Choices under 30 characters (they are buttons in the band). Spread answers over A to D. No tokens: quiz text is not run through `NarrativeFill`.
+- Field guide: one `CodexPage` per animal or fossil in `data/codex/fg_<name>.tres`, category `Field guide`. Blocks: At a glance (stats), Field notes (bullets), Where the crew finds it (stop | look for), Sources (short form; full refs in [sources.md](sources.md)). New animal = copy a page, keep numbers from a named source.
+
+**Next up:** landing-site arrival texts, more role-only journal events (`TravelEvent.roles` + `find`, see the Field journal codex page), and linking journal finds to their field guide pages.

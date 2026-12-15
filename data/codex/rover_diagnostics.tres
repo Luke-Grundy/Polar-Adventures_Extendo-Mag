@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="CodexPage" format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_block.gd" id="1_c5yoj"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_table.gd" id="2_udv3q"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_text.gd" id="3_5w1qf"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/codex_page.gd" id="4_wq1hy"]
+
+[sub_resource type="Resource" id="Resource_wiv53"]
+script = ExtResource("2_udv3q")
+columns = PackedStringArray("Tab", "Shows")
+rows = PackedStringArray("CARGO | each bay\'s supply, fill gauge, manifest, list value", "DRIVE | wheel condition, speed, range on current fuel", "LIFE SUPPORT | seats, days of food, water and oxygen", "POWER | battery health, hours of heat, radio range, hull")
+heading = "Tabs"
+
+[sub_resource type="Resource" id="Resource_1uhql"]
+script = ExtResource("3_5w1qf")
+text = "Scripts are @tool: open the scene or press F6 to see the Scientist's loadout from seed 1405."
+heading = "Editor preview"
+
+[resource]
+script = ExtResource("4_wq1hy")
+id = &"rover_diagnostics"
+title = "Diagnostics screen"
+category = "Rover"
+order = 2
+team = "Rover & Inventory"
+updated = "2026-12-15"
+summary = "A see-through hologram of the rover, opened with Tab or I on the trail. Holds the rover while open."
+blocks = Array[ExtResource("1_c5yoj")]([SubResource("Resource_wiv53"), SubResource("Resource_1uhql")])
+files = PackedStringArray("ui/rover_diagnostics/rover_diagnostics.tscn", "ui/rover_diagnostics/rover_blueprint.gd")

@@ -1,0 +1,142 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://ui/theme/pixel_text_theme.tres" id="1_q2mu7"]
+[ext_resource type="Script" path="res://ui/main_menu/debug/hud_bench.gd" id="2_ll3ca"]
+[ext_resource type="PackedScene" path="res://ui/hud/trail_hud.tscn" id="3_c2afg"]
+[ext_resource type="Script" path="res://ui/hud/trail_hud.gd" id="4_ixn0b"]
+
+[node name="HudBench" type="Control" unique_id=185209549]
+layout_mode = 3
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("1_q2mu7")
+script = ExtResource("2_ll3ca")
+
+[node name="Backdrop" type="ColorRect" parent="." unique_id=1904304948]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.02, 0.04, 0.08, 1)
+
+[node name="Title" type="Label" parent="." unique_id=677253610]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 10.0
+offset_right = 12.0
+offset_bottom = 10.0
+theme_type_variation = &"Heading"
+theme_override_colors/font_color = Color(0.75, 0.95, 1, 1)
+text = "HUD BENCH"
+
+[node name="Controls" type="VBoxContainer" parent="." unique_id=317719315]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 28.0
+offset_right = 182.0
+offset_bottom = 328.0
+theme_override_constants/separation = 3
+
+[node name="EventsHeader" type="Label" parent="Controls" unique_id=2055291837]
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_colors/font_color = Color(0.9490196, 0.81960785, 0.41960785, 1)
+text = "EVENTS"
+
+[node name="RollEvent" type="Button" parent="Controls" unique_id=682353547]
+layout_mode = 2
+tooltip_text = "A sure hit from this stop's biome (seeded)"
+text = "Roll event here"
+alignment = 0
+
+[node name="NextEvent" type="Button" parent="Controls" unique_id=898840273]
+layout_mode = 2
+tooltip_text = "Every event in order, any biome"
+text = "Next event in deck"
+alignment = 0
+
+[node name="StopHeader" type="Label" parent="Controls" unique_id=228680889]
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_colors/font_color = Color(0.9490196, 0.81960785, 0.41960785, 1)
+text = "STOP"
+
+[node name="StopPick" type="OptionButton" parent="Controls" unique_id=1117840006]
+unique_name_in_owner = true
+layout_mode = 2
+clip_text = true
+
+[node name="ArrivalText" type="Button" parent="Controls" unique_id=1580263023]
+layout_mode = 2
+tooltip_text = "The stop panel as the crew arrive"
+text = "Arrival text"
+alignment = 0
+
+[node name="RouteChoice" type="Button" parent="Controls" unique_id=1183875407]
+layout_mode = 2
+tooltip_text = "The fork panel for trails out of this stop"
+text = "Route choice"
+alignment = 0
+
+[node name="PanelsHeader" type="Label" parent="Controls" unique_id=292192682]
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_colors/font_color = Color(0.9490196, 0.81960785, 0.41960785, 1)
+text = "PANELS"
+
+[node name="FieldQuiz" type="Button" parent="Controls" unique_id=1150454332]
+layout_mode = 2
+tooltip_text = "Seeded questions, real reward"
+text = "Field quiz"
+alignment = 0
+
+[node name="ExpeditionMenu" type="Button" parent="Controls" unique_id=1408727470]
+layout_mode = 2
+tooltip_text = "Same as Esc"
+text = "Expedition menu"
+alignment = 0
+
+[node name="Diagnostics" type="Button" parent="Controls" unique_id=93026275]
+layout_mode = 2
+tooltip_text = "Same as Tab"
+text = "Rover diagnostics"
+alignment = 0
+
+[node name="EndingDepot" type="Button" parent="Controls" unique_id=1515615357]
+layout_mode = 2
+text = "Ending: reached depot"
+alignment = 0
+
+[node name="EndingGaveUp" type="Button" parent="Controls" unique_id=1914860206]
+layout_mode = 2
+text = "Ending: gave up"
+alignment = 0
+
+[node name="ResetCargo" type="Button" parent="Controls" unique_id=1241282963]
+layout_mode = 2
+tooltip_text = "Back to the launcher's cargo choice"
+text = "Reset cargo"
+alignment = 0
+
+[node name="Log" type="VBoxContainer" parent="." unique_id=587702370]
+layout_mode = 0
+offset_left = 196.0
+offset_top = 28.0
+offset_right = 628.0
+offset_bottom = 328.0
+
+[node name="LogHeader" type="Label" parent="Log" unique_id=1990148103]
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_colors/font_color = Color(0.9490196, 0.81960785, 0.41960785, 1)
+text = "LOG"
+
+[node name="LogText" type="Label" parent="Log" unique_id=1276570737]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(432, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.95, 1, 1)
+autowrap_mode = 3
+
+[node name="TrailHud" type="CanvasLayer" parent="." unique_id=1793237657 instance=ExtResource("3_c2afg")]
+script = ExtResource("4_ixn0b")

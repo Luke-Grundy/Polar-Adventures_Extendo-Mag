@@ -3,185 +3,193 @@
 [ext_resource type="Script" path="res://systems/quiz/quiz_question.gd" id="1_pg3u3"]
 [ext_resource type="Script" path="res://systems/quiz/question_bank.gd" id="2_4st7c"]
 
-[sub_resource type="Resource" id="Resource_kghha"]
+[sub_resource type="Resource" id="Resource_q01"]
 script = ExtResource("1_pg3u3")
-prompt = "Which animal is particularly well adapted to swimming in Arctic waters?"
-choices = PackedStringArray("Polar bear", "Arctic fox", "Snowy owl", "Lemming")
-
-[sub_resource type="Resource" id="Resource_25h4s"]
-script = ExtResource("1_pg3u3")
-prompt = "What is the main food source for Arctic cod in many parts of the Arctic marine ecosystem?"
-choices = PackedStringArray("Seaweed", "Small planktonic organisms", "Mosses", "Tree roots")
+prompt = "The seals here surface at holes they keep open all winter. What do they scrape the ice with?"
+choices = PackedStringArray("Their teeth", "Fore-flipper claws", "Their tails", "Their whiskers")
 answer_index = 1
 
-[sub_resource type="Resource" id="Resource_5ihmo"]
+[sub_resource type="Resource" id="Resource_q02"]
 script = ExtResource("1_pg3u3")
-prompt = "Which animal grows a thick layer of insulating fur to help survive Arctic winters?"
-choices = PackedStringArray("Arctic fox", "Atlantic salmon", "Puffin", "Beaver")
-
-[sub_resource type="Resource" id="Resource_mt731"]
-script = ExtResource("1_pg3u3")
-prompt = "What is the name for the treeless biome found across much of the Arctic?"
-choices = PackedStringArray("Rainforest", "Savanna", "Tundra", "Temperate woodland")
+prompt = "Ice algae hang in brown streaks under the floe. What are they in the food web?"
+choices = PackedStringArray("Top predators", "Decomposers", "Primary producers", "Scavengers")
 answer_index = 2
 
-[sub_resource type="Resource" id="Resource_n1lu6"]
+[sub_resource type="Resource" id="Resource_q03"]
 script = ExtResource("1_pg3u3")
-prompt = "Which organism is an important primary producer in Arctic sea ice ecosystems?"
-choices = PackedStringArray("Polar bear", "Ice algae", "Arctic fox", "Seal")
+prompt = "A walrus noses along the dark sea floor. How does it find clams?"
+choices = PackedStringArray("By smell", "By touch, with its whiskers", "By echolocation", "By sight")
 answer_index = 1
 
-[sub_resource type="Resource" id="Resource_fil6o"]
+[sub_resource type="Resource" id="Resource_q04"]
 script = ExtResource("1_pg3u3")
-prompt = "What do lichens consist of living together?"
-choices = PackedStringArray("A moss and a fern", "A fungus and a photosynthetic partner", "Two types of insects", "A plant and a small fish")
-answer_index = 1
+prompt = "Caribou scrape the snow with wide, hollow hooves. What are they digging for?"
+choices = PackedStringArray("Bird eggs", "Lemmings", "Seal pups", "Lichen")
+answer_index = 3
 
-[sub_resource type="Resource" id="Resource_lnd1a"]
+[sub_resource type="Resource" id="Resource_q05"]
 script = ExtResource("1_pg3u3")
-prompt = "Which Arctic animal is known for having large antlers that are shed and regrown?"
-choices = PackedStringArray("Arctic hare", "Caribou", "Snowy owl", "Walrus")
-answer_index = 1
-
-[sub_resource type="Resource" id="Resource_2lkk0"]
-script = ExtResource("1_pg3u3")
-prompt = "What is the main purpose of a polar bear's thick layer of body fat?"
-choices = PackedStringArray("To store water", "To help it climb trees", "To provide insulation and stored energy", "To help it fly")
+prompt = "The station notes define permafrost. How long must ground stay frozen to count?"
+choices = PackedStringArray("One night", "One winter", "At least two years in a row", "Ten thousand years")
 answer_index = 2
 
-[sub_resource type="Resource" id="Resource_5xxnc"]
+[sub_resource type="Resource" id="Resource_q06"]
 script = ExtResource("1_pg3u3")
-prompt = "Which animal is especially well adapted to hunting lemmings on the Arctic tundra?"
-choices = PackedStringArray("Snowy owl", "Walrus", "Bowhead whale", "Arctic cod")
-
-[sub_resource type="Resource" id="Resource_hvni4"]
-script = ExtResource("1_pg3u3")
-prompt = "What is a food web?"
-choices = PackedStringArray("A map showing animal migration routes", "A network of interconnected food chains", "A list of Arctic weather conditions", "A record of snowfall")
+prompt = "A muskox herd spots the rover. What do the adults do?"
+choices = PackedStringArray("Scatter in all directions", "Ring the calves, facing out", "Lie flat in the snow", "Swim out to sea")
 answer_index = 1
 
-[sub_resource type="Resource" id="Resource_kujso"]
+[sub_resource type="Resource" id="Resource_q07"]
 script = ExtResource("1_pg3u3")
-prompt = "Which Arctic mammal uses long tusks for activities such as helping itself move onto ice?"
-choices = PackedStringArray("Arctic fox", "Caribou", "Walrus", "Lemming")
+prompt = "Near the coast, one animal makes up most of a polar bear's diet. Which?"
+choices = PackedStringArray("Ringed seal", "Walrus", "Arctic cod", "Caribou")
+
+[sub_resource type="Resource" id="Resource_q08"]
+script = ExtResource("1_pg3u3")
+prompt = "A white fox stands still over a snowbank, head cocked, then pounces. What is it after?"
+choices = PackedStringArray("Arctic cod", "Ice algae", "Snowy owl eggs", "Lemmings under the snow")
+answer_index = 3
+
+[sub_resource type="Resource" id="Resource_q09"]
+script = ExtResource("1_pg3u3")
+prompt = "By late June the fox's coat has gone brown. Why does it change?"
+choices = PackedStringArray("To match the ground", "To keep cool at night", "To scare off bears", "It is moulting for good")
+
+[sub_resource type="Resource" id="Resource_q10"]
+script = ExtResource("1_pg3u3")
+prompt = "Arctic foxes have short ears and a short snout. What does a compact body do here?"
+choices = PackedStringArray("Swims faster", "Loses less heat", "Climbs better", "Sees further")
+answer_index = 1
+
+[sub_resource type="Resource" id="Resource_q11"]
+script = ExtResource("1_pg3u3")
+prompt = "Lichen crusts every rock in the valley. What is a lichen?"
+choices = PackedStringArray("A moss and a fern", "Frozen seaweed", "Two kinds of insect", "A fungus and an alga")
+answer_index = 3
+
+[sub_resource type="Resource" id="Resource_q12"]
+script = ExtResource("1_pg3u3")
+prompt = "The willow here is a few cm tall. Why do tundra plants grow so low?"
+choices = PackedStringArray("To hide from caribou", "Out of the wind", "Their roots are dead", "Snow crushes them")
+answer_index = 1
+
+[sub_resource type="Resource" id="Resource_q13"]
+script = ExtResource("1_pg3u3")
+prompt = "The cliff holds shells from a warm, shallow sea. What are these fossils?"
+choices = PackedStringArray("Polar bear claws", "Mammoth teeth", "Dinosaur eggs", "Brachiopods")
+answer_index = 3
+
+[sub_resource type="Resource" id="Resource_q14"]
+script = ExtResource("1_pg3u3")
+prompt = "Logs in the ravine are still wood, 45 million years old. What grew here then?"
+choices = PackedStringArray("Nothing, it was ice", "A forest", "A coral reef", "Only moss")
+answer_index = 1
+
+[sub_resource type="Resource" id="Resource_q15"]
+script = ExtResource("1_pg3u3")
+prompt = "Meltwater uncovers a mammoth with skin still on. What kept it?"
+choices = PackedStringArray("Volcanic ash", "Permafrost", "Amber", "Salt water")
+answer_index = 1
+
+[sub_resource type="Resource" id="Resource_q16"]
+script = ExtResource("1_pg3u3")
+prompt = "Arctic cod swim in water colder than 0 C without freezing. What stops them?"
+choices = PackedStringArray("Antifreeze proteins", "Thick blubber", "Hot springs", "Salt crystals")
+
+[sub_resource type="Resource" id="Resource_q17"]
+script = ExtResource("1_pg3u3")
+prompt = "Arctic cod eat plankton, and seals, whales and seabirds eat the cod. So the cod are..."
+choices = PackedStringArray("A dead end", "A key link up the chain", "Producers", "Decomposers")
+answer_index = 1
+
+[sub_resource type="Resource" id="Resource_q18"]
+script = ExtResource("1_pg3u3")
+prompt = "A snowy owl pair's egg count changes year to year. What does it follow most?"
+choices = PackedStringArray("The moon", "Wind speed", "Sea ice thickness", "How many lemmings there are")
+answer_index = 3
+
+[sub_resource type="Resource" id="Resource_q19"]
+script = ExtResource("1_pg3u3")
+prompt = "A white whale with no back fin surfaces in a crack. Which whale is it?"
+choices = PackedStringArray("Bowhead", "Beluga", "Orca", "Humpback")
+answer_index = 1
+
+[sub_resource type="Resource" id="Resource_q20"]
+script = ExtResource("1_pg3u3")
+prompt = "A beluga clicks to find fish in dark water. What is that called?"
+choices = PackedStringArray("Hibernation", "Migration", "Echolocation", "Camouflage")
 answer_index = 2
 
-[sub_resource type="Resource" id="Resource_dpave"]
+[sub_resource type="Resource" id="Resource_q21"]
 script = ExtResource("1_pg3u3")
-prompt = "What is the term for an animal that eats both plants and animals?"
-choices = PackedStringArray("Herbivore", "Carnivore", "Omnivore", "Decomposer")
+prompt = "A beluga turns its head to watch the rover. What can it do that other whales can't?"
+choices = PackedStringArray("Breathe underwater", "Bend its neck", "Walk on ice", "Grow tusks")
+answer_index = 1
+
+[sub_resource type="Resource" id="Resource_q22"]
+script = ExtResource("1_pg3u3")
+prompt = "Arctic terns pass overhead on their way pole to pole. About how far is their yearly round trip?"
+choices = PackedStringArray("700 km", "7,000 km", "700,000 km", "70,000 km")
+answer_index = 3
+
+[sub_resource type="Resource" id="Resource_q23"]
+script = ExtResource("1_pg3u3")
+prompt = "At the pole itself, how many times a year does the sun rise?"
+choices = PackedStringArray("Once", "Twice", "Every day", "Never")
+
+[sub_resource type="Resource" id="Resource_q24"]
+script = ExtResource("1_pg3u3")
+prompt = "Winter at the pole brings months without sunrise. What is that called?"
+choices = PackedStringArray("Midnight sun", "Polar night", "Equinox", "Whiteout")
+answer_index = 1
+
+[sub_resource type="Resource" id="Resource_q25"]
+script = ExtResource("1_pg3u3")
+prompt = "Walruses haul out on the ice using their tusks. What does their name Odobenus mean?"
+choices = PackedStringArray("Ice sleeper", "Clam eater", "Tooth walker", "Sea cow")
 answer_index = 2
 
-[sub_resource type="Resource" id="Resource_3hk5i"]
+[sub_resource type="Resource" id="Resource_q26"]
 script = ExtResource("1_pg3u3")
-prompt = "Which of these is a common food source for Arctic foxes?"
-choices = PackedStringArray("Lemmings", "Ice algae only", "Sea ice crystals", "Moss spores only")
-
-[sub_resource type="Resource" id="Resource_vjl3e"]
-script = ExtResource("1_pg3u3")
-prompt = "Why do many Arctic animals have compact ears and body shapes?"
-choices = PackedStringArray("To make them faster swimmers", "To reduce heat loss", "To help them grow taller", "To improve their eyesight")
-answer_index = 1
-
-[sub_resource type="Resource" id="Resource_xoy5l"]
-script = ExtResource("1_pg3u3")
-prompt = "What is permafrost?"
-choices = PackedStringArray("Permanently frozen ground that remains frozen for at least two consecutive years", "A type of Arctic seaweed", "A layer of floating ocean water", "A seasonal snowstorm")
-
-[sub_resource type="Resource" id="Resource_g2v2o"]
-script = ExtResource("1_pg3u3")
-prompt = "Which animal is a large herbivore found on the Arctic tundra?"
-choices = PackedStringArray("Muskox", "Polar bear", "Arctic cod", "Snowy owl")
-
-[sub_resource type="Resource" id="Resource_g10wm"]
-script = ExtResource("1_pg3u3")
-prompt = "What is the role of decomposers in an ecosystem?"
-choices = PackedStringArray("They create sunlight", "They break down dead organic material and recycle nutrients", "They stop predators from hunting", "They produce ocean currents")
-answer_index = 1
-
-[sub_resource type="Resource" id="Resource_2ytjk"]
-script = ExtResource("1_pg3u3")
-prompt = "Which Arctic animal has a thick coat and forms groups for protection against harsh weather?"
-choices = PackedStringArray("Muskox", "Walrus", "Snowy owl", "Arctic cod")
-
-[sub_resource type="Resource" id="Resource_pdopg"]
-script = ExtResource("1_pg3u3")
-prompt = "What is the name for the period when the Sun does not rise above the horizon for an extended time in polar regions?"
-choices = PackedStringArray("Midnight sun", "Polar night", "Spring equinox", "Solar noon")
-answer_index = 1
-
-[sub_resource type="Resource" id="Resource_dkls4"]
-script = ExtResource("1_pg3u3")
-prompt = "Which organism is at the base of many Arctic marine food webs?"
-choices = PackedStringArray("Polar bear", "Seal", "Phytoplankton", "Walrus")
+prompt = "Which caribou grow antlers?"
+choices = PackedStringArray("Only bulls", "Only calves", "Bulls and cows", "None, they are horns")
 answer_index = 2
 
-[sub_resource type="Resource" id="Resource_a3gca"]
+[sub_resource type="Resource" id="Resource_q27"]
 script = ExtResource("1_pg3u3")
-prompt = "What do seals provide for polar bears as prey?"
-choices = PackedStringArray("Nesting material", "A source of energy and fat", "Freshwater plants", "Building materials")
+prompt = "Spinners prize muskox underwool, qiviut. Compared with sheep's wool it is..."
+choices = PackedStringArray("The same", "Colder", "Waterproof", "Warmer")
+answer_index = 3
+
+[sub_resource type="Resource" id="Resource_q28"]
+script = ExtResource("1_pg3u3")
+prompt = "Lemming numbers boom and crash every few years. Do they leap off cliffs together?"
+choices = PackedStringArray("Yes, every spring", "No, that is a film myth", "Only in the valley", "Only when crowded")
 answer_index = 1
 
-[sub_resource type="Resource" id="Resource_ek76s"]
+[sub_resource type="Resource" id="Resource_q29"]
 script = ExtResource("1_pg3u3")
-prompt = "Which adaptation helps snowy owls hunt in snowy Arctic environments?"
-choices = PackedStringArray("Bright blue feathers", "Excellent hearing and vision", "Gills for underwater breathing", "Webbed antlers")
+prompt = "A blizzard closes in on the trail. What makes it most dangerous to the crew?"
+choices = PackedStringArray("It melts the ice", "Low visibility and wind chill", "It wakes polar bears", "It drains the battery")
 answer_index = 1
 
-[sub_resource type="Resource" id="Resource_01hgs"]
+[sub_resource type="Resource" id="Resource_q30"]
 script = ExtResource("1_pg3u3")
-prompt = "What is an ecosystem?"
-choices = PackedStringArray("A collection of unrelated rocks", "Living organisms interacting with each other and their environment", "Only the animals in a region", "A type of frozen lake")
-answer_index = 1
+prompt = "Bears hunt seals at holes and cracks in the sea ice. Why does shrinking ice hurt them?"
+choices = PackedStringArray("Less ice, fewer seal hunts", "Bears eat the ice", "Seals get bigger", "It does not")
 
-[sub_resource type="Resource" id="Resource_1pefs"]
+[sub_resource type="Resource" id="Resource_q31"]
 script = ExtResource("1_pg3u3")
-prompt = "Which animal is known to migrate long distances between Arctic breeding grounds and other regions?"
-choices = PackedStringArray("Arctic tern", "Muskox", "Lemming", "Walrus")
+prompt = "Ringed seal pups hide in snow caves on the ice. What do the caves protect them from?"
+choices = PackedStringArray("Lemmings", "Caribou", "Sunburn", "Bears and the cold")
+answer_index = 3
 
-[sub_resource type="Resource" id="Resource_4pa1u"]
+[sub_resource type="Resource" id="Resource_q32"]
 script = ExtResource("1_pg3u3")
-prompt = "Why is sea ice important to many Arctic animals?"
-choices = PackedStringArray("It provides habitat and hunting platforms", "It creates forests", "It prevents all ocean movement", "It replaces the need for food")
-
-[sub_resource type="Resource" id="Resource_n875w"]
-script = ExtResource("1_pg3u3")
-prompt = "Which animal is a small rodent that is an important prey species in the tundra food web?"
-choices = PackedStringArray("Lemming", "Polar bear", "Walrus", "Muskox")
-
-[sub_resource type="Resource" id="Resource_upqh8"]
-script = ExtResource("1_pg3u3")
-prompt = "What is a fossil?"
-choices = PackedStringArray("A recently fallen snowflake", "Preserved evidence of ancient life", "A modern animal footprint in fresh snow", "A piece of sea ice")
-answer_index = 1
-
-[sub_resource type="Resource" id="Resource_vmu2w"]
-script = ExtResource("1_pg3u3")
-prompt = "Which of these animals is a marine mammal that uses echolocation to navigate and find prey?"
-choices = PackedStringArray("Beluga whale", "Caribou", "Arctic hare", "Snowy owl")
-
-[sub_resource type="Resource" id="Resource_0f3f6"]
-script = ExtResource("1_pg3u3")
-prompt = "What happens to many Arctic animals during the summer when food becomes more available?"
-choices = PackedStringArray("They may feed heavily to build energy reserves", "They stop eating permanently", "They all migrate to forests", "They lose their ability to move")
-
-[sub_resource type="Resource" id="Resource_nk2ny"]
-script = ExtResource("1_pg3u3")
-prompt = "Which term describes an animal that hunts and eats other animals?"
-choices = PackedStringArray("Producer", "Predator", "Decomposer", "Pollinator")
-answer_index = 1
-
-[sub_resource type="Resource" id="Resource_ta12c"]
-script = ExtResource("1_pg3u3")
-prompt = "Why can a blizzard be especially dangerous to an Arctic expedition?"
-choices = PackedStringArray("It makes the ground warmer", "It can reduce visibility and make travel difficult", "It causes animals to become invisible", "It removes all oxygen from the air")
-answer_index = 1
-
-[sub_resource type="Resource" id="Resource_hwc2e"]
-script = ExtResource("1_pg3u3")
-prompt = "Which of these is an example of a biological interaction between two Arctic species?"
-choices = PackedStringArray("A seal eating an Arctic cod", "Snow falling on the tundra", "Ice forming on a lake", "A rock being buried by snow")
+prompt = "Out here a caribou carcass rots very slowly. What breaks it down?"
+choices = PackedStringArray("Producers", "Predators", "Decomposers", "Herbivores")
+answer_index = 2
 
 [resource]
 script = ExtResource("2_4st7c")
-questions = Array[ExtResource("1_pg3u3")]([SubResource("Resource_kghha"), SubResource("Resource_25h4s"), SubResource("Resource_5ihmo"), SubResource("Resource_mt731"), SubResource("Resource_n1lu6"), SubResource("Resource_fil6o"), SubResource("Resource_lnd1a"), SubResource("Resource_2lkk0"), SubResource("Resource_5xxnc"), SubResource("Resource_hvni4"), SubResource("Resource_kujso"), SubResource("Resource_dpave"), SubResource("Resource_3hk5i"), SubResource("Resource_vjl3e"), SubResource("Resource_xoy5l"), SubResource("Resource_g2v2o"), SubResource("Resource_g10wm"), SubResource("Resource_2ytjk"), SubResource("Resource_pdopg"), SubResource("Resource_dkls4"), SubResource("Resource_a3gca"), SubResource("Resource_ek76s"), SubResource("Resource_01hgs"), SubResource("Resource_1pefs"), SubResource("Resource_4pa1u"), SubResource("Resource_n875w"), SubResource("Resource_upqh8"), SubResource("Resource_vmu2w"), SubResource("Resource_0f3f6"), SubResource("Resource_nk2ny"), SubResource("Resource_ta12c"), SubResource("Resource_hwc2e")])
+questions = Array[ExtResource("1_pg3u3")]([SubResource("Resource_q01"), SubResource("Resource_q02"), SubResource("Resource_q03"), SubResource("Resource_q04"), SubResource("Resource_q05"), SubResource("Resource_q06"), SubResource("Resource_q07"), SubResource("Resource_q08"), SubResource("Resource_q09"), SubResource("Resource_q10"), SubResource("Resource_q11"), SubResource("Resource_q12"), SubResource("Resource_q13"), SubResource("Resource_q14"), SubResource("Resource_q15"), SubResource("Resource_q16"), SubResource("Resource_q17"), SubResource("Resource_q18"), SubResource("Resource_q19"), SubResource("Resource_q20"), SubResource("Resource_q21"), SubResource("Resource_q22"), SubResource("Resource_q23"), SubResource("Resource_q24"), SubResource("Resource_q25"), SubResource("Resource_q26"), SubResource("Resource_q27"), SubResource("Resource_q28"), SubResource("Resource_q29"), SubResource("Resource_q30"), SubResource("Resource_q31"), SubResource("Resource_q32")])
