@@ -32,6 +32,22 @@ static func region_rect(region: RegionInfo, map_size := Vector2(640, 400)) -> Re
 	return Rect2(centre - region.polar_anchor * region.polar_scale, map_size * region.polar_scale)
 
 
+## The corners of a region's area (region_rect) on a polar image turned to [param view_bearing],
+## in IMAGE_SIZE pixels. Each region's own image is turned to its own [member RegionInfo.lon], so
+## on a shared map (the wall screen's REGION stage) a region with another bearing is rotated
+## about the pole by the difference.
+static func region_outline(region: RegionInfo, view_bearing: float) -> PackedVector2Array:
+	var rect := region_rect(region)
+	var centre := Vector2(IMAGE_SIZE, IMAGE_SIZE) * 0.5
+	var turn := region.lon - view_bearing
+	var out := PackedVector2Array()
+	for corner in [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]:
+		var d: Vector2 = corner - centre
+		# pixel_to_lonlat measures angles with atan2(x, y), so this turns by +turn in that sense
+		out.append(centre + Vector2(d.x * cos(turn) + d.y * sin(turn), d.y * cos(turn) - d.x * sin(turn)))
+	return out
+
+
 ## Trail map's background: the region's crop of the polar image, at trail-map resolution.
 static func region_texture(planet: PlanetInfo, region: RegionInfo, map_size := Vector2i(640, 400)) -> ImageTexture:
 	var rect := Rect2i(region_rect(region, Vector2(map_size)))

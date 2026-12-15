@@ -292,8 +292,95 @@ func _initialize() -> void:
 		hud._close_panel()
 	_check(worst <= hud.panel_max_rise, "landmark panels rise at most %d px over the world view (worst %d)" % [hud.panel_max_rise, worst])
 	print("  longest landmark panel rises %d px over the world view" % worst)
+	await _check_regions(registry, state, hud)
 	await _check_main_menu()
 	_finish()
+
+
+## Every region on the landable planet: own area on the polar map, a generated map whose goal
+## every landing site reaches, the wall screen can pick it, and a full 3D run in the second
+## region (backlog #9: list a planet's regions and enter one).
+func _check_regions(registry, state, hud) -> void:
+	var planet: PlanetInfo = registry.get_planet(&"terra")
+	_check(planet.regions.size() >= 2, "terra has at least two regions (%d)" % planet.regions.size())
+	var view := planet.regions[0].lon
+	var outlines := []
+	for r in planet.regions:
+		_check(r.short_name != "" and r.scene_path != "" and ResourceLoader.exists(r.scene_path), "region %s has a name and a scene" % r.id)
+		var outline := PolarTerrain.region_outline(r, view)
+		for p in outline:
+			_check(p.distance_to(Vector2.ONE * PolarTerrain.IMAGE_SIZE * 0.5) <= PolarTerrain.IMAGE_SIZE * 0.5 * 1.42, "region %s is on the polar map" % r.id)
+		for other in outlines:
+			_check(Geometry2D.intersect_polygons(outline, other).is_empty(), "region %s does not overlap another region" % r.id)
+		outlines.append(outline)
+		var maps := {}
+		for seed_value in [1405, 7, 99]:
+			var m: TrailMap = r.make_trail_map(planet, Seeds.derive(seed_value, "trail_map"))
+			_check(m.validate().is_empty(), "region %s seed %d: map valid %s" % [r.id, seed_value, m.validate()])
+			var goal := m.goal()
+			_check(goal != null and goal.map_position == r.goal_position, "region %s seed %d: goal at goal_position" % [r.id, seed_value])
+			_check(m.landing_sites().size() >= 3, "region %s seed %d: at least 3 crash sites" % [r.id, seed_value])
+			maps[seed_value] = m
+		var again: TrailMap = r.make_trail_map(planet, Seeds.derive(1405, "trail_map"))
+		_check(again.landmarks.map(func(l): return l.map_position) == maps[1405].landmarks.map(func(l): return l.map_position),
+			"region %s: same seed, same map" % r.id)
+		for template in r.landmark_templates:
+			hud.show_landmark("%s (grid C4)" % template.display_name, template.description, template.kind == Landmark.Kind.GOAL)
+			await process_frame
+			await process_frame
+			_check(hud._body.max_lines_visible == -1 and hud.panel_rise() <= hud.panel_max_rise, "landmark text fits (%s, %s)" % [r.id, template.display_name])
+			hud._close_panel()
+
+	# The wall screen lists the regions and switching rebuilds the survey for that region.
+	var second: RegionInfo = planet.regions[1]
+	var map_screen = load("res://ui/incident_report/map_screen.tscn").instantiate()
+	root.add_child(map_screen)
+	await process_frame
+	var first_map: TrailMap = map_screen.trail_map
+	map_screen._show_stage(3)   # MapScreen.Stage.REGION (MapScreen uses autoloads: untyped here)
+	var centre := Vector2.ZERO
+	for p in map_screen._region_outline_on_screen(second):
+		centre += p / 4.0
+	_check(map_screen._region_at(centre) == second, "REGION stage: clicking inside the second region finds it")
+	map_screen._click(centre)
+	_check(map_screen.region == second and map_screen.trail_map != first_map, "REGION stage: clicking a region picks it and rebuilds its survey")
+	_check(map_screen.trail_map.goal().display_name == second.make_trail_map(planet, map_screen.map_seed).goal().display_name, "picked region's survey uses its own templates")
+	map_screen.queue_free()
+	await process_frame
+
+	# Play the second region end to end in the real 3D scene.
+	var gen_map: TrailMap = second.make_trail_map(planet, Seeds.derive(1405, "trail_map"))
+	state.planet_id = planet.id
+	state.region_id = second.id
+	state.new_run(registry.crew_roles[2], PackedStringArray(["A", "B", "C", "D", "E"]), &"summer", gen_map.landing_sites()[0].id, gen_map, 1405)
+	var scene: Node = load(second.scene_path).instantiate()
+	scene.km_per_second = 100000.0
+	scene.arrival_panel_delay = 0.0
+	root.add_child(scene)
+	await process_frame
+	await _wait_for_world(scene)
+	_check(scene.region == second, "3D trail world loads the picked region")
+	scene.travel.km_per_second = 100000.0
+	scene.arrival_panel_delay = 0.0
+	var run_hud = scene.hud
+	var finished := [false]
+	root.get_node("EventBus").journey_finished.connect(func(ok): finished[0] = ok, CONNECT_ONE_SHOT)
+	for i in 200:
+		await process_frame
+		if finished[0]:
+			break
+		match run_hud.mode:
+			&"route":
+				run_hud._close_panel()
+				run_hud.route_chosen.emit(0)
+			&"landmark":
+				run_hud._close_panel()
+				run_hud.landmark_closed.emit()
+	_check(finished[0], "%s run reaches %s %s" % [second.id, gen_map.goal().display_name, state.visited])
+	_check(state.visited.back() == gen_map.goal().id, "%s run ends at its goal" % second.id)
+	scene.queue_free()
+	state.region_id = planet.regions[0].id
+	await process_frame
 
 
 ## Main menu, Settings autoload and pause menu (ui/main_menu/, core/settings.gd).

@@ -100,3 +100,15 @@ Run `godot --headless --path . --import` first after pulling, so new class names
 - BACK jumps straight to the previous stage. It doesn't fly the camera in reverse.
 - Route pathing (Luke, Dec 13) shipped Dec 15 (#32): `PlanetTerrain3D.grade_path` grades each road along its planned polyline (`grade_trail` is the straight-line case). Cost weights live in `RoutePlanner`.
 - Non-Earth planets don't have landable regions; tapping them shows a scan note.
+
+## Regions (Dec 15, issue #40)
+- Terra has two regions: North Pole (the beacon, depot on the pole) and Fjord Peninsula (mountains
+  just south of it, goal = Fjord Fuel Cache). A region is one `region.tres`: `polar_anchor` /
+  `polar_scale` / `lon` place its area on the polar map, `goal_position` puts its goal on the trail
+  map (no longer tied to the pole), `short_name` and `goal_label` are the wall-screen text.
+- REGION stage outlines every region (`PolarTerrain.region_outline`, rotated if a region's `lon`
+  differs from the beacon region's). Click one to pick it (survey rebuilt from the same seed), click
+  it again or REFINE to land. The PLANET stage still turns to the beacon (first region).
+- New region = new folder under `world/planets/<planet>/regions/`, add it to `planet.tres`
+  `regions`, keep its area off the others (run_checks checks overlaps, goals and a full 3D run).
+- Open: the fuel cache reuses the depot model; the event deck and quiz are the polar trail's.

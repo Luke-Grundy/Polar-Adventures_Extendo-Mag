@@ -12,9 +12,9 @@ requests from Luke here; move finished items to the bottom with the PR that did 
 | 6 | Crew specialties feeding a journal (wildlife, fossils, repairs) | Systems + Narrative | Each role logs finds |
 | 7 | Rover wear in travel (worn wheels slow the rover, Engineer repairs) | Rover & Inventory | `RoverCondition` affects speed and events |
 | 8 | Quiz voice pass and codex entries, with sources | Narrative & Science | Quiz rewritten; codex per animal/fossil |
-| 9 | Planet view: list a planet's regions and enter one | Planets + Systems | Second region playable |
 
 
 ## Done
 
+- #9 Planet view lists a planet's regions and enters one: Fjord Peninsula is the second playable region (Planets + Systems, issue #40).
 - #2 Consistent pixel density on the wall screen (Planets & Terrain, PR 17: bodies redrawn at apparent diameter, no scaling).

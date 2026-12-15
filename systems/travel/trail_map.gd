@@ -43,6 +43,14 @@ func landing_sites() -> Array[Landmark]:
 	return result
 
 
+## The place every trail leads to (the depot on the polar trail), or null.
+func goal() -> Landmark:
+	for landmark in landmarks:
+		if landmark.kind == Landmark.Kind.GOAL:
+			return landmark
+	return null
+
+
 func is_goal(id: StringName) -> bool:
 	var landmark := get_landmark(id)
 	return landmark != null and landmark.kind == Landmark.Kind.GOAL

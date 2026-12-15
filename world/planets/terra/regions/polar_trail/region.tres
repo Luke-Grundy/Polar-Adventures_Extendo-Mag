@@ -27,6 +27,7 @@
 script = ExtResource("16_g7501")
 id = &"polar_trail"
 display_name = "Polar Adventures: the trail to the North Pole Fuel Depot"
+short_name = "North Pole"
 summary = "The crew's ship is stranded in an ice-age future Arctic. Drive the rover across the ice to the North Pole Fuel Depot and bring back fuel, documenting wildlife and fossils on the way."
 lon = 2.321287905152458
 lat = 1.361356816555577
