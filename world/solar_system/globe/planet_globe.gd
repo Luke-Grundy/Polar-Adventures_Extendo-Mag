@@ -50,8 +50,13 @@ const OUTLINE_SHADER := preload("res://world/solar_system/globe/globe_outline.gd
 @export var mesh_segments := 96
 
 @export_group("Motion")
-## Radians per second while spinning.
+## Radians per second while spinning (the planet's own rotation speed).
 @export var spin_speed := 0.15
+## Mouse drag (Luke, Dec 15): dragging sideways spins the planet about its axis faster, slower
+## or backwards. After letting go the spin glides back to spin_speed; higher = quicker return.
+@export var spin_return := 0.8
+## Fastest a drag can fling the spin (radians per second, either way).
+@export var spin_max := 4.0
 
 @export_group("Light")
 ## Screen direction the light comes from, like PlanetSprite (x right, y down).
@@ -104,6 +109,10 @@ var _display: Sprite2D
 var _lon := 0.0
 var _lat := 0.0
 var _spinning := true
+var _spin_velocity := 0.15     # current spin (radians/s); eases back to spin_speed
+var _dragging := false
+var _drag_velocity := 0.0      # smoothed spin the mouse is giving while held
+var _drag_step := 0.0          # radians dragged since last frame
 var _flight: Node3D            # FlightPath node, null until set_flight_path(true, ...)
 var _flight_dots: MultiMeshInstance3D
 var _rocket: Node3D
@@ -273,7 +282,15 @@ func _grid_material() -> ShaderMaterial:
 
 func _process(delta: float) -> void:
 	if _spinning and _globe:
-		_lon = wrapf(_lon + delta * spin_speed, -PI, PI)
+		if _dragging:
+			# the planet follows the mouse; remember how fast, to fling it on release
+			if delta > 0.0:
+				_drag_velocity = lerpf(_drag_velocity, _drag_step / delta, minf(1.0, delta * 12.0))
+			_lon = wrapf(_lon + _drag_step, -PI, PI)
+			_drag_step = 0.0
+		else:
+			_spin_velocity = lerpf(_spin_velocity, spin_speed, 1.0 - exp(-delta * spin_return))
+			_lon = wrapf(_lon + delta * _spin_velocity, -PI, PI)
 		_apply_rotation()
 	if _flight and _flight.visible:
 		_flight_time += delta
@@ -292,6 +309,30 @@ func set_spinning(on: bool) -> void:
 	_spinning = on
 
 
+## Mouse drag sideways by [param dx_px] screen pixels: the surface under the mouse moves with
+## it (one planet radius of drag = one radian of turn). Call end_drag() on release.
+func drag(dx_px: float) -> void:
+	if not _dragging:
+		_dragging = true
+		_drag_velocity = _spin_velocity
+	# lon grows as the surface moves left (spin_speed > 0 turns it right to left), so a drag
+	# to the right lowers it
+	_drag_step -= dx_px * 2.0 / maxf(8.0, diameter)
+
+
+## Let go after drag(): the spin keeps the speed the drag gave it, then glides back to
+## spin_speed.
+func end_drag() -> void:
+	if not _dragging:
+		return
+	_dragging = false
+	_spin_velocity = clampf(_drag_velocity, -spin_max, spin_max)
+
+
+func is_dragging() -> bool:
+	return _dragging
+
+
 ## Longitude currently facing the viewer.
 func current_lon() -> float:
 	return _lon
@@ -307,7 +348,13 @@ func _apply_rotation() -> void:
 # --- Overlays and light ------------------------------------------------------------------------
 
 func set_grid(on: bool) -> void:
-	_grid.visible = on
+	set_grid_opacity(1.0 if on else 0.0)
+
+
+## Lon/lat grid opacity, 0..1 (the PLANET stage fades it in).
+func set_grid_opacity(amount: float) -> void:
+	_grid.visible = amount > 0.01
+	(_grid.material_override as ShaderMaterial).set_shader_parameter("opacity", clampf(amount, 0.0, 1.0))
 
 
 ## Amber ring around (lon, lat), `radius` in radians of arc.
