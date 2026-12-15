@@ -1,7 +1,11 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
-[ext_resource type="Script" path="res://assets/models/props/art_prop.gd" id="1_art"]
+[ext_resource type="Script" path="res://assets/models/props/palette_prop.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/props/station_mesh.glb" id="2"]
 
 [node name="Station" type="Node3D"]
-script = ExtResource("1_art")
-kind = &"station"
+script = ExtResource("1")
+lamp_energy = 1.2
+lamp_range = 4.0
+
+[node name="Mesh" parent="." instance=ExtResource("2")]
