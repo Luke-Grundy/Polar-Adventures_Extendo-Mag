@@ -103,6 +103,7 @@ func _ready() -> void:
 			_editor_preview.call_deferred()
 		return
 
+	_apply_settings()
 	region = GameState.current_region()
 	trail_map = GameState.trail_map if GameState.trail_map else region.trail_map
 	var planet := DataRegistry.get_planet(GameState.planet_id)
@@ -149,6 +150,15 @@ func _ready() -> void:
 	camera_rig.set_process_unhandled_input(true)
 	create_tween().tween_property(curtain, "modulate:a", 0.0, 0.4).finished.connect(curtain.hide)
 	_next_leg()
+
+
+## Player settings (main menu > Settings) override the camera tunables above for this run.
+func _apply_settings() -> void:
+	var settings := get_node_or_null("/root/Settings")
+	if settings == null:
+		return
+	travel_camera = settings.get_value(&"travel_camera")
+	drive_zoom = settings.get_value(&"micro_zoom")
 
 
 func _bind_nodes() -> void:

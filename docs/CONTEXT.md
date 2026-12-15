@@ -8,7 +8,7 @@ of repeating it. Read this and `docs/departments/<team>/README.md` up front, not
 ## What the game is
 
 Godot 4.8 (Forward+) base for all of Luke's games, starting with Polar Adventures (a COMP
-assignment remade). Flow: incident report (2D control room, wall screen narrows the landing site
+assignment remade). Flow: main menu (`ui/main_menu/`: PLAY, SETTINGS, DEBUG, SYSTEMS) -> incident report (2D control room, wall screen narrows the landing site
 System -> Orbit -> Planet -> Region -> Site) -> 3D trail world (isometric pixel-art 3D, rover drives
 seeded trails to the fuel depot at the pole, events, quiz) -> journey end.
 One universal world seed (`WorldSeed` autoload) builds everything deterministically.
@@ -17,10 +17,11 @@ One universal world seed (`WorldSeed` autoload) builds everything deterministica
 
 | Area | Path | Key classes / files |
 |---|---|---|
-| Autoloads | `core/` | `WorldSeed`, `Seeds` (stream list), `GameState`, `EventBus`, `DataRegistry`, `SaveSystem`, `Debug` |
+| Autoloads | `core/` | `WorldSeed`, `Seeds` (stream list), `GameState`, `EventBus`, `DataRegistry`, `SaveSystem`, `Debug`, `Settings` (user://settings.cfg) |
 | Data types | `systems/` | `PlanetInfo` (`Look` enum), `RegionInfo`, `Landmark`, `TrailMap`, `TrailGenerator`, `Inventory`, `SupplyType`, `CrewRole`, `EventDeck`, `QuestionBank`, `NarrativeFill` |
 | Rover | `systems/rover/`, `data/rovers/`, `ui/rover_diagnostics/` | `RoverCargo`, `RoverSpec`, `CargoBay`, `RoverCondition` |
 | Game data | `data/`, `world/planets/<id>/planet.tres`, `.../regions/<id>/region.tres` | `.tres` only; `DataRegistry` loads them |
+| Main menu | `ui/main_menu/` | `MainMenu` (entry scene; screens open in `%ScreenHolder` and close on `back_requested`/`closed`: `settings/`, `debug/`, `codex/`), `SettingsScreen`, `PauseMenu` (Esc; `open_settings`, `go_to_main_menu`) |
 | Incident report | `ui/incident_report/` | `incident_report.tscn` (room, console, form), `map_screen.tscn` (`MapScreen`), `control_room_backdrop.gd`, `hologram_texture.gdshader` |
 | Wall-screen space | `world/solar_system/` | `OrbitView`, `OrbitPathDraw`, `OrbitTrailDraw`, `AsteroidDrift`, `LensFlareDraw`, `StarSprite`, `PlanetSprite` (Deep-Fold `pixel_planets/`), `PlanetGlobe`, `SolarSystemGen`, `RegionMap` |
 | Terrain | `world/solar_system/world/`, `.../terrain/`, `addons/terrain_3d/` (1.1.0) | `PlanetTerrain3D`, `TerrainScatter`, `TerrainGenerator.sample(lon, lat)`, `PolarTerrain` |

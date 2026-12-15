@@ -26,6 +26,7 @@ extends RefCounted
 ##   "camera"             any camera shake or idle drift
 ##   "rover"              rover wear (wheels, hull, battery) and call sign
 ##   "asteroids"          asteroids drifting across the wall screen's space view
+##   "menu_backdrop"      stars on the main menu backdrop (fixed seed, same every launch)
 
 
 ## Seed for one named stream. 64-bit SplitMix64 mix of the world seed and the name's hash:

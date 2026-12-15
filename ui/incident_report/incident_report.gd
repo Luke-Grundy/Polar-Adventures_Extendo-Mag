@@ -227,6 +227,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				focus_screen(_screen_box)
 		elif event.keycode == KEY_ESCAPE and _focused:
 			unfocus_screen()
+		elif event.keycode == KEY_ESCAPE and not _typing():
+			# Esc with the screen unfocused: pause menu (resume, settings, main menu, quit)
+			get_viewport().set_input_as_handled()
+			PauseMenu.open(self)
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP and not _focused \
 				and _screen_box.get_global_rect().has_point(event.position):

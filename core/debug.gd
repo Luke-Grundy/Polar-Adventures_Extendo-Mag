@@ -1,14 +1,18 @@
 extends CanvasLayer
 ## Debug mode, the Godot version of the assignment's DEBUG_MODE argument.
-## Turn it on with `--debug-mode` after `--` on the command line, or F3 in game.
+## Turn it on with `--debug-mode` after `--` on the command line, F3 in game, or the
+## "Debug overlay" setting (Settings autoload, main menu > Settings).
 
 var enabled: bool = false
+## True when the game was launched with --debug-mode (the setting can't turn that off).
+var from_command_line: bool = false
 var _label: Label
 
 
 func _ready() -> void:
 	layer = 100
-	enabled = "--debug-mode" in OS.get_cmdline_user_args()
+	from_command_line = "--debug-mode" in OS.get_cmdline_user_args()
+	enabled = from_command_line
 	_label = Label.new()
 	_label.position = Vector2(4, 4)
 	_label.add_theme_font_size_override("font_size", 10)
@@ -20,8 +24,13 @@ func _ready() -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_debug"):
-		enabled = not enabled
-		_label.visible = enabled
+		set_enabled(not enabled)
+
+
+## Shows or hides the overlay (F3 and the Settings screen both call this).
+func set_enabled(on: bool) -> void:
+	enabled = on
+	_label.visible = enabled
 
 
 func _process(_delta: float) -> void:

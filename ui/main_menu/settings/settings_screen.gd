@@ -1,0 +1,226 @@
+class_name SettingsScreen
+extends Control
+## Settings screen: a view over the Settings autoload (core/settings.gd). Every control writes
+## straight to Settings, which saves to user://settings.cfg and applies the change at once.
+## Opened from the main menu and from the pause menus; emits `back_requested` to close
+## (BACK button or Esc).
+
+signal back_requested
+
+const HOLO := Color(0.55, 0.9, 1.0)
+
+@export_group("Layout")
+## The settings panel's rectangle on the 640x480 screen.
+@export var panel_rect := Rect2(150, 64, 340, 352)
+
+var _settings: Node
+## True while the controls are being filled from Settings (so they don't write back).
+var _filling := false
+
+
+func _ready() -> void:
+	if not has_node("Panel"):
+		build_default_nodes()
+	_settings = get_node_or_null("/root/Settings")
+	if _settings == null:
+		push_warning("SettingsScreen: no Settings autoload")
+		return
+	_fill_options()
+	_refresh()
+	%WindowMode.item_selected.connect(func(i): _write(&"window_mode", i))
+	%WindowScale.item_selected.connect(func(i): _write(&"window_scale", _settings.WINDOW_SCALES[i]))
+	%VSync.toggled.connect(func(on): _write(&"vsync", on))
+	%MaxFps.item_selected.connect(func(i): _write(&"max_fps", _settings.FPS_CAPS[i]))
+	%TravelCamera.item_selected.connect(func(i): _write(&"travel_camera", i))
+	%MicroZoom.item_selected.connect(func(i): _write(&"micro_zoom", i + 1))
+	%TextSpeed.item_selected.connect(func(i): _write(&"text_speed", _settings.TEXT_SPEEDS.values()[i]))
+	%LockSeed.toggled.connect(func(on): _write(&"seed_mode", 1 if on else 0))
+	%LockedSeed.text_changed.connect(func(text): _write(&"locked_seed", text.strip_edges()))
+	%UseLastSeed.pressed.connect(_lock_last_seed)
+	%DebugOverlay.toggled.connect(func(on): _write(&"debug_overlay", on))
+	%ResetButton.pressed.connect(func(): _settings.reset_to_defaults(); _refresh())
+	%BackButton.pressed.connect(func(): back_requested.emit())
+	%BackButton.grab_focus.call_deferred()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		back_requested.emit()
+
+
+func _write(key: StringName, value: Variant) -> void:
+	if _filling:
+		return
+	_settings.set_value(key, value)
+	if key == &"window_mode":
+		%WindowScale.disabled = value != 0
+	if key == &"seed_mode" or key == &"locked_seed":
+		_refresh_seed_hint()
+
+
+func _fill_options() -> void:
+	_items(%WindowMode, ["Windowed", "Fullscreen"])
+	_items(%WindowScale, _settings.WINDOW_SCALES.map(func(s): return "%dx  (%d x %d)" % [s, 640 * s, 480 * s]))
+	_items(%MaxFps, _settings.FPS_CAPS.map(func(f): return "No cap" if f == 0 else str(f)))
+	_items(%TravelCamera, ["Micro (close)", "Macro (wide)"])
+	_items(%MicroZoom, ["1  (48 px/m)", "2  (24 px/m)", "3  (16 px/m)", "4  (12 px/m)"])
+	_items(%TextSpeed, _settings.TEXT_SPEEDS.keys())
+
+
+## Puts the current settings into the controls.
+func _refresh() -> void:
+	_filling = true
+	%WindowMode.selected = _settings.get_value(&"window_mode")
+	%WindowScale.selected = maxi(0, _settings.WINDOW_SCALES.find(_settings.get_value(&"window_scale")))
+	%WindowScale.disabled = _settings.get_value(&"window_mode") != 0
+	%VSync.button_pressed = _settings.get_value(&"vsync")
+	%MaxFps.selected = maxi(0, _settings.FPS_CAPS.find(_settings.get_value(&"max_fps")))
+	%TravelCamera.selected = _settings.get_value(&"travel_camera")
+	%MicroZoom.selected = clampi(_settings.get_value(&"micro_zoom") - 1, 0, 3)
+	%TextSpeed.selected = maxi(0, _settings.TEXT_SPEEDS.values().find(_settings.get_value(&"text_speed")))
+	%LockSeed.button_pressed = _settings.get_value(&"seed_mode") == 1
+	%LockedSeed.text = _settings.get_value(&"locked_seed")
+	%DebugOverlay.button_pressed = _settings.get_value(&"debug_overlay")
+	_filling = false
+	_refresh_seed_hint()
+
+
+## Locks the seed of the world played last (or the one showing now), to replay it.
+func _lock_last_seed() -> void:
+	var last := WorldSeed.label()
+	%LockedSeed.text = last
+	_settings.set_value(&"locked_seed", last)
+	_settings.set_value(&"seed_mode", 1)
+	_refresh()
+
+
+func _refresh_seed_hint() -> void:
+	var locked: String = _settings.get_value(&"locked_seed")
+	if _settings.get_value(&"seed_mode") == 1 and locked != "":
+		%SeedHint.text = "Every PLAY builds world %s" % locked
+	elif _settings.get_value(&"seed_mode") == 1:
+		%SeedHint.text = "Type a seed (number or word) to lock"
+	else:
+		%SeedHint.text = "New world each PLAY  (last: %s)" % WorldSeed.label()
+
+
+func _items(button: OptionButton, labels: Array) -> void:
+	button.clear()
+	for label in labels:
+		button.add_item(str(label))
+
+
+# --- default node tree (tools/bake_scenes.gd saves it as settings_screen.tscn) ------------------
+
+## Builds the default node tree (tools/bake_scenes.gd saves it as settings_screen.tscn).
+func build_default_nodes() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	theme = load("res://ui/theme/pixel_text_theme.tres")
+
+	# dims whatever is behind (menu, control room, trail) and eats clicks
+	var shade := ColorRect.new()
+	shade.name = "Shade"
+	shade.color = Color(0.02, 0.03, 0.08, 0.85)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(shade)
+
+	var panel := PanelContainer.new()
+	panel.name = "Panel"
+	panel.position = panel_rect.position
+	panel.size = panel_rect.size
+	add_child(panel)
+	var box := VBoxContainer.new()
+	box.name = "Rows"
+	box.add_theme_constant_override("separation", 4)
+	panel.add_child(box)
+
+	var title := Label.new()
+	title.name = "Title"
+	title.text = "SETTINGS"
+	title.theme_type_variation = &"Heading"
+	title.add_theme_color_override("font_color", HOLO)
+	box.add_child(title)
+	var gap := Control.new()
+	gap.name = "TitleGap"
+	gap.custom_minimum_size = Vector2(0, 4)
+	box.add_child(gap)
+
+	var display := _section(box, "Display", "DISPLAY")
+	_row(display, "Window", _unique(OptionButton.new(), "WindowMode"))
+	_row(display, "Window size", _unique(OptionButton.new(), "WindowScale"))
+	_row(display, "VSync", _unique(CheckBox.new(), "VSync"))
+	_row(display, "Frame cap", _unique(OptionButton.new(), "MaxFps"))
+
+	var gameplay := _section(box, "Gameplay", "GAMEPLAY")
+	_row(gameplay, "Driving camera", _unique(OptionButton.new(), "TravelCamera"))
+	_row(gameplay, "Driving zoom", _unique(OptionButton.new(), "MicroZoom"))
+	_row(gameplay, "Text speed", _unique(OptionButton.new(), "TextSpeed"))
+
+	var seed_grid := _section(box, "Seed", "WORLD SEED")
+	_row(seed_grid, "Lock seed", _unique(CheckBox.new(), "LockSeed"))
+	var locked: LineEdit = _unique(LineEdit.new(), "LockedSeed")
+	locked.placeholder_text = "number or word"
+	_row(seed_grid, "Locked seed", locked)
+	var use_last: Button = _unique(Button.new(), "UseLastSeed")
+	use_last.text = "Lock last world"
+	use_last.tooltip_text = "Replay the world you played last (or the one on screen now)"
+	_row(seed_grid, "", use_last)
+	var hint: Label = _unique(Label.new(), "SeedHint")
+	hint.modulate = Color(1, 1, 1, 0.7)
+	box.add_child(hint)
+
+	var debug := _section(box, "Debug", "DEBUG")
+	var overlay: CheckBox = _unique(CheckBox.new(), "DebugOverlay")
+	overlay.tooltip_text = "FPS, location and supplies in the corner (F3 toggles it in game)"
+	_row(debug, "Debug overlay", overlay)
+
+	var spacer := Control.new()
+	spacer.name = "Spacer"
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.add_child(spacer)
+	var buttons := HBoxContainer.new()
+	buttons.name = "Buttons"
+	buttons.alignment = BoxContainer.ALIGNMENT_END
+	buttons.add_theme_constant_override("separation", 6)
+	var reset: Button = _unique(Button.new(), "ResetButton")
+	reset.text = "Reset defaults"
+	buttons.add_child(reset)
+	var back: Button = _unique(Button.new(), "BackButton")
+	back.text = "BACK"
+	back.theme_type_variation = &"HeadingButton"
+	buttons.add_child(back)
+	box.add_child(buttons)
+
+
+## A heading label and a two-column grid (label, control) under it; returns the grid.
+func _section(box: VBoxContainer, node_name: String, heading: String) -> GridContainer:
+	var label := Label.new()
+	label.name = node_name + "Heading"
+	label.text = heading
+	label.theme_type_variation = &"Heading"
+	box.add_child(label)
+	var grid := GridContainer.new()
+	grid.name = node_name
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 2)
+	box.add_child(grid)
+	return grid
+
+
+func _row(grid: GridContainer, text: String, control: Control) -> void:
+	var label := Label.new()
+	label.name = (control.name as String) + "Label"
+	label.text = text
+	label.custom_minimum_size = Vector2(110, 0)
+	grid.add_child(label)
+	# tick boxes stay small; lists and text fields fill the column
+	control.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if control is CheckBox else Control.SIZE_EXPAND_FILL
+	grid.add_child(control)
+
+
+func _unique(node: Node, node_name: String) -> Node:
+	node.name = node_name
+	node.unique_name_in_owner = true
+	return node
