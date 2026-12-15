@@ -100,6 +100,10 @@ func _add_deep_fold() -> void:
 	# one seeded generator per planet: same world seed -> same colours, pattern and tilt
 	deep_fold.rng = planet_rng(planet)
 	deep_fold.randomize_colors()
+	# a large belt asteroid brings its own rock colours (AsteroidBelt.build_large): Deep-Fold's
+	# random schemes come out teal or green, which reads as a tiny planet, not a rock
+	if planet.look == PlanetInfo.Look.ASTEROID and planet.palette.size() >= 3:
+		deep_fold.set_colors(Array(planet.palette))
 	deep_fold.set_seed(deep_fold.rng.randi())
 	deep_fold.set_rotates(deep_fold.rng.randf() * TAU)
 	set_light_dir(Vector2(-0.6, -0.4))

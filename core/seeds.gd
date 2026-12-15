@@ -27,6 +27,7 @@ extends RefCounted
 ##   "camera"             any camera shake or idle drift
 ##   "rover"              rover wear (wheels, hull, battery) and call sign
 ##   "asteroids"          the asteroid belt round the star on the wall screen (AsteroidBelt)
+##   "asteroids:large"    the few large, selectable belt asteroids (AsteroidBelt.build_large)
 ##   "menu_backdrop"      stars on the main menu backdrop (fixed seed, same every launch)
 
 

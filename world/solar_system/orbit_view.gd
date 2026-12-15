@@ -116,6 +116,13 @@ var approach_zoom := 1.0
 ## Rocks smaller than this on screen (px) are not drawn at all; between this and 1 px they are
 ## one faint pixel (fainter the smaller), so the belt thins out smoothly with distance.
 @export_range(0.05, 1.0) var belt_min_px := 0.2
+## Large asteroids in the belt that can be selected and orbited like a planet (Deep-Fold
+## Asteroid sprites, no orbit path). How many, and their true size range (system units).
+@export var large_asteroids := Vector2i(3, 5)
+@export var large_asteroid_size := Vector2i(4, 7)
+## Large asteroids never draw smaller than this (px), so they stay visible and clickable from
+## the system overview. Their true size by distance takes over once they are bigger.
+@export var large_asteroid_min_px := 3
 
 @export_group("Bodies")
 ## The star's true diameter in system-map units (the system map draws it at this many px).
@@ -231,6 +238,14 @@ func setup(planets: Array[PlanetInfo], home_id: StringName, star_seed: int, star
 		rng = RandomNumberGenerator.new()
 		rng.seed = hash("asteroids")
 	_belt.build(planets, rng, belt_rocks, belt_rock_size, belt_gap, belt_band, belt_thickness)
+	var large_rng: RandomNumberGenerator
+	if world_seed:
+		large_rng = world_seed.rng("asteroids:large")
+	else:
+		large_rng = RandomNumberGenerator.new()
+		large_rng.seed = hash("asteroids:large")
+	_belt.build_large(large_rng, large_rng.randi_range(large_asteroids.x, large_asteroids.y),
+			large_asteroid_size, star_seed)
 	_path_back = OrbitPathDraw.new()
 	_path_back.name = "OrbitPathBack"
 	_path_back.z_index = Z_PATH_BACK
@@ -252,11 +267,11 @@ func setup(planets: Array[PlanetInfo], home_id: StringName, star_seed: int, star
 	_trail = OrbitTrailDraw.new()
 	_trail.name = "Trail"
 	add_child(_trail)
-	for p in planets:
+	for p in planets + _belt.large:
 		if p == _home:
 			continue
 		var s := PlanetSprite.new()
-		s.name = "Planet_%s" % p.id
+		s.name = ("Asteroid_%s" if _is_minor(p) else "Planet_%s") % p.id
 		s.setup(p, maxi(3, p.size_px))
 		add_child(s)
 		_others[p] = s
@@ -304,7 +319,7 @@ func fly_back_to_lock(seconds := 1.2) -> void:
 
 ## Which planet the lock and approach poses frame. Only change it at the overview.
 func set_focus(id: StringName) -> void:
-	for p in _planets:
+	for p in _planets + _belt.large:
 		if p.id == id:
 			_focus = p
 	_update()
@@ -312,6 +327,16 @@ func set_focus(id: StringName) -> void:
 
 func focus() -> PlanetInfo:
 	return _focus
+
+
+## The large belt asteroids: selectable and orbitable like planets, but not planets (no orbit
+## path, not in the planet list). MapScreen labels them on hover.
+func minor_bodies() -> Array[PlanetInfo]:
+	return _belt.large
+
+
+func _is_minor(p: PlanetInfo) -> bool:
+	return _belt.large.has(p)
 
 
 ## The landable planet's globe (the PLANET stage turns on its grid and flight path).
@@ -553,6 +578,8 @@ func _update() -> void:
 			continue
 		sprite.modulate.a = alpha
 		sprite.position = Vector2(q.x, q.y).round()
+		if _is_minor(p):
+			px = maxi(large_asteroid_min_px, px)
 		sprite.set_diameter(maxi(2, px))
 		sprite.z_index = _z_for(q.z)
 		if s.z > 0:
@@ -634,7 +661,8 @@ func _update() -> void:
 	_trail.redraw_fps = trail_fps
 	_trail.max_width_px = trail_max_px
 	_trail.modulate.a = around
-	_trail.visible = around > 0.01
+	# no orbit streak behind a large asteroid (Luke: they have no orbit path)
+	_trail.visible = around > 0.01 and not _is_minor(_focus)
 	_trail.show_trail(trail, Vector2(focus_screen.x, focus_screen.y), maxf(focus_screen.z, 1.0))
 
 	_update_belt(project, cam, focal, s, around)
