@@ -35,6 +35,10 @@ const SETTINGS := {
 	&"sun_flare_mode": ["display", FlareMode.SEED],
 	## The picked flare shape (OrbitView.FlareShape value: 0 = the old streak, 1-9 = presets).
 	&"sun_flare_shape": ["display", 1],
+	## The original Pixel Planets sun effects (StarSprite.set_effects); off = today's sun.
+	&"sun_sunspots": ["display", false],
+	&"sun_blobs": ["display", false],
+	&"sun_storms": ["display", false],
 	&"starfield_mode": ["display", StarfieldMode.SEED],
 	## The picked star sky (Starfield.Style value: 0 = Nebula drift ... see starfield/ presets).
 	&"starfield_style": ["display", 0],

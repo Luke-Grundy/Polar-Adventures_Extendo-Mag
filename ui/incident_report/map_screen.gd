@@ -39,7 +39,7 @@ const SITE_ORIGIN := Vector2(0, 25)
 ## through behind the planets.
 @export var space_backing_color := Color(0.012, 0.018, 0.035, 1.0)
 ## Space stages draw the Starfield node (stars planted in space, seeded presets; pick one in
-## Settings > Display > Stars). Off = the old flat dots below.
+## Settings > Visuals > Stars). Off = the old flat dots below.
 @export var use_starfield := true
 ## Old flat star dots (only when use_starfield is off).
 @export var star_color := Color(1, 1, 1, 0.5)

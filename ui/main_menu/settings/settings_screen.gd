@@ -11,7 +11,7 @@ const HOLO := Color(0.55, 0.9, 1.0)
 
 @export_group("Layout")
 ## The settings panel's rectangle on the 640x480 screen.
-@export var panel_rect := Rect2(150, 6, 340, 468)
+@export var panel_rect := Rect2(150, 40, 340, 400)
 
 var _settings: Node
 ## True while the controls are being filled from Settings (so they don't write back).
@@ -33,6 +33,9 @@ func _ready() -> void:
 	%MaxFps.item_selected.connect(func(i): _write(&"max_fps", _settings.FPS_CAPS[i]))
 	%SunFlareMode.item_selected.connect(func(i): _write(&"sun_flare_mode", i))
 	%SunFlareShape.item_selected.connect(func(i): _write(&"sun_flare_shape", i))
+	%SunSpots.toggled.connect(func(on): _write(&"sun_sunspots", on))
+	%SunBlobs.toggled.connect(func(on): _write(&"sun_blobs", on))
+	%SunStorms.toggled.connect(func(on): _write(&"sun_storms", on))
 	%StarfieldMode.item_selected.connect(func(i): _write(&"starfield_mode", i))
 	%StarfieldStyle.item_selected.connect(func(i): _write(&"starfield_style", i))
 	%TravelCamera.item_selected.connect(func(i): _write(&"travel_camera", i))
@@ -91,6 +94,9 @@ func _refresh() -> void:
 	%SunFlareMode.selected = _settings.get_value(&"sun_flare_mode")
 	%SunFlareShape.selected = _settings.get_value(&"sun_flare_shape")
 	%SunFlareShape.disabled = _settings.get_value(&"sun_flare_mode") != 1
+	%SunSpots.button_pressed = _settings.get_value(&"sun_sunspots")
+	%SunBlobs.button_pressed = _settings.get_value(&"sun_blobs")
+	%SunStorms.button_pressed = _settings.get_value(&"sun_storms")
 	%StarfieldMode.selected = _settings.get_value(&"starfield_mode")
 	%StarfieldStyle.selected = _settings.get_value(&"starfield_style")
 	%StarfieldStyle.disabled = _settings.get_value(&"starfield_mode") != 1
@@ -164,26 +170,50 @@ func build_default_nodes() -> void:
 	gap.custom_minimum_size = Vector2(0, 4)
 	box.add_child(gap)
 
-	var display := _section(box, "Display", "DISPLAY")
+	# two tabs (Luke, Dec 15): General, and Visuals for the look-only space options
+	var tabs := TabContainer.new()
+	tabs.name = "Tabs"
+	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.add_child(tabs)
+	var general := _tab(tabs, "General")
+	var visuals := _tab(tabs, "Visuals")
+
+	var display := _section(general, "Display", "DISPLAY")
 	_row(display, "Window", _unique(OptionButton.new(), "WindowMode"))
 	_row(display, "Window size", _unique(OptionButton.new(), "WindowScale"))
 	_row(display, "VSync", _unique(CheckBox.new(), "VSync"))
 	_row(display, "Frame cap", _unique(OptionButton.new(), "MaxFps"))
+
+	var sun := _section(visuals, "Sun", "SUN")
 	var flare_mode: OptionButton = _unique(OptionButton.new(), "SunFlareMode")
 	flare_mode.tooltip_text = "Seed driven: each solar system rolls its own sun flare shape"
-	_row(display, "Sun flare", flare_mode)
-	_row(display, "Flare shape", _unique(OptionButton.new(), "SunFlareShape"))
+	_row(sun, "Sun flare", flare_mode)
+	_row(sun, "Flare shape", _unique(OptionButton.new(), "SunFlareShape"))
+	# the original Pixel Planets sun effects: three tick boxes on one row
+	var effects := HBoxContainer.new()
+	effects.name = "SunEffects"
+	effects.add_theme_constant_override("separation", 6)
+	for tick in [["SunSpots", "Spots", "Sunspots drifting across the surface"],
+			["SunBlobs", "Glow", "Soft glow blobs round the sun"],
+			["SunStorms", "Storms", "Storm flares curling off the rim"]]:
+		var tick_box: CheckBox = _unique(CheckBox.new(), tick[0])
+		tick_box.text = tick[1]
+		tick_box.tooltip_text = tick[2]
+		effects.add_child(tick_box)
+	_row(sun, "Sun effects", effects)
+
+	var stars := _section(visuals, "Stars", "STARS")
 	var stars_mode: OptionButton = _unique(OptionButton.new(), "StarfieldMode")
 	stars_mode.tooltip_text = "Seed driven: each solar system rolls its own star sky"
-	_row(display, "Stars", stars_mode)
-	_row(display, "Star style", _unique(OptionButton.new(), "StarfieldStyle"))
+	_row(stars, "Stars", stars_mode)
+	_row(stars, "Star style", _unique(OptionButton.new(), "StarfieldStyle"))
 
-	var gameplay := _section(box, "Gameplay", "GAMEPLAY")
+	var gameplay := _section(general, "Gameplay", "GAMEPLAY")
 	_row(gameplay, "Driving camera", _unique(OptionButton.new(), "TravelCamera"))
 	_row(gameplay, "Driving zoom", _unique(OptionButton.new(), "MicroZoom"))
 	_row(gameplay, "Text speed", _unique(OptionButton.new(), "TextSpeed"))
 
-	var seed_grid := _section(box, "Seed", "WORLD SEED")
+	var seed_grid := _section(general, "Seed", "WORLD SEED")
 	_row(seed_grid, "Lock seed", _unique(CheckBox.new(), "LockSeed"))
 	var locked: LineEdit = _unique(LineEdit.new(), "LockedSeed")
 	locked.placeholder_text = "number or word"
@@ -194,17 +224,13 @@ func build_default_nodes() -> void:
 	_row(seed_grid, "", use_last)
 	var hint: Label = _unique(Label.new(), "SeedHint")
 	hint.modulate = Color(1, 1, 1, 0.7)
-	box.add_child(hint)
+	general.add_child(hint)
 
-	var debug := _section(box, "Debug", "DEBUG")
+	var debug := _section(general, "Debug", "DEBUG")
 	var overlay: CheckBox = _unique(CheckBox.new(), "DebugOverlay")
 	overlay.tooltip_text = "FPS, location and supplies in the corner (F3 toggles it in game)"
 	_row(debug, "Debug overlay", overlay)
 
-	var spacer := Control.new()
-	spacer.name = "Spacer"
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	box.add_child(spacer)
 	var buttons := HBoxContainer.new()
 	buttons.name = "Buttons"
 	buttons.alignment = BoxContainer.ALIGNMENT_END
@@ -217,6 +243,15 @@ func build_default_nodes() -> void:
 	back.theme_type_variation = &"HeadingButton"
 	buttons.add_child(back)
 	box.add_child(buttons)
+
+
+## One settings tab (its node name is the tab's title); returns the column to fill.
+func _tab(tabs: TabContainer, title: String) -> VBoxContainer:
+	var page := VBoxContainer.new()
+	page.name = title
+	page.add_theme_constant_override("separation", 4)
+	tabs.add_child(page)
+	return page
 
 
 ## A heading label and a two-column grid (label, control) under it; returns the grid.

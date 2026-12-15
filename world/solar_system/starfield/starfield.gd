@@ -4,7 +4,7 @@ extends ColorRect
 ## in space, so they turn with the space camera as it flies from the system overview down to the
 ## orbit lock. A few stars twinkle. The look is a StarfieldStyle preset from this folder.
 ##
-## Which preset: the player's Settings > Display > Stars (seed driven = each solar system rolls
+## Which preset: the player's Settings > Visuals > Stars (seed driven = each solar system rolls
 ## its own from the "starfield" stream, or a picked style), else the `style` export when
 ## follow_settings is off. Change look numbers in the preset .tres files, not here.
 ##
@@ -22,7 +22,7 @@ const STYLE_FILES := {
 const SHADER := preload("res://world/solar_system/starfield/starfield.gdshader")
 
 @export_group("Style")
-## Follow Settings > Display > Stars. Off = use `style` below (handy when tuning in the editor).
+## Follow Settings > Visuals > Stars. Off = use `style` below (handy when tuning in the editor).
 @export var follow_settings := true
 @export var style := Style.NEBULA_DRIFT:
 	set(v):
