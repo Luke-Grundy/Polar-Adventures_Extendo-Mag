@@ -144,7 +144,8 @@ func set_light_dir(dir: Vector2) -> void:
 ## (PlanetLighting.view_light: x right, y up, z towards the camera), so the planet shows
 ## phases, from a full disc (z = 1) to a backlit rim (z = -1). [param eclipse] = share of the
 ## star this planet covers on screen (adds the corona round its silhouette).
-func set_sun(light: Vector3, eclipse := 0.0) -> void:
+## [param rim_on] = false skips the rim light and corona (Settings > Visuals > Eclipse rim).
+func set_sun(light: Vector3, eclipse := 0.0, rim_on := true) -> void:
 	var l := PlanetLighting.shared()
 	if deep_fold:
 		deep_fold.set_light(l.deep_fold_point(light))  # Deep-Fold wants a point in UV space
@@ -153,7 +154,7 @@ func set_sun(light: Vector3, eclipse := 0.0) -> void:
 		_mat.set_shader_parameter("light_dir", Vector2(f.x, -f.y))
 		_mat.set_shader_parameter("light_depth", f.z)
 	if rim_light:
-		rim_light.set_sun(light, eclipse, l.rim_color_for(planet), deep_fold != null)
+		rim_light.set_sun(light, eclipse, l.rim_color_for(planet), deep_fold != null, rim_on)
 
 
 ## Earth-like surface map (equirectangular), cached per planet.

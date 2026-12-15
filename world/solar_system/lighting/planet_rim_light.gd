@@ -39,9 +39,12 @@ func set_diameter(diameter: int) -> void:
 ## [param eclipse]: share of the star this planet covers on screen (0..1).
 ## [param shade_disc]: also darken the disc when backlit (Deep-Fold planets, whose palettes
 ## never go dark on their own).
-func set_sun(light: Vector3, eclipse: float, rim_color: Color, shade_disc := false) -> void:
+## [param rim_on] = false: no rim or corona (the backlit shading still shows).
+func set_sun(light: Vector3, eclipse: float, rim_color: Color, shade_disc := false, rim_on := true) -> void:
 	var l := _lighting()
-	var rim := l.rim_amount(light) * l.rim_strength
+	var rim := l.rim_amount(light) * l.rim_strength if rim_on else 0.0
+	if not rim_on:
+		eclipse = 0.0
 	var shade := l.backlit_shade * clampf(-light.z, 0.0, 1.0) if shade_disc else 0.0
 	shade = floorf(shade * 4.0) / 4.0       # a few flat steps, pixel-art style
 	visible = rim > 0.0 or eclipse > 0.0 or shade > 0.0

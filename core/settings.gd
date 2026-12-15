@@ -22,6 +22,9 @@ enum FlareMode { SEED, PICK }
 ## Wall screen star sky: SEED = each solar system's seed picks the Starfield style,
 ## PICK = always the style in starfield_style.
 enum StarfieldMode { SEED, PICK }
+## How planets in space are lit: SUN = from the real sun direction in 3D (phases, backlit night
+## sides), CLASSIC = the old Pixel Planets look, always lit side-on towards the sun on screen.
+enum PlanetLightMode { SUN, CLASSIC }
 
 ## key -> [config section, default]. Add a setting here and it is saved and loaded for free.
 const SETTINGS := {
@@ -42,6 +45,9 @@ const SETTINGS := {
 	&"starfield_mode": ["display", StarfieldMode.SEED],
 	## The picked star sky (Starfield.Style value: 0 = Nebula drift ... see starfield/ presets).
 	&"starfield_style": ["display", 0],
+	&"planet_light_mode": ["display", PlanetLightMode.SUN],
+	## Rim light through a backlit planet's edge, and the sun's corona round it in an eclipse.
+	&"planet_rim_light": ["display", true],
 	# --- gameplay ---
 	## Camera while the rover drives: 0 = Micro (close iso), 1 = Macro (wide). CameraRig.Mode values.
 	&"travel_camera": ["gameplay", 1],

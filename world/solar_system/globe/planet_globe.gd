@@ -475,7 +475,8 @@ func set_light_dir(dir: Vector2, depth := light_depth) -> void:
 ## view frame (PlanetLighting.view_light: x right, y up, z towards the camera). The globe is
 ## truly 3D-lit, so phases come straight from it; this adds the rim light / eclipse corona.
 ## [param min_z] keeps some front light (the PLANET stage uses it so the surface stays readable).
-func set_sun(light: Vector3, eclipse := 0.0, min_z := -1.0) -> void:
+## [param rim_on] = false skips the rim light and corona.
+func set_sun(light: Vector3, eclipse := 0.0, min_z := -1.0, rim_on := true) -> void:
 	var l := PlanetLighting.shared()
 	var f := l._floored(light)
 	if f.z < min_z:
@@ -483,7 +484,12 @@ func set_sun(light: Vector3, eclipse := 0.0, min_z := -1.0) -> void:
 		xy = xy.normalized() * sqrt(1.0 - min_z * min_z) if xy.length() > 0.001 else Vector2(-0.6, 0.4)
 		f = Vector3(xy.x, xy.y, min_z)
 	set_light_dir(Vector2(f.x, -f.y), f.z)
-	_rim.set_sun(f, eclipse, l.rim_color_for(planet))
+	_rim.set_sun(f, eclipse, l.rim_color_for(planet), false, rim_on)
+	_atmosphere_backlight(l.atmosphere_backlight if rim_on else 0.0)
+
+
+func _atmosphere_backlight(amount: float) -> void:
+	(_atmosphere.material_override as ShaderMaterial).set_shader_parameter("backlight", amount)
 
 
 ## Integer rounding helper: keeps the viewport an even size so it centres on a whole pixel.

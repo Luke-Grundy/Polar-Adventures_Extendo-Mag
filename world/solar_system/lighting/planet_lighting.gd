@@ -34,6 +34,8 @@ extends Resource
 ## The rim (light through the planet's edge) starts at this phase angle (degrees) and is
 ## full at 180 (sun straight behind the planet).
 @export_range(90.0, 180.0) var rim_start_deg := 115.0
+## Glow of the 3D globe's atmosphere shell when the sun is behind it (0..1).
+@export_range(0.0, 1.0) var atmosphere_backlight := 0.9
 ## Rim thickness in screen px (inside the disc edge).
 @export_range(1, 4) var rim_width_px := 2
 ## Rim opacity at full backlight (0..1).

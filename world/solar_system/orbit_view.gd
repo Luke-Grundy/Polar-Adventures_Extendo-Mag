@@ -383,6 +383,21 @@ func _world_pos(p: PlanetInfo) -> Vector3:
 	return Vector3(cos(a), 0.0, sin(a)) * p.orbit_radius
 
 
+## [classic light, rim light on] from the player's Settings (Visuals > Planets); real sun
+## light with the rim when there are no Settings (tests, previews) or sun_follow_settings is off.
+func _light_settings() -> Array:
+	var settings := get_node_or_null(^"/root/Settings") if is_inside_tree() else null
+	if sun_follow_settings and settings:
+		return [settings.get_value(&"planet_light_mode") == 1, settings.get_value(&"planet_rim_light")]
+	return [false, true]
+
+
+## The old look: lit side-on from the sun's screen direction (no phases).
+static func _classic_light(screen_dir: Vector2) -> Vector3:
+	var d := screen_dir.normalized() if screen_dir.length() > 0.001 else Vector2(-0.6, -0.4).normalized()
+	return Vector3(d.x, -d.y, 0.25).normalized()
+
+
 ## A pose as [camera position, look-at point, focal length in px].
 func _pose(pose_name: StringName) -> Array:
 	var home := _world_pos(_home)
@@ -468,9 +483,14 @@ func _update() -> void:
 	# light: the real sun direction in each planet's view frame (phases), plus how much of the
 	# star it covers on screen (eclipse: rim + corona, and the lens flare dims)
 	var lit := PlanetLighting.shared()
+	var light_settings := _light_settings()
+	var classic: bool = light_settings[0]
+	var rim_on: bool = light_settings[1]
 	var star_r := star_px * 0.5
 	var sun_covered := 0.0
 	home_light_3d = PlanetLighting.view_light(home, Vector3.ZERO, cam, right, up)
+	if classic:
+		home_light_3d = _classic_light(_star.position - _home_globe.position)
 	home_light = Vector2(home_light_3d.x, -home_light_3d.y).normalized()
 	var home_eclipse := 0.0
 	if _star.visible and h.z < s.z:
@@ -479,7 +499,7 @@ func _update() -> void:
 	var home_min := lit.home_min_z
 	if _pose_to == &"approach":       # ease into the PLANET stage's front light
 		home_min = lerpf(home_min, lit.planet_stage_min_z, smoothstep(0.0, 1.0, _blend))
-	_home_globe.set_sun(home_light_3d, home_eclipse, home_min)
+	_home_globe.set_sun(home_light_3d, home_eclipse, home_min, rim_on and not classic)
 	# other planets, depth sorted
 	for p in _others:
 		var sprite: PlanetSprite = _others[p]
@@ -496,7 +516,9 @@ func _update() -> void:
 		if _star.visible and q.z < s.z:
 			eclipse = PlanetLighting.coverage(sprite.position, maxi(2, px) * 0.5, _star.position, star_r)
 		sun_covered = maxf(sun_covered, eclipse)
-		sprite.set_sun(PlanetLighting.view_light(world, Vector3.ZERO, cam, right, up), eclipse)
+		var light := _classic_light(_star.position - sprite.position) if classic \
+				else PlanetLighting.view_light(world, Vector3.ZERO, cam, right, up)
+		sprite.set_sun(light, eclipse, rim_on and not classic)
 		_screen[p] = Vector3(sprite.position.x, sprite.position.y, maxi(2, px) * 0.5)
 
 	var a0 := _home.orbit_phase + _time * TAU / _home.orbit_period_s   # home planet's angle
