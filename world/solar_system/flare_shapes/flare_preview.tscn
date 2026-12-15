@@ -1,0 +1,203 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://world/solar_system/flare_shapes/flare_preview.gd" id="1"]
+[ext_resource type="Script" path="res://world/solar_system/lens_flare_draw.gd" id="2"]
+[ext_resource type="Theme" path="res://ui/theme/pixel_text_theme.tres" id="3"]
+[ext_resource type="Resource" path="res://world/solar_system/flare_shapes/01_x_star.tres" id="s1"]
+[ext_resource type="Resource" path="res://world/solar_system/flare_shapes/02_scope_rings.tres" id="s2"]
+[ext_resource type="Resource" path="res://world/solar_system/flare_shapes/03_burst.tres" id="s3"]
+[ext_resource type="Resource" path="res://world/solar_system/flare_shapes/04_scattered.tres" id="s4"]
+[ext_resource type="Resource" path="res://world/solar_system/flare_shapes/05_sparkle_star.tres" id="s5"]
+[ext_resource type="Resource" path="res://world/solar_system/flare_shapes/06_soft_star.tres" id="s6"]
+[ext_resource type="Resource" path="res://world/solar_system/flare_shapes/07_ring_cross.tres" id="s7"]
+[ext_resource type="Resource" path="res://world/solar_system/flare_shapes/08_long_star.tres" id="s8"]
+[ext_resource type="Resource" path="res://world/solar_system/flare_shapes/09_ring_spikes.tres" id="s9"]
+
+[node name="FlarePreview" type="Node2D"]
+script = ExtResource("1")
+
+[node name="Background" type="ColorRect" parent="."]
+offset_right = 640.0
+offset_bottom = 360.0
+color = Color(0.03, 0.03, 0.08, 1)
+
+[node name="Cells" type="Node2D" parent="."]
+
+[node name="Streak" type="Node2D" parent="Cells"]
+position = Vector2(0, 0)
+
+[node name="Flare" type="Node2D" parent="Cells/Streak"]
+position = Vector2(64, 82)
+script = ExtResource("2")
+show_ghosts = false
+
+[node name="Label" type="Label" parent="Cells/Streak"]
+offset_left = 4.0
+offset_top = 160.0
+offset_right = 124.0
+offset_bottom = 176.0
+theme = ExtResource("3")
+text = "0  Streak (old)"
+horizontal_alignment = 1
+
+[node name="XStar" type="Node2D" parent="Cells"]
+position = Vector2(128, 0)
+
+[node name="Flare" type="Node2D" parent="Cells/XStar"]
+position = Vector2(64, 82)
+script = ExtResource("2")
+shape = ExtResource("s1")
+show_ghosts = false
+
+[node name="Label" type="Label" parent="Cells/XStar"]
+offset_left = 4.0
+offset_top = 160.0
+offset_right = 124.0
+offset_bottom = 176.0
+theme = ExtResource("3")
+text = "1  X star"
+horizontal_alignment = 1
+
+[node name="ScopeRings" type="Node2D" parent="Cells"]
+position = Vector2(256, 0)
+
+[node name="Flare" type="Node2D" parent="Cells/ScopeRings"]
+position = Vector2(64, 82)
+script = ExtResource("2")
+shape = ExtResource("s2")
+show_ghosts = false
+
+[node name="Label" type="Label" parent="Cells/ScopeRings"]
+offset_left = 4.0
+offset_top = 160.0
+offset_right = 124.0
+offset_bottom = 176.0
+theme = ExtResource("3")
+text = "2  Scope rings"
+horizontal_alignment = 1
+
+[node name="Burst" type="Node2D" parent="Cells"]
+position = Vector2(384, 0)
+
+[node name="Flare" type="Node2D" parent="Cells/Burst"]
+position = Vector2(64, 82)
+script = ExtResource("2")
+shape = ExtResource("s3")
+show_ghosts = false
+
+[node name="Label" type="Label" parent="Cells/Burst"]
+offset_left = 4.0
+offset_top = 160.0
+offset_right = 124.0
+offset_bottom = 176.0
+theme = ExtResource("3")
+text = "3  Burst"
+horizontal_alignment = 1
+
+[node name="Scattered" type="Node2D" parent="Cells"]
+position = Vector2(512, 0)
+
+[node name="Flare" type="Node2D" parent="Cells/Scattered"]
+position = Vector2(64, 82)
+script = ExtResource("2")
+shape = ExtResource("s4")
+show_ghosts = false
+
+[node name="Label" type="Label" parent="Cells/Scattered"]
+offset_left = 4.0
+offset_top = 160.0
+offset_right = 124.0
+offset_bottom = 176.0
+theme = ExtResource("3")
+text = "4  Scattered"
+horizontal_alignment = 1
+
+[node name="SparkleStar" type="Node2D" parent="Cells"]
+position = Vector2(0, 180)
+
+[node name="Flare" type="Node2D" parent="Cells/SparkleStar"]
+position = Vector2(64, 82)
+script = ExtResource("2")
+shape = ExtResource("s5")
+show_ghosts = false
+
+[node name="Label" type="Label" parent="Cells/SparkleStar"]
+offset_left = 4.0
+offset_top = 160.0
+offset_right = 124.0
+offset_bottom = 176.0
+theme = ExtResource("3")
+text = "5  Sparkle star"
+horizontal_alignment = 1
+
+[node name="SoftStar" type="Node2D" parent="Cells"]
+position = Vector2(128, 180)
+
+[node name="Flare" type="Node2D" parent="Cells/SoftStar"]
+position = Vector2(64, 82)
+script = ExtResource("2")
+shape = ExtResource("s6")
+show_ghosts = false
+
+[node name="Label" type="Label" parent="Cells/SoftStar"]
+offset_left = 4.0
+offset_top = 160.0
+offset_right = 124.0
+offset_bottom = 176.0
+theme = ExtResource("3")
+text = "6  Soft star"
+horizontal_alignment = 1
+
+[node name="RingCross" type="Node2D" parent="Cells"]
+position = Vector2(256, 180)
+
+[node name="Flare" type="Node2D" parent="Cells/RingCross"]
+position = Vector2(64, 82)
+script = ExtResource("2")
+shape = ExtResource("s7")
+show_ghosts = false
+
+[node name="Label" type="Label" parent="Cells/RingCross"]
+offset_left = 4.0
+offset_top = 160.0
+offset_right = 124.0
+offset_bottom = 176.0
+theme = ExtResource("3")
+text = "7  Ring cross"
+horizontal_alignment = 1
+
+[node name="LongStar" type="Node2D" parent="Cells"]
+position = Vector2(384, 180)
+
+[node name="Flare" type="Node2D" parent="Cells/LongStar"]
+position = Vector2(64, 82)
+script = ExtResource("2")
+shape = ExtResource("s8")
+show_ghosts = false
+
+[node name="Label" type="Label" parent="Cells/LongStar"]
+offset_left = 4.0
+offset_top = 160.0
+offset_right = 124.0
+offset_bottom = 176.0
+theme = ExtResource("3")
+text = "8  Long eight"
+horizontal_alignment = 1
+
+[node name="RingSpikes" type="Node2D" parent="Cells"]
+position = Vector2(512, 180)
+
+[node name="Flare" type="Node2D" parent="Cells/RingSpikes"]
+position = Vector2(64, 82)
+script = ExtResource("2")
+shape = ExtResource("s9")
+show_ghosts = false
+
+[node name="Label" type="Label" parent="Cells/RingSpikes"]
+offset_left = 4.0
+offset_top = 160.0
+offset_right = 124.0
+offset_bottom = 176.0
+theme = ExtResource("3")
+text = "9  Ring spikes"
+horizontal_alignment = 1

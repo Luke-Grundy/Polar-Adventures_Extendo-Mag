@@ -18,6 +18,13 @@
   comes up across seeds. Luke intends to visit every planet later: `OrbitView.setup(home_id)`
   already locks onto any planet id; the PLANET stage globe still needs a per-look surface for
   non-Earth planets (today: palette noise).
+- Sun lens flare: `LensFlareDraw` draws a `LensFlareShape` (rays, ring, dashes, sparkles; nine
+  presets from Luke's reference in `world/solar_system/flare_shapes/`, preview `flare_preview.tscn`).
+  Settings > Sun flare: seed driven (stream `"sun_flare"`) or a picked shape. Rays align to screen centre.
+- Star sky: `Starfield` (`world/solar_system/starfield/`, ColorRect + `starfield.gdshader`) sits behind
+  MapScreen's space stages; stars live on a cube sky turned by `OrbitView.camera_basis()` (rotate,
+  never zoom). Four `StarfieldStyle` presets (nebula, dust, spiked stars, twinkle), preview
+  `starfield_preview.tscn`. Settings > Stars: seed driven (stream `"starfield"`) or a picked style.
 - `RegionInfo.polar_anchor` is the pole = the fuel depot, at the map centre (320, 200).
 
 Reports: `docs/reports/planets.md`, `docs/reports/terrain.md`.

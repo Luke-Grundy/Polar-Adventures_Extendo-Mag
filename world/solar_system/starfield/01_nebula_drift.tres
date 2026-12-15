@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="StarfieldStyle" format=3]
+
+[ext_resource type="Script" path="res://world/solar_system/starfield/starfield_style.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Nebula drift"
+nebula_strength = 1.0
+nebula_color_a = Color(0.07, 0.065, 0.14, 0.95)
+nebula_color_b = Color(0.12, 0.11, 0.24, 1)
+nebula_scale = 2.4
+nebula_band = 0.65
+dust_density = 0.4
+dust_square_share = 0.35
+dust_color = Color(0.4, 0.52, 0.68, 1)
+dust_brightness = 0.7
+star_density = 0.55
+star_colors = PackedColorArray(0.82, 0.9, 1, 1, 0.4, 0.92, 0.92, 1, 0.68, 0.45, 0.92, 1, 0.42, 0.5, 1, 1)
+star_color_weights = Vector4(4, 2, 1, 1)
+spike_length = 5
+spike_share = 0.4
+spike_brightness = 0.85
+glow = 0.55
+core_white = 0.75
+twinkle_share = 0.08
+spike_vertical = 1.4

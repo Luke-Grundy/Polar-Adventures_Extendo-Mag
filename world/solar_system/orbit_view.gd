@@ -42,7 +42,7 @@ extends Node2D
 ##     Home        (PlanetGlobe: the landable planet in 3D layers, spinning)
 ##     AsteroidsBack / AsteroidsFront (AsteroidBeltDraw: the seeded AsteroidBelt's rocks
 ##                  behind / in front of the star, true size from distance like the planets)
-##     LensFlare   (LensFlareDraw: soft glow and ghosts from the star, additive)
+##     LensFlare   (LensFlareDraw: glow, flare shape and ghosts from the star, additive)
 
 signal flight_finished
 
@@ -187,7 +187,29 @@ var approach_zoom := 1.0
 @export_group("Lens flare")
 @export var flare_strength := 0.7
 @export var flare_color := Color(1.0, 0.82, 0.5)
+## Follow the player's Settings (Display > Sun flare: seed-driven or a picked shape). Off = use
+## flare_shape below (handy when tuning in the editor).
+@export var flare_follow_settings := true
+## Shape drawn over the sun's glow (presets copy Luke's reference sheet; STREAK = the original
+## horizontal line). Preview them all in world/solar_system/flare_shapes/flare_preview.tscn.
+@export var flare_shape := FlareShape.X_STAR
+## Your own LensFlareShape (.tres); when set it replaces the preset above.
+@export var flare_shape_custom: LensFlareShape
 @export_group("")
+
+## Flare shape presets, in the order of Luke's reference sheet (row by row).
+enum FlareShape { STREAK, X_STAR, SCOPE_RINGS, BURST, SCATTERED, SPARKLE_STAR, SOFT_STAR, RING_CROSS, LONG_STAR, RING_SPIKES }
+const FLARE_SHAPE_FILES := {
+	FlareShape.X_STAR: "res://world/solar_system/flare_shapes/01_x_star.tres",
+	FlareShape.SCOPE_RINGS: "res://world/solar_system/flare_shapes/02_scope_rings.tres",
+	FlareShape.BURST: "res://world/solar_system/flare_shapes/03_burst.tres",
+	FlareShape.SCATTERED: "res://world/solar_system/flare_shapes/04_scattered.tres",
+	FlareShape.SPARKLE_STAR: "res://world/solar_system/flare_shapes/05_sparkle_star.tres",
+	FlareShape.SOFT_STAR: "res://world/solar_system/flare_shapes/06_soft_star.tres",
+	FlareShape.RING_CROSS: "res://world/solar_system/flare_shapes/07_ring_cross.tres",
+	FlareShape.LONG_STAR: "res://world/solar_system/flare_shapes/08_long_star.tres",
+	FlareShape.RING_SPIKES: "res://world/solar_system/flare_shapes/09_ring_spikes.tres",
+}
 
 var screen_center := Vector2(200, 150)
 ## The light direction last given to the home planet (the PLANET stage starts from it).
@@ -209,8 +231,12 @@ var _path_front: OrbitPathDraw
 var _trail: OrbitTrailDraw
 var _screen := {}          # PlanetInfo -> Vector3(screen x, screen y, radius px), visible bodies
 var _flare: LensFlareDraw
+## The flare shape this system's seed rolled (stream "sun_flare"), used in seed-driven mode.
+var _seeded_flare_shape := FlareShape.X_STAR
 # camera flight: blend from one pose to another (poses are recomputed every frame, because the
 # planet keeps moving)
+## The camera's right / up / forward from the last update (Starfield turns the sky with it).
+var _cam_basis := Basis(Vector3.RIGHT, Vector3.UP, Vector3.FORWARD)
 var _pose_from := &"lock"
 var _pose_to := &"lock"
 var _blend := 1.0
@@ -281,6 +307,8 @@ func setup(planets: Array[PlanetInfo], home_id: StringName, star_seed: int, star
 	add_child(_home_globe)
 	# start building the sharper surface map for the PLANET stage now, so it is ready on arrival
 	_home_globe.prewarm_detail(approach_diameter)
+	# seed-driven flare: one of the nine reference shapes (not the old streak) per system
+	_seeded_flare_shape = Seeds.rng(star_seed, "sun_flare").randi_range(FlareShape.X_STAR, FlareShape.RING_SPIKES) as FlareShape
 	_flare = LensFlareDraw.new()
 	_flare.name = "LensFlare"
 	_flare.z_index = Z_FLARE
@@ -289,6 +317,33 @@ func setup(planets: Array[PlanetInfo], home_id: StringName, star_seed: int, star
 
 
 # --- public API ---------------------------------------------------------------------------------
+
+## Which preset the sun flare shows now: the player's Settings choice (seed-driven = the shape
+## this system's seed rolled, or the shape they picked), else the flare_shape export.
+func current_flare_shape() -> FlareShape:
+	var settings := get_node_or_null(^"/root/Settings") if is_inside_tree() else null
+	if flare_follow_settings and settings:
+		if settings.get_value(&"sun_flare_mode") == 1:   # Settings.FlareMode.PICK
+			return settings.get_value(&"sun_flare_shape")
+		return _seeded_flare_shape
+	return flare_shape
+
+
+## The LensFlareShape in use: the custom one if set, else the current preset (null = streak).
+func flare_shape_resource() -> LensFlareShape:
+	if flare_shape_custom:
+		return flare_shape_custom
+	var which := current_flare_shape()
+	if FLARE_SHAPE_FILES.has(which):
+		return load(FLARE_SHAPE_FILES[which])   # ResourceLoader caches it after the first load
+	return null
+
+
+## The camera's orientation this frame: x = right, y = up, z = forward (toward what it looks at).
+## MapScreen hands it to the Starfield so the stars stay planted in space.
+func camera_basis() -> Basis:
+	return _cam_basis
+
 
 ## Fly from the system-map view down to the orbit lock.
 func fly_in(seconds := 2.4) -> void:
@@ -521,6 +576,7 @@ func _update() -> void:
 	var forward := ((camera[1] as Vector3) - cam).normalized()
 	var right := forward.cross(Vector3.UP).normalized()
 	var up := right.cross(forward)
+	_cam_basis = Basis(right, up, forward)
 	# -> (screen x, screen y, depth along the view); depth <= 0 = behind the camera
 	var project := func(p: Vector3) -> Vector3:
 		var d := p - cam
@@ -667,6 +723,7 @@ func _update() -> void:
 
 	_update_belt(project, cam, focal, s, around)
 	# lens flare from the star through the screen centre (only once we are down at the orbit)
+	_flare.shape = flare_shape_resource()
 	_flare.show_flare(_star.visible, _star.position, screen_center, star_px, flare_color, flare_strength * lock * around)
 
 

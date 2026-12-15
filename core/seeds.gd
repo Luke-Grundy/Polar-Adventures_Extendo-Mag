@@ -28,6 +28,8 @@ extends RefCounted
 ##   "rover"              rover wear (wheels, hull, battery) and call sign
 ##   "asteroids"          the asteroid belt round the star on the wall screen (AsteroidBelt)
 ##   "asteroids:large"    the few large, selectable belt asteroids (AsteroidBelt.build_large)
+##   "sun_flare"          which lens flare shape the sun gets (from the system seed)
+##   "starfield"          wall screen star sky: star layout and seeded style (system seed)
 ##   "menu_backdrop"      stars on the main menu backdrop (fixed seed, same every launch)
 
 
