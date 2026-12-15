@@ -132,6 +132,10 @@ var approach_zoom := 1.0
 @export var path_color := Color(0.62, 0.8, 1.0, 0.7)
 ## Distance between dots along an orbit (system units). Same spacing on every orbit.
 @export var path_dot_spacing := 5.0
+## ORBIT view only: dots on an orbit smaller than the home planet's are packed this much
+## closer (times home radius / orbit radius, whole steps), so inner orbits look as solid as the
+## home orbit. 0 = off. The SYSTEM overview always uses path_dot_spacing.
+@export_range(0.0, 2.0) var path_lock_density := 1.0
 ## A dot's true size in system units; drawn 1-3 px depending on distance.
 @export var path_dot_size := 1.0
 ## Dots fade with their distance round the orbit from their planet: full at the planet, this
@@ -574,8 +578,15 @@ func _update() -> void:
 		var a_planet := p.orbit_phase + _time * TAU / p.orbit_period_s
 		var body := body_screen(p)
 		var n := maxi(8, roundi(TAU * p.orbit_radius / maxf(0.5, path_dot_spacing)))
-		for i in n:
-			var ang := TAU * i / n            # fixed in space: dots never slide along the orbit
+		# At the lock, small orbits get extra dots in between so they read as a line like the
+		# home orbit does (Luke, Dec 15). Every k-th dot is an overview dot; the in-between ones
+		# fade in with the lock, so nothing pops and the SYSTEM overview is unchanged.
+		var k := 1
+		if is_focus and lock > 0.0:
+			k = clampi(roundi(path_lock_density * _home.orbit_radius / maxf(0.01, p.orbit_radius)), 1, 8)
+		for j in n * k:
+			var ang := TAU * j / (n * k)      # fixed in space: dots never slide along the orbit
+			var extra := 1.0 if j % k == 0 else lock   # in-between dots only at the lock
 			var q: Vector3 = project.call(Vector3(cos(ang), 0.0, sin(ang)) * p.orbit_radius)
 			if q.z <= 0.0:
 				continue
@@ -586,7 +597,7 @@ func _update() -> void:
 			if behind_sun and pos.distance_to(sun) < sun_clear:
 				continue      # no dots through the sun
 			var from_planet := absf(wrapf(ang - a_planet, -PI, PI))   # 0 at the planet .. PI
-			var alpha := lerpf(1.0, path_far_alpha, smoothstep(0.0, path_fade_angle, from_planet)) * tint
+			var alpha := lerpf(1.0, path_far_alpha, smoothstep(0.0, path_fade_angle, from_planet)) * tint * extra
 			# at the lock, dots fade out as they get as far away as the sun, where the orbit
 			# flattens into a line through it
 			var depth := cam_flat.distance_to(Vector2(cos(ang), sin(ang)) * p.orbit_radius) / sun_flat_dist
