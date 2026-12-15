@@ -29,4 +29,4 @@ Arrival text = description + the role's note + "Trails lead on from here to the 
 
 Report: `docs/reports/narrative.md`.
 
-**Next up:** codex entries per animal and fossil, landing-site arrival texts, a quiz pass in the same voice, and role-specific travel events (needs a `roles` filter on `TravelEvent` from Systems).
+**Next up:** codex entries per animal and fossil, landing-site arrival texts, a quiz pass in the same voice, and more role-only journal events (`TravelEvent.roles` + `find`, see the Field journal codex page).

@@ -10,6 +10,11 @@ extends Resource
 @export var effects: Dictionary = {}
 ## Only roll this event in these biomes. Empty = anywhere.
 @export var biomes: Array[StringName] = []
+## Only roll this event when the leader's CrewRole.specialty is one of these. Empty = any role.
+@export var roles: Array[StringName] = []
+## Log this event in the field journal under this kind (a specialty, e.g. &"wildlife").
+## Empty = not a find.
+@export var find: StringName
 
 @export_group("Rover wear")
 ## Condition taken off one wheel (picked with the events stream). {wheel} in the text names it.

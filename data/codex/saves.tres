@@ -8,7 +8,7 @@
 [sub_resource type="Resource" id="Resource_8hedi"]
 script = ExtResource("2_ts86a")
 columns = PackedStringArray("Data", "Saved?", "On load")
-rows = PackedStringArray("World seed | yes | rebuilds map, terrain, starting rover wear", "Rover wheel wear | yes | wheel values after driving and repairs", "Crew, role, season | yes | restored", "Supply totals | yes | re-stowed into bays", "events/quiz/narrative RNG state | yes, as strings | continues identically", "Trail map | no | regenerated from the seed", "Visited stops, current landmark | yes | restored")
+rows = PackedStringArray("World seed | yes | rebuilds map, terrain, starting rover wear", "Rover wheel wear | yes | wheel values after driving and repairs", "Crew, role, season | yes | restored", "Field journal | yes | entries (kind, place, text)", "Supply totals | yes | re-stowed into bays", "events/quiz/narrative RNG state | yes, as strings | continues identically", "Trail map | no | regenerated from the seed", "Visited stops, current landmark | yes | restored")
 heading = "What is where"
 
 [sub_resource type="Resource" id="Resource_fne20"]

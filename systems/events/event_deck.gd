@@ -11,15 +11,18 @@ extends Resource
 
 ## Rolls once for one km of driving. Returns null when nothing happens.
 ## Pass the run's "events" generator (GameState.events_rng) so the same world seed gives the same events.
-## [param average_wheel] is the rover's wheel condition (RoverCondition.average_wheel()): worn
+## [param specialty] is the leader's CrewRole.specialty: events with a roles filter only roll
+## for those roles. [param average_wheel] is the rover's wheel condition (RoverCondition.average_wheel()): worn
 ## wheels make breakdown events (TravelEvent.wear_weight) more likely.
 func roll(biome: StringName, debug_mode: bool, rng: RandomNumberGenerator = null,
-		average_wheel: float = 1.0) -> TravelEvent:
+		average_wheel: float = 1.0, specialty: StringName = &"") -> TravelEvent:
 	var chance := debug_chance_per_km if debug_mode else chance_per_km
 	if (rng.randf() if rng else randf()) >= chance:
 		return null
 	var pool: Array[TravelEvent] = []
 	for event in events:
+		if not event.roles.is_empty() and not specialty in event.roles:
+			continue
 		if event.biomes.is_empty() or biome in event.biomes:
 			# Debug mode only picks crew events, so the name swap gets tested (same as the assignment).
 			if not debug_mode or event.mentions_crew():

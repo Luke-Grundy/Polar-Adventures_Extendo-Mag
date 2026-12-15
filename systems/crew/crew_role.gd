@@ -10,7 +10,8 @@ extends Resource
 @export var starting_funds: float = 0.0
 ## supply id -> amount the crew leaves the ship with (v1 has no store).
 @export var starting_supplies: Dictionary = {}
-## What this role documents or fixes. Hook for future interactions (wildlife, fossils, repairs).
+## What this role documents or fixes (wildlife, fossils, repairs). Picks the arrival note at
+## each stop, the role-only travel events (TravelEvent.roles), and the field journal's entries.
 @export var specialty: StringName
 ## How well this role patches the rover on the trail: scales RoverSpec.repair_amount.
 ## 0 = can't do field repairs (the wheels just keep wearing).

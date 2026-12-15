@@ -49,19 +49,38 @@ static func tokens_for(crew_names: PackedStringArray, role: CrewRole, landmark: 
 
 
 ## Arrival text: description + role note (if the role has one here) + the trails onward.
+## Pass [param journal] to log the role note there as a find (once per place).
 static func arrival_text(landmark: Landmark, trail_map: TrailMap, crew_names: PackedStringArray,
-		role: CrewRole, rng: RandomNumberGenerator = null) -> String:
+		role: CrewRole, rng: RandomNumberGenerator = null, journal: FieldJournal = null) -> String:
 	var tokens := tokens_for(crew_names, role, landmark, rng)
 	var parts := PackedStringArray()
 	if landmark.description != "":
 		parts.append(fill(landmark.description, tokens))
 	if role and landmark.role_notes.has(String(role.specialty)):
-		parts.append(fill(landmark.role_notes[String(role.specialty)], tokens))
+		var note := fill(landmark.role_notes[String(role.specialty)], tokens)
+		parts.append(note)
+		if journal and not journal.entries.any(func(e): return e.text == note):
+			journal.add(role.specialty, landmark.display_name, note)
 	if trail_map and landmark.kind != Landmark.Kind.GOAL:
 		var line := routes_line(trail_map, landmark.id)
 		if line != "":
 			parts.append(fill(line, tokens))
 	return "\n\n".join(parts)
+
+
+## "Rowan's field journal holds 3 wildlife sightings and 1 repair." from the run's journal.
+static func journal_summary(journal: FieldJournal, tokens: Dictionary) -> String:
+	var c := copy()
+	if journal == null or journal.entries.is_empty():
+		return fill(c.journal_empty, tokens)
+	var finds := PackedStringArray()
+	for kind in journal.kinds():
+		var n := journal.count(kind)
+		var words: PackedStringArray = str(c.find_words.get(String(kind), "%s note|%s notes" % [kind, kind])).split("|")
+		finds.append("%d %s" % [n, words[0] if n == 1 or words.size() < 2 else words[1]])
+	var with_finds := tokens.duplicate()
+	with_finds["finds"] = join_list(finds)
+	return fill(c.journal_line, with_finds)
 
 
 ## "Trails lead on to the Valley (30 km) and the Ravine (40 km)..." from the map's real edges.

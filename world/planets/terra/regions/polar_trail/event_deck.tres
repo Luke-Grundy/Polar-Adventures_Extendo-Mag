@@ -178,6 +178,41 @@ weight = 0.4
 wheel_damage = 0.08
 wear_weight = 6.0
 
+[sub_resource type="Resource" id="Event_26"]
+script = ExtResource("1_r2ysc")
+text = "A snowy owl watches the rover from a drift. {crew} sketches it for the journal. The older males are almost pure white."
+weight = 0.8
+roles = Array[StringName]([&"wildlife"])
+find = &"wildlife"
+
+[sub_resource type="Resource" id="Event_27"]
+script = ExtResource("1_r2ysc")
+text = "Fox tracks cross the trail, then the fox itself, in its thick white winter coat. {crew} logs the sighting and the time."
+weight = 0.8
+roles = Array[StringName]([&"wildlife"])
+find = &"wildlife"
+
+[sub_resource type="Resource" id="Event_28"]
+script = ExtResource("1_r2ysc")
+text = "Wind has scoured a gravel bank bare. {crew} bags a chunk of fossil wood from a forest that grew here long before the ice."
+weight = 0.8
+roles = Array[StringName]([&"fossils"])
+find = &"fossils"
+
+[sub_resource type="Resource" id="Event_29"]
+script = ExtResource("1_r2ysc")
+text = "{crew} spots ribbed shells pressed into a frost-split boulder, left by a sea that once covered this ground."
+weight = 0.8
+roles = Array[StringName]([&"fossils"])
+find = &"fossils"
+
+[sub_resource type="Resource" id="Event_30"]
+script = ExtResource("1_r2ysc")
+text = "{crew} hears a body panel rattling and bolts it down before the wind can peel it off."
+weight = 0.8
+roles = Array[StringName]([&"repairs"])
+find = &"repairs"
+
 [resource]
 script = ExtResource("2_w7ucl")
-events = Array[ExtResource("1_r2ysc")]([SubResource("Event_00"), SubResource("Event_01"), SubResource("Event_02"), SubResource("Event_03"), SubResource("Event_04"), SubResource("Event_05"), SubResource("Event_06"), SubResource("Event_07"), SubResource("Event_08"), SubResource("Event_09"), SubResource("Event_10"), SubResource("Event_11"), SubResource("Event_12"), SubResource("Event_13"), SubResource("Event_14"), SubResource("Event_15"), SubResource("Event_16"), SubResource("Event_17"), SubResource("Event_18"), SubResource("Event_19"), SubResource("Event_20"), SubResource("Event_21"), SubResource("Event_22"), SubResource("Event_23"), SubResource("Event_24"), SubResource("Event_25")])
+events = Array[ExtResource("1_r2ysc")]([SubResource("Event_00"), SubResource("Event_01"), SubResource("Event_02"), SubResource("Event_03"), SubResource("Event_04"), SubResource("Event_05"), SubResource("Event_06"), SubResource("Event_07"), SubResource("Event_08"), SubResource("Event_09"), SubResource("Event_10"), SubResource("Event_11"), SubResource("Event_12"), SubResource("Event_13"), SubResource("Event_14"), SubResource("Event_15"), SubResource("Event_16"), SubResource("Event_17"), SubResource("Event_18"), SubResource("Event_19"), SubResource("Event_20"), SubResource("Event_21"), SubResource("Event_22"), SubResource("Event_23"), SubResource("Event_24"), SubResource("Event_25"), SubResource("Event_26"), SubResource("Event_27"), SubResource("Event_28"), SubResource("Event_29"), SubResource("Event_30")])

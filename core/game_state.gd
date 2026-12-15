@@ -14,6 +14,8 @@ var rover_id: StringName = DEFAULT_ROVER
 ## The rover's live wear this run: rolled from the seed in new_run(), worn by RoverTravel,
 ## saved as wheel values. Read it through rover_condition().
 var condition: RoverCondition
+## What the leader's specialty found this run (wildlife, fossils, repairs). Saved.
+var journal := FieldJournal.new()
 
 var planet_id: StringName = &"terra"
 var region_id: StringName = &"polar_trail"
@@ -47,6 +49,7 @@ func new_run(role: CrewRole, names: PackedStringArray, start_season: StringName,
 	current_landmark_id = landing_site
 	visited = [landing_site]
 	condition = RoverCondition.roll(rover_spec(), world_seed) if rover_spec() else null
+	journal = FieldJournal.new()
 
 
 func rover_spec() -> RoverSpec:
@@ -107,6 +110,7 @@ func to_dict() -> Dictionary:
 		"current_landmark_id": String(current_landmark_id),
 		"visited": visited.map(func(id): return String(id)),
 		"rover_wheels": Array(condition.wheels) if condition else [],
+		"journal": journal.to_array(),
 	}
 
 
@@ -136,3 +140,5 @@ func from_dict(data: Dictionary) -> void:
 	var wheels: Array = data.get("rover_wheels", [])
 	if condition and wheels.size() == condition.wheels.size():
 		condition.wheels = PackedFloat32Array(wheels)
+	journal = FieldJournal.new()
+	journal.from_array(data.get("journal", []))

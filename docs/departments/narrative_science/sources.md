@@ -16,5 +16,9 @@ One line per fact used in landmark text. Check these before changing a fact.
 | Muskox herd | Muskox form a defensive ring around calves; qiviut underwool is warmer than sheep's wool | Alaska Dept. of Fish and Game, Muskox ; https://www.adfg.alaska.gov/index.cfm?adfg=muskox.main |
 | Seal colony | Ringed seals keep breathing holes open with fore-flipper claws and dig snow lairs for pups | NOAA Fisheries, Ringed seal ; https://www.fisheries.noaa.gov/species/ringed-seal |
 | Fossil bed | Permafrost preserves ice-age animals such as woolly mammoths, sometimes with soft tissue | Yukon Beringia Interpretive Centre ; https://www.beringia.com |
+| Event: snowy owl (wildlife) | Adult male snowy owls are almost pure white; females and young are barred | Cornell Lab of Ornithology, All About Birds ; https://www.allaboutbirds.org/guide/Snowy_Owl |
+| Event: Arctic fox (wildlife) | Arctic foxes grow a thick white winter coat | Alaska Dept. of Fish and Game, Arctic fox ; https://www.adfg.alaska.gov/index.cfm?adfg=arcticfox.main |
+| Event: fossil wood (fossils) | Forests grew in the high Arctic before the ice (Eocene fossil forests) | Canadian Museum of Nature ; https://nature.ca |
+| Event: fossil shells (fossils) | Arctic rocks hold marine shell fossils from ancient seas | Geological Survey of Canada / Natural Resources Canada |
 
 Note: the original assignment's landmark text and quiz were written with ChatGPT. The landmark text is now rewritten; the quiz still needs a pass.

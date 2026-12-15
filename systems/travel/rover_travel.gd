@@ -69,8 +69,9 @@ func _roll_events() -> void:
 			_try_repair(condition, spec)
 		if event_deck == null:
 			continue
+		var role: CrewRole = GameState.crew_role
 		var event := event_deck.roll(biome, Debug.enabled, GameState.events_rng,
-			condition.average_wheel() if condition else 1.0)
+			condition.average_wheel() if condition else 1.0, role.specialty if role else &"")
 		if event:
 			GameState.inventory.apply_effects(event.effects)
 			var text := event.format_text(GameState.crew_names, GameState.events_rng)
@@ -79,6 +80,8 @@ func _roll_events() -> void:
 				condition.damage_wheel(wheel, event.wheel_damage)
 				text = text.replace("{wheel}", RoverCondition.wheel_name(wheel, condition.wheels.size()))
 			text = text.replace("{wheel}", "front left")  # no rover data: any wheel reads fine
+			if event.find != &"":
+				GameState.journal.add(event.find, _place_name(), text)
 			event_happened.emit(text, event)
 
 
@@ -98,4 +101,11 @@ func _try_repair(condition: RoverCondition, spec: RoverSpec) -> void:
 	var fixer := GameState.crew_names[0] if GameState.crew_names.size() > 0 else "The engineer"
 	var text := "%s swaps the bearings on the %s wheel. (-%d equipment)" % [fixer,
 		RoverCondition.wheel_name(worst, condition.wheels.size()), spec.repair_equipment_cost]
+	GameState.journal.add(role.specialty, _place_name(), text)
 	repaired.emit(text, worst)
+
+
+## Where an entry was logged: "on the way to the Ravine" while driving.
+func _place_name() -> String:
+	var target := trail_map.get_landmark(current_edge.to_id) if trail_map and current_edge else null
+	return "on the way to the %s" % target.display_name if target else "on the trail"

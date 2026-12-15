@@ -197,6 +197,32 @@ func _initialize() -> void:
 	state.from_dict(save)
 	_check(state.rover_condition().wheels == wheels_before, "save keeps the rover's wheel wear")
 	drive.free()
+
+	# Field journal (#37): role-only events roll only for their role; finds and arrival notes log.
+	var only_fossils := EventDeck.new()
+	only_fossils.chance_per_km = 1.0
+	var dig := TravelEvent.new()
+	dig.text = "dig"
+	dig.roles = [&"fossils"]
+	dig.find = &"fossils"
+	only_fossils.events = [dig]
+	_check(only_fossils.roll(&"", false, Seeds.rng(1, "events"), 1.0, &"wildlife") == null, "role events skip other roles")
+	_check(only_fossils.roll(&"", false, Seeds.rng(1, "events"), 1.0, &"fossils") == dig, "role events roll for their role")
+	var deck_kinds := {}
+	for event in region.event_deck.events:
+		if event.find != &"":
+			deck_kinds[event.find] = true
+	_check(deck_kinds.has(&"wildlife") and deck_kinds.has(&"fossils") and deck_kinds.has(&"repairs"), "every specialty has journal events in the deck")
+	_check(state.journal.count(&"repairs") > 0, "field repairs are logged in the journal")
+	var book := FieldJournal.new()
+	book.add(&"wildlife", "Valley", "fox")
+	book.add(&"wildlife", "Ravine", "owl")
+	book.add(&"fossils", "Ravine", "shell")
+	var copy_book := FieldJournal.new()
+	copy_book.from_array(book.to_array())
+	_check(copy_book.entries == book.entries, "journal save round trip")
+	var summary := NarrativeFill.journal_summary(book, {"leader": "Rowan"})
+	_check(summary.contains("2 wildlife sightings") and summary.contains("1 fossil find") and not summary.contains("{"), "journal summary: " + summary)
 	var diag = load("res://ui/rover_diagnostics/rover_diagnostics.tscn").instantiate()
 	root.add_child(diag)
 	await process_frame
@@ -257,6 +283,7 @@ func _initialize() -> void:
 				hud._close_panel()
 				hud.landmark_closed.emit()
 	_check(finished[0], "generated map run reaches the depot " + str(state.visited))
+	_check(state.journal.count(state.crew_role.specialty) > 0, "the leader's specialty logs finds during the run (%d entries)" % state.journal.entries.size())
 	_check(state.inventory is RoverCargo, "the run's inventory is the rover's cargo")
 	hud._close_panel()
 	hud.open_diagnostics()
