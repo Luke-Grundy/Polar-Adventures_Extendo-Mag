@@ -75,6 +75,8 @@ func _go() -> void:
 	# hold the rover and keep the orthographic Micro camera (see note at the top)
 	trail.travel.paused = true
 	trail.camera_rig.set_mode(CameraRig.Mode.MICRO, true)
+	# zoomed out (play starts at micro_zoom 1, a close-up) so the stop shot shows the rover and its surroundings
+	trail.camera_rig.micro_zoom = 3
 	await _wait(30)
 	_save("07_trail")
 	var hud = trail.hud
