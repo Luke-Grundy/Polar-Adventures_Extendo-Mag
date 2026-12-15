@@ -9,15 +9,14 @@ extends PanelContainer
 ##   &"lighting"  planet phase bench: rows of planet looks, columns of sun angles + an eclipse
 ##   &"stars"     the star sky turning slowly (the style Settings would show)
 ##   &"system"    the wall screen's system view
-##   &"orbit"     the wall screen flying in to the orbit lock (replays every few seconds)
+##   &"orbit"     the wall screen at the orbit lock (camera held still)
 ##   &"planet"    the wall screen's planet close-up
-##   &""          description only
+##   &""          description only (the frame stays, marked NO PREVIEW, so the panel never jumps)
 
-## Size of the preview frame (px). The wall screen renders at 400x300 and is cropped to this,
-## never scaled, so its pixels stay the same size as everywhere else.
+## Size of the preview frame (px). _ready() fits its width to the panel's inside, so the bezel
+## round the image is the panel's margin on every side; height is 3:4 of that. The wall screen
+## renders at 400x300 and is cropped to this, never scaled, so its pixels stay true size.
 @export var frame_size := Vector2i(288, 216)
-## Seconds between orbit fly-in replays.
-@export var orbit_replay_seconds := 6.0
 @export_group("Lighting bench")
 @export var bench_planet_px := 22
 @export var bench_cell_px := 44
@@ -32,13 +31,13 @@ const CAPTIONS := {
 	&"system": "SYSTEM VIEW",
 	&"orbit": "ORBIT LOCK",
 	&"planet": "PLANET CLOSE-UP",
+	&"": "NO PREVIEW",
 }
 const LABEL_COLOR := Color(0.55, 0.9, 1.0)
 
 var _kind := &"-"
 var _content: Node
 var _rebuild_in := -1.0
-var _replay_in := -1.0
 var _yaw := 0.0
 
 @onready var _title: Label = %PreviewTitle
@@ -47,6 +46,9 @@ var _yaw := 0.0
 
 
 func _ready() -> void:
+	var box := get_theme_stylebox(&"panel")
+	var inner := int(size.x - box.get_margin(SIDE_LEFT) - box.get_margin(SIDE_RIGHT))
+	frame_size = Vector2i(inner, roundi(inner * 0.75))
 	var settings := get_node_or_null(^"/root/Settings")
 	if settings:
 		settings.changed.connect(func(key: StringName) -> void:
@@ -64,10 +66,6 @@ func _process(delta: float) -> void:
 		_yaw += delta * deg_to_rad(5.0)
 		var b := Basis.from_euler(Vector3(deg_to_rad(-12.0), _yaw, 0.0))
 		(_content.get_node(^"Sky") as Starfield).set_camera(Basis(b.x, b.y, -b.z))
-	if _kind == &"orbit" and _replay_in >= 0.0:
-		_replay_in -= delta
-		if _replay_in < 0.0:
-			_build(_kind)
 
 
 ## Shows a setting: its name, what it does, and a preview of [param kind] (see the list above).
@@ -83,13 +81,9 @@ func show_info(title: String, text: String, kind: StringName) -> void:
 func _build(kind: StringName) -> void:
 	_kind = kind
 	_rebuild_in = -1.0
-	_replay_in = -1.0
 	for child in _frame.get_children():
 		child.queue_free()
 	_content = null
-	_frame.visible = kind != &""
-	if kind == &"":
-		return
 	var holder := Control.new()
 	holder.name = "Preview"
 	holder.clip_contents = true
@@ -99,6 +93,12 @@ func _build(kind: StringName) -> void:
 	_frame.add_child(holder)
 	_content = holder
 	match kind:
+		&"":
+			var empty := ColorRect.new()
+			empty.color = Color(0.02, 0.02, 0.05)
+			empty.size = Vector2(frame_size)
+			empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			holder.add_child(empty)
 		&"lighting":
 			_build_lighting(holder)
 		&"stars":
@@ -127,9 +127,9 @@ func _build_wall_screen(holder: Control, kind: StringName) -> void:
 	container.add_child(vp)
 	var map: MapScreen = load("res://ui/incident_report/map_screen.tscn").instantiate()
 	vp.add_child(map)
+	# straight to the stage: the camera holds still (no fly-in)
 	if kind == &"orbit":
-		map.refine.call_deferred()   # fly the real camera in from the system view
-		_replay_in = orbit_replay_seconds
+		map._show_stage.call_deferred(MapScreen.Stage.ORBIT)
 	elif kind == &"planet":
 		map._show_stage.call_deferred(MapScreen.Stage.PLANET)
 

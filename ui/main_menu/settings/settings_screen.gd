@@ -40,6 +40,15 @@ const OPTION_INFO := {
 	"DebugOverlay": ["Debug overlay", "FPS, location and supplies in the corner. F3 toggles it in game.", &""],
 	"ResetVisuals": ["Reset sliders", "Put every Visuals slider back to the game's own value.", &""],
 }
+## Visuals sub-tabs, in button order, and the slider groups each one holds.
+const VISUAL_PAGES := {
+	"Sun": ["Sun & flare"],
+	"Stars": ["Stars"],
+	"Light": ["Lighting cheats", "Rim light & eclipse"],
+	"Orbits": ["Orbits & trail", "Asteroid belt"],
+	"Camera": ["Camera"],
+	"Planet": ["Planet view"],
+}
 ## Preview for each slider group (VisualTuning tuner "group"); a tuner's own "preview" wins.
 const GROUP_PREVIEW := {
 	"Lighting cheats": &"lighting", "Rim light & eclipse": &"lighting", "Sun & flare": &"orbit",
@@ -65,6 +74,7 @@ func _ready() -> void:
 	_build_tuner_rows()
 	_refresh()
 	_hook_option_hovers()
+	_hook_visual_pages()
 	%WindowMode.item_selected.connect(func(i): _write(&"window_mode", i))
 	%WindowScale.item_selected.connect(func(i): _write(&"window_scale", _settings.WINDOW_SCALES[i]))
 	%VSync.toggled.connect(func(on): _write(&"vsync", on))
@@ -225,7 +235,37 @@ func build_default_nodes() -> void:
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(tabs)
 	var general := _tab(tabs, "General")
-	var visuals := _tab(tabs, "Visuals", true)
+	var visuals := _tab(tabs, "Visuals")
+	# Visuals sub-tabs (Luke, Dec 15): a row of selector buttons; each page holds that
+	# element's options and its sliders (built from VisualTuning.TUNERS at runtime)
+	var selector := HBoxContainer.new()
+	selector.name = "SubTabs"
+	selector.add_theme_constant_override("separation", 2)
+	visuals.add_child(selector)
+	var scroller := ScrollContainer.new()
+	scroller.name = "PageScroll"
+	scroller.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroller.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	visuals.add_child(scroller)
+	var pages := VBoxContainer.new()
+	pages.name = "Pages"
+	pages.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroller.add_child(pages)
+	var page_of := {}
+	for sub in VISUAL_PAGES:
+		var button: Button = _unique(Button.new(), "SubTab" + sub)
+		button.text = sub.to_upper()
+		button.toggle_mode = true
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		selector.add_child(button)
+		var page := VBoxContainer.new()
+		page.name = sub
+		page.add_theme_constant_override("separation", 4)
+		pages.add_child(page)
+		page_of[sub] = page
+		var tuner_box: VBoxContainer = _unique(VBoxContainer.new(), sub + "Tuners")
+		tuner_box.add_theme_constant_override("separation", 4)
+		page.add_child(tuner_box)
 
 	var display := _section(general, "Display", "DISPLAY")
 	_row(display, "Window", _unique(OptionButton.new(), "WindowMode"))
@@ -233,7 +273,7 @@ func build_default_nodes() -> void:
 	_row(display, "VSync", _unique(CheckBox.new(), "VSync"))
 	_row(display, "Frame cap", _unique(OptionButton.new(), "MaxFps"))
 
-	var sun := _section(visuals, "Sun", "SUN")
+	var sun := _section(page_of["Sun"], "SunOptions", "SHAPE & EFFECTS")
 	var flare_mode: OptionButton = _unique(OptionButton.new(), "SunFlareMode")
 	flare_mode.tooltip_text = "Seed driven: each solar system rolls its own sun flare shape"
 	_row(sun, "Sun flare", flare_mode)
@@ -251,26 +291,23 @@ func build_default_nodes() -> void:
 		effects.add_child(tick_box)
 	_row(sun, "Sun effects", effects)
 
-	var stars := _section(visuals, "Stars", "STARS")
+	var stars := _section(page_of["Stars"], "StarOptions", "SKY STYLE")
 	var stars_mode: OptionButton = _unique(OptionButton.new(), "StarfieldMode")
 	stars_mode.tooltip_text = "Seed driven: each solar system rolls its own star sky"
 	_row(stars, "Stars", stars_mode)
 	_row(stars, "Star style", _unique(OptionButton.new(), "StarfieldStyle"))
 
-	var planets := _section(visuals, "Planets", "PLANETS")
+	var planets := _section(page_of["Light"], "LightOptions", "LIGHT MODE")
 	var light_mode: OptionButton = _unique(OptionButton.new(), "PlanetLightMode")
 	light_mode.tooltip_text = "Real sun: lit from where the sun really is (phases, night sides)"
 	_row(planets, "Planet light", light_mode)
 	var rim: CheckBox = _unique(CheckBox.new(), "PlanetRimLight")
 	rim.tooltip_text = "Glowing edge when the sun is behind a planet, corona in an eclipse"
 	_row(planets, "Eclipse rim", rim)
-	# every tuner slider (VisualTuning.TUNERS) is built into Tuners when the screen opens,
-	# one subcategory heading per group, so a new tuner needs no scene edit
-	var tuners := VBoxContainer.new()
-	tuners.name = "Tuners"
-	tuners.unique_name_in_owner = true
-	tuners.add_theme_constant_override("separation", 4)
-	visuals.add_child(tuners)
+	# options sit above their page's sliders
+	for sub in VISUAL_PAGES:
+		var page: VBoxContainer = page_of[sub]
+		page.move_child(page.get_node(sub + "Tuners"), page.get_child_count() - 1)
 	var reset_visuals: Button = _unique(Button.new(), "ResetVisuals")
 	reset_visuals.text = "Reset sliders"
 	reset_visuals.tooltip_text = "Put every slider above back to the game's own values"
@@ -320,7 +357,7 @@ func _build_preview_panel() -> void:
 	preview.name = "PreviewPanel"
 	preview.set_script(load("res://ui/main_menu/settings/settings_preview.gd"))
 	preview.position = preview_rect.position
-	preview.size = preview_rect.size
+	preview.size = Vector2(preview_rect.size.x, 0)   # height wraps its content (equal bezels)
 	add_child(preview)
 	var col := VBoxContainer.new()
 	col.name = "Column"
@@ -332,7 +369,7 @@ func _build_preview_panel() -> void:
 	col.add_child(title)
 	var text: Label = _unique(Label.new(), "PreviewText")
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	text.custom_minimum_size = Vector2(0, 72)
+	text.custom_minimum_size = Vector2(0, 52)
 	col.add_child(text)
 	var frame: CenterContainer = _unique(CenterContainer.new(), "PreviewFrame")
 	col.add_child(frame)
@@ -383,14 +420,43 @@ func _tab(tabs: TabContainer, title: String, scroll := false) -> VBoxContainer:
 
 # --- Visuals sliders (VisualTuning.TUNERS) ------------------------------------------------------
 
+## The Visuals sub-tab a slider group lives on (a group not listed goes on the last page).
+func _page_for(group: String) -> String:
+	for sub in VISUAL_PAGES:
+		if group in VISUAL_PAGES[sub]:
+			return sub
+	return VISUAL_PAGES.keys()[-1]
+
+
+## Shows one Visuals sub-tab page and presses its button.
+func _show_visual_page(sub: String) -> void:
+	for key in VISUAL_PAGES:
+		get_node("%SubTab" + key).set_pressed_no_signal(key == sub)
+		var page: Control = get_node("%SubTab" + key).get_parent().get_parent().get_node("PageScroll/Pages/" + key)
+		page.visible = key == sub
+
+
+## Hooks the sub-tab buttons and the debug overlay (hidden while settings are open: it sat
+## over the panel's top-left corner).
+func _hook_visual_pages() -> void:
+	for key in VISUAL_PAGES:
+		var sub: String = key
+		get_node("%SubTab" + sub).pressed.connect(func() -> void: _show_visual_page(sub))
+	_show_visual_page(VISUAL_PAGES.keys()[0])
+	var debug := get_node_or_null(^"/root/Debug") as CanvasLayer
+	if debug and debug.visible:
+		debug.visible = false
+		tree_exiting.connect(func() -> void: debug.visible = true)
+
 ## Builds one slider row per tuner under a heading per group, in list order.
 func _build_tuner_rows() -> void:
-	var holder: VBoxContainer = %Tuners
-	for child in holder.get_children():
-		child.queue_free()
+	for sub in VISUAL_PAGES:
+		for child in get_node("%" + sub + "Tuners").get_children():
+			child.queue_free()
 	_sliders.clear()
 	var grids := {}
 	for t: Dictionary in VisualTuning.TUNERS:
+		var holder: VBoxContainer = get_node("%" + _page_for(t.group) + "Tuners")
 		if not grids.has(t.group):
 			var label := Label.new()
 			label.text = String(t.group).to_upper()
