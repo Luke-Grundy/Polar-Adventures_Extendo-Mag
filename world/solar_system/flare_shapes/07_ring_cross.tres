@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="LensFlareShape" format=3]
+
+[ext_resource type="Script" path="res://world/solar_system/flare_shapes/lens_flare_shape.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Ring cross"
+ray_count = 4
+ray_length = 2.8
+ring_radius = 1.8
+ring_brightness = 0.3
+dash_count = 4
+dash_distance = 1.7
+dash_length = 0.7
+align_to_centre = true

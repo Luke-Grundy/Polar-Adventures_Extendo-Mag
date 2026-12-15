@@ -42,7 +42,7 @@ extends Node2D
 ##     Home        (PlanetGlobe: the landable planet in 3D layers, spinning)
 ##     AsteroidsBack / AsteroidsFront (AsteroidBeltDraw: the seeded AsteroidBelt's rocks
 ##                  behind / in front of the star, true size from distance like the planets)
-##     LensFlare   (LensFlareDraw: soft glow and ghosts from the star, additive)
+##     LensFlare   (LensFlareDraw: glow, flare shape and ghosts from the star, additive)
 
 signal flight_finished
 
@@ -129,8 +129,8 @@ var approach_zoom := 1.0
 @export var star_world_diameter := 48.0
 ## Orbits run this much slower here than on the system map, so the scene feels calm.
 @export var time_scale := 0.25
-## Light direction depth for the home planet: < 0 lit from behind (crescent), 0 = from the side.
-@export var home_light_depth := 0.05
+## Planet lighting (phases from the real sun direction, rim light, eclipse corona) is tuned in
+## the shared resource world/solar_system/lighting/planet_lighting.tres.
 
 @export_group("Orbit path")
 ## Dotted orbit lines. Dots are fixed in space round the star (they never slide along the
@@ -139,6 +139,10 @@ var approach_zoom := 1.0
 @export var path_color := Color(0.62, 0.8, 1.0, 0.7)
 ## Distance between dots along an orbit (system units). Same spacing on every orbit.
 @export var path_dot_spacing := 5.0
+## ORBIT view only: dots on an orbit smaller than the home planet's are packed this much
+## closer (times home radius / orbit radius, whole steps), so inner orbits look as solid as the
+## home orbit. 0 = off. The SYSTEM overview always uses path_dot_spacing.
+@export_range(0.0, 2.0) var path_lock_density := 1.0
 ## A dot's true size in system units; drawn 1-3 px depending on distance.
 @export var path_dot_size := 1.0
 ## Dots fade with their distance round the orbit from their planet: full at the planet, this
@@ -150,10 +154,12 @@ var approach_zoom := 1.0
 ## and glow, so no dots show through the sun).
 @export var path_sun_clear := 1.8
 ## At the orbit lock the far part of the orbit flattens into a nearly straight line through
-## the sun. Dots fade out as the line straightens (Luke, Dec 15): measured as how far (px) a dot
-## sits below the sun on screen. Fully shown from path_flat_fade_px.y below the sun, gone at
-## path_flat_fade_px.x and above. The SYSTEM overview keeps whole rings.
-@export var path_flat_fade_px := Vector2(6.0, 22.0)
+## the sun. Dots fade out as the line straightens (Luke, Dec 15). Measured as how far a dot is
+## from the camera across the orbit plane, compared with the sun (1 = as far as the sun, so the
+## line is level with it on screen). Fully shown up to path_hide_depth.x, gone from
+## path_hide_depth.y. Lower x for a longer, softer fall-off; lower y to hide more of the line.
+## The SYSTEM overview keeps whole rings (the fade is weighted by the lock).
+@export var path_hide_depth := Vector2(0.6, 0.95)
 
 @export_group("Trail")
 ## A calm streak along the orbit behind the home planet (OrbitTrailDraw), a little thicker
@@ -180,12 +186,44 @@ var approach_zoom := 1.0
 
 @export_group("Lens flare")
 @export var flare_strength := 0.7
+## Flare strength in the SYSTEM (overview) view, as a fraction of flare_strength. The flare
+## blends from this up to full as the camera flies down to the orbit lock.
+@export_range(0.0, 1.0) var flare_overview_strength := 0.6
 @export var flare_color := Color(1.0, 0.82, 0.5)
+## Follow the player's Settings (Display > Sun flare / Sun effects). Off = use the exports in
+## this group (handy when tuning in the editor).
+@export var sun_follow_settings := true
+## Shape drawn over the sun's glow (presets copy Luke's reference sheet; STREAK = the original
+## horizontal line). Preview them all in world/solar_system/flare_shapes/flare_preview.tscn.
+@export var flare_shape := FlareShape.X_STAR
+## Your own LensFlareShape (.tres); when set it replaces the preset above.
+@export var flare_shape_custom: LensFlareShape
+## The original Pixel Planets sun effects (StarSprite.set_effects): drifting sunspots, glow
+## blobs behind the sun and curling storm flares on its rim.
+@export var sun_sunspots := false
+@export var sun_blobs := false
+@export var sun_storms := false
 @export_group("")
 
+## Flare shape presets, in the order of Luke's reference sheet (row by row).
+enum FlareShape { STREAK, X_STAR, SCOPE_RINGS, BURST, SCATTERED, SPARKLE_STAR, SOFT_STAR, RING_CROSS, LONG_STAR, RING_SPIKES }
+const FLARE_SHAPE_FILES := {
+	FlareShape.X_STAR: "res://world/solar_system/flare_shapes/01_x_star.tres",
+	FlareShape.SCOPE_RINGS: "res://world/solar_system/flare_shapes/02_scope_rings.tres",
+	FlareShape.BURST: "res://world/solar_system/flare_shapes/03_burst.tres",
+	FlareShape.SCATTERED: "res://world/solar_system/flare_shapes/04_scattered.tres",
+	FlareShape.SPARKLE_STAR: "res://world/solar_system/flare_shapes/05_sparkle_star.tres",
+	FlareShape.SOFT_STAR: "res://world/solar_system/flare_shapes/06_soft_star.tres",
+	FlareShape.RING_CROSS: "res://world/solar_system/flare_shapes/07_ring_cross.tres",
+	FlareShape.LONG_STAR: "res://world/solar_system/flare_shapes/08_long_star.tres",
+	FlareShape.RING_SPIKES: "res://world/solar_system/flare_shapes/09_ring_spikes.tres",
+}
+
 var screen_center := Vector2(200, 150)
-## The light direction last given to the home planet (the PLANET stage starts from it).
+## The light direction last given to the home planet (the PLANET stage starts from it):
+## screen direction (x right, y down) and its 3D form in the planet's view frame.
 var home_light := Vector2(-0.6, -0.4)
+var home_light_3d := Vector3(-0.6, 0.4, 0.25)
 
 var _planets: Array[PlanetInfo] = []
 var _home: PlanetInfo
@@ -203,8 +241,12 @@ var _path_front: OrbitPathDraw
 var _trail: OrbitTrailDraw
 var _screen := {}          # PlanetInfo -> Vector3(screen x, screen y, radius px), visible bodies
 var _flare: LensFlareDraw
+## The flare shape this system's seed rolled (stream "sun_flare"), used in seed-driven mode.
+var _seeded_flare_shape := FlareShape.X_STAR
 # camera flight: blend from one pose to another (poses are recomputed every frame, because the
 # planet keeps moving)
+## The camera's right / up / forward from the last update (Starfield turns the sky with it).
+var _cam_basis := Basis(Vector3.RIGHT, Vector3.UP, Vector3.FORWARD)
 var _pose_from := &"lock"
 var _pose_to := &"lock"
 var _blend := 1.0
@@ -251,6 +293,12 @@ func setup(planets: Array[PlanetInfo], home_id: StringName, star_seed: int, star
 	_star = StarSprite.new()
 	_star.name = "Star"
 	_star.setup(int(star_world_diameter), star_seed)
+	_apply_sun_effects()
+	var settings := _settings_node()
+	if settings:
+		settings.changed.connect(func(key: StringName) -> void:
+			if String(key).begins_with("sun_"):
+				_apply_sun_effects())
 	add_child(_star)
 	_path_front = OrbitPathDraw.new()
 	_path_front.name = "OrbitPathFront"
@@ -275,14 +323,61 @@ func setup(planets: Array[PlanetInfo], home_id: StringName, star_seed: int, star
 	add_child(_home_globe)
 	# start building the sharper surface map for the PLANET stage now, so it is ready on arrival
 	_home_globe.prewarm_detail(approach_diameter)
+	# seed-driven flare: one of the nine reference shapes (not the old streak) per system
+	_seeded_flare_shape = Seeds.rng(star_seed, "sun_flare").randi_range(FlareShape.X_STAR, FlareShape.RING_SPIKES) as FlareShape
 	_flare = LensFlareDraw.new()
 	_flare.name = "LensFlare"
 	_flare.z_index = Z_FLARE
 	add_child(_flare)
+	VisualTuning.attach(self, &"orbit_view")   # Settings > Visuals sliders
 	_update()
 
 
 # --- public API ---------------------------------------------------------------------------------
+
+## Which preset the sun flare shows now: the player's Settings choice (seed-driven = the shape
+## this system's seed rolled, or the shape they picked), else the flare_shape export.
+func current_flare_shape() -> FlareShape:
+	var settings := _settings_node()
+	if sun_follow_settings and settings:
+		if settings.get_value(&"sun_flare_mode") == 1:   # Settings.FlareMode.PICK
+			return settings.get_value(&"sun_flare_shape")
+		return _seeded_flare_shape
+	return flare_shape
+
+
+## The Settings autoload, or null (tests, -s scripts). Looked up from the scene tree's root, so it
+## also works while this view is still being set up and is not in the tree yet.
+func _settings_node() -> Node:
+	var tree := Engine.get_main_loop() as SceneTree
+	return tree.root.get_node_or_null("Settings") if tree else null
+
+
+## Turns the star's original Pixel Planets effects on or off (Settings, else the exports).
+func _apply_sun_effects() -> void:
+	var settings := _settings_node()
+	if sun_follow_settings and settings:
+		_star.set_effects(settings.get_value(&"sun_sunspots"), settings.get_value(&"sun_blobs"),
+				settings.get_value(&"sun_storms"))
+	else:
+		_star.set_effects(sun_sunspots, sun_blobs, sun_storms)
+
+
+## The LensFlareShape in use: the custom one if set, else the current preset (null = streak).
+func flare_shape_resource() -> LensFlareShape:
+	if flare_shape_custom:
+		return flare_shape_custom
+	var which := current_flare_shape()
+	if FLARE_SHAPE_FILES.has(which):
+		return load(FLARE_SHAPE_FILES[which])   # ResourceLoader caches it after the first load
+	return null
+
+
+## The camera's orientation this frame: x = right, y = up, z = forward (toward what it looks at).
+## MapScreen hands it to the Starfield so the stars stay planted in space.
+func camera_basis() -> Basis:
+	return _cam_basis
+
 
 ## Fly from the system-map view down to the orbit lock.
 func fly_in(seconds := 2.4) -> void:
@@ -439,6 +534,21 @@ func _world_pos(p: PlanetInfo) -> Vector3:
 	return Vector3(cos(a), 0.0, sin(a)) * p.orbit_radius
 
 
+## [classic light, rim light on] from the player's Settings (Visuals > Planets); real sun
+## light with the rim when there are no Settings (tests, previews) or sun_follow_settings is off.
+func _light_settings() -> Array:
+	var settings := _settings_node()
+	if sun_follow_settings and settings:
+		return [settings.get_value(&"planet_light_mode") == 1, settings.get_value(&"planet_rim_light")]
+	return [false, true]
+
+
+## The old look: lit side-on from the sun's screen direction (no phases).
+static func _classic_light(screen_dir: Vector2) -> Vector3:
+	var d := screen_dir.normalized() if screen_dir.length() > 0.001 else Vector2(-0.6, -0.4).normalized()
+	return Vector3(d.x, -d.y, 0.25).normalized()
+
+
 ## A pose as [camera position, look-at point, focal length in px].
 ## The lock and approach poses frame the focus planet. Their offsets are tuned for the home
 ## planet and scaled by the focus planet's size, so any planet fills the view the same way.
@@ -515,6 +625,7 @@ func _update() -> void:
 	var forward := ((camera[1] as Vector3) - cam).normalized()
 	var right := forward.cross(Vector3.UP).normalized()
 	var up := right.cross(forward)
+	_cam_basis = Basis(right, up, forward)
 	# -> (screen x, screen y, depth along the view); depth <= 0 = behind the camera
 	var project := func(p: Vector3) -> Vector3:
 		var d := p - cam
@@ -556,10 +667,26 @@ func _update() -> void:
 	_home_globe.modulate.a = home_alpha
 	if _home_globe.visible:
 		_screen[_home] = Vector3(_home_globe.position.x, _home_globe.position.y, home_radius())
-	# light from the star; the star keeps lighting the planet after it has faded out (s.z > 0)
-	if s.z > 0:
-		home_light = (Vector2(s.x, s.y).round() - _home_globe.position).normalized()
-		_home_globe.set_light_dir(home_light, home_light_depth)
+	# light: the real sun direction in each planet's view frame (phases), plus how much of the
+	# star it covers on screen (eclipse: rim + corona, and the lens flare dims)
+	var lit := PlanetLighting.shared()
+	var light_settings := _light_settings()
+	var classic: bool = light_settings[0]
+	var rim_on: bool = light_settings[1]
+	var star_r := star_px * 0.5
+	var sun_covered := 0.0
+	home_light_3d = PlanetLighting.view_light(home, Vector3.ZERO, cam, right, up)
+	if classic:
+		home_light_3d = _classic_light(_star.position - _home_globe.position)
+	home_light = Vector2(home_light_3d.x, -home_light_3d.y).normalized()
+	var home_eclipse := 0.0
+	if _star.visible and h.z < s.z:
+		home_eclipse = PlanetLighting.coverage(_home_globe.position, home_radius(), _star.position, star_r)
+	sun_covered = maxf(sun_covered, home_eclipse)
+	var home_min := lit.home_min_z
+	if _pose_to == &"approach":       # ease into the PLANET stage's front light
+		home_min = lerpf(home_min, lit.planet_stage_min_z, smoothstep(0.0, 1.0, _blend))
+	_home_globe.set_sun(home_light_3d, home_eclipse, home_min, rim_on and not classic)
 	# other planets, depth sorted
 	for p in _others:
 		var sprite: PlanetSprite = _others[p]
@@ -576,8 +703,13 @@ func _update() -> void:
 			px = maxi(large_asteroid_min_px, px)
 		sprite.set_diameter(maxi(2, px))
 		sprite.z_index = _z_for(q.z)
-		if s.z > 0:
-			sprite.set_light_dir((Vector2(s.x, s.y).round() - sprite.position).normalized())
+		var eclipse := 0.0
+		if _star.visible and q.z < s.z:
+			eclipse = PlanetLighting.coverage(sprite.position, maxi(2, px) * 0.5, _star.position, star_r)
+		sun_covered = maxf(sun_covered, eclipse)
+		var light := _classic_light(_star.position - sprite.position) if classic \
+				else PlanetLighting.view_light(world, Vector3.ZERO, cam, right, up)
+		sprite.set_sun(light, eclipse, rim_on and not classic)
 		_screen[p] = Vector3(sprite.position.x, sprite.position.y, maxi(2, px) * 0.5)
 
 	var a0 := _focus.orbit_phase + _time * TAU / _focus.orbit_period_s   # focus planet's angle
@@ -589,6 +721,8 @@ func _update() -> void:
 	var sun := Vector2(s.x, s.y)
 	var sun_clear := star_px * 0.5 * path_sun_clear
 	var others_alpha := 1.0 - lock
+	var cam_flat := Vector2(cam.x, cam.z)    # camera over the orbit plane
+	var sun_flat_dist := maxf(0.01, cam_flat.length())
 	for p in _planets:
 		var is_focus := p == _focus
 		if (not is_focus and others_alpha <= 0.01) or around <= 0.01:
@@ -597,8 +731,15 @@ func _update() -> void:
 		var a_planet := p.orbit_phase + _time * TAU / p.orbit_period_s
 		var body := body_screen(p)
 		var n := maxi(8, roundi(TAU * p.orbit_radius / maxf(0.5, path_dot_spacing)))
-		for i in n:
-			var ang := TAU * i / n            # fixed in space: dots never slide along the orbit
+		# At the lock, small orbits get extra dots in between so they read as a line like the
+		# home orbit does (Luke, Dec 15). Every k-th dot is an overview dot; the in-between ones
+		# fade in with the lock, so nothing pops and the SYSTEM overview is unchanged.
+		var k := 1
+		if is_focus and lock > 0.0:
+			k = clampi(roundi(path_lock_density * _home.orbit_radius / maxf(0.01, p.orbit_radius)), 1, 8)
+		for j in n * k:
+			var ang := TAU * j / (n * k)      # fixed in space: dots never slide along the orbit
+			var extra := 1.0 if j % k == 0 else lock   # in-between dots only at the lock
 			var q: Vector3 = project.call(Vector3(cos(ang), 0.0, sin(ang)) * p.orbit_radius)
 			if q.z <= 0.0:
 				continue
@@ -609,11 +750,13 @@ func _update() -> void:
 			if behind_sun and pos.distance_to(sun) < sun_clear:
 				continue      # no dots through the sun
 			var from_planet := absf(wrapf(ang - a_planet, -PI, PI))   # 0 at the planet .. PI
-			var alpha := lerpf(1.0, path_far_alpha, smoothstep(0.0, path_fade_angle, from_planet)) * tint
-			# at the lock, dots fade out where the far orbit flattens into a line by the sun
-			if s.z > 0.0:
-				var flat := smoothstep(path_flat_fade_px.x, path_flat_fade_px.y, q.y - s.y)
-				alpha *= lerpf(1.0, flat, lock)
+			var alpha := lerpf(1.0, path_far_alpha, smoothstep(0.0, path_fade_angle, from_planet)) * tint * extra
+			# at the lock, dots fade out as they get as far away as the sun, where the orbit
+			# flattens into a line through it
+			var depth := cam_flat.distance_to(Vector2(cos(ang), sin(ang)) * p.orbit_radius) / sun_flat_dist
+			alpha *= lerpf(1.0, 1.0 - smoothstep(path_hide_depth.x, path_hide_depth.y, depth), lock)
+			if alpha < 0.02:
+				continue
 			var dot_px := clampf(roundf(focal * path_dot_size / q.z), 1.0, 3.0)
 			var dot := Vector4(pos.x, pos.y, dot_px, alpha)
 			if behind_sun:
@@ -649,8 +792,10 @@ func _update() -> void:
 	_trail.show_trail(trail, Vector2(focus_screen.x, focus_screen.y), maxf(focus_screen.z, 1.0))
 
 	_update_belt(project, cam, focal, s, around)
-	# lens flare from the star through the screen centre (only once we are down at the orbit)
-	_flare.show_flare(_star.visible, _star.position, screen_center, star_px, flare_color, flare_strength * lock * around)
+	# lens flare from the star through the screen centre (fainter in the SYSTEM overview)
+	_flare.shape = flare_shape_resource()
+	var flare_left := 1.0 - sun_covered * lit.flare_dim      # a planet over the sun dims the flare
+	_flare.show_flare(_star.visible, _star.position, screen_center, star_px, flare_color, flare_strength * lerpf(flare_overview_strength, 1.0, lock) * around * flare_left)
 
 
 ## Asteroid belt rocks: projected like the planets, sized from their true size and distance,

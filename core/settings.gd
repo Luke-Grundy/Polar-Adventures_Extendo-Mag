@@ -16,6 +16,15 @@ const PATH := "user://settings.cfg"
 
 enum WindowMode { WINDOWED, FULLSCREEN }
 enum SeedMode { RANDOM, LOCKED }
+## Sun lens flare on the wall screen: SEED = each solar system's seed picks the shape,
+## PICK = always the shape in sun_flare_shape.
+enum FlareMode { SEED, PICK }
+## Wall screen star sky: SEED = each solar system's seed picks the Starfield style,
+## PICK = always the style in starfield_style.
+enum StarfieldMode { SEED, PICK }
+## How planets in space are lit: SUN = from the real sun direction in 3D (phases, backlit night
+## sides), CLASSIC = the old Pixel Planets look, always lit side-on towards the sun on screen.
+enum PlanetLightMode { SUN, CLASSIC }
 
 ## key -> [config section, default]. Add a setting here and it is saved and loaded for free.
 const SETTINGS := {
@@ -26,6 +35,21 @@ const SETTINGS := {
 	&"vsync": ["display", true],
 	## Frame cap; 0 = no cap.
 	&"max_fps": ["display", 0],
+	&"sun_flare_mode": ["display", FlareMode.SEED],
+	## The picked flare shape (OrbitView.FlareShape value: 0 = the old streak, 1-9 = presets).
+	&"sun_flare_shape": ["display", 1],
+	## The original Pixel Planets sun effects (StarSprite.set_effects); off = today's sun.
+	&"sun_sunspots": ["display", false],
+	&"sun_blobs": ["display", false],
+	&"sun_storms": ["display", false],
+	&"starfield_mode": ["display", StarfieldMode.SEED],
+	## The picked star sky (Starfield.Style value: 0 = Nebula drift ... see starfield/ presets).
+	&"starfield_style": ["display", 0],
+	&"planet_light_mode": ["display", PlanetLightMode.SUN],
+	## Rim light through a backlit planet's edge, and the sun's corona round it in an eclipse.
+	&"planet_rim_light": ["display", true],
+	## Settings > Visuals sliders: VisualTuning tuner id -> value. Only moved sliders are saved.
+	&"visual_tuning": ["visuals", {}],
 	# --- gameplay ---
 	## Camera while the rover drives: 0 = Micro (close iso), 1 = Macro (wide). CameraRig.Mode values.
 	&"travel_camera": ["gameplay", 1],
@@ -83,6 +107,17 @@ func set_value(key: StringName, value: Variant) -> void:
 	save_settings()
 	_apply(key)
 	changed.emit(key)
+
+
+## Sets one Settings > Visuals slider (VisualTuning tuner id); null puts it back to the
+## feature's own value. Saved and applied live like any setting.
+func set_tuning(id: String, value: Variant) -> void:
+	var tuning: Dictionary = get_value(&"visual_tuning").duplicate()
+	if value == null:
+		tuning.erase(id)
+	else:
+		tuning[id] = value
+	set_value(&"visual_tuning", tuning)
 
 
 ## Puts every setting back to its default (saved and applied).
@@ -151,6 +186,8 @@ func _apply(key: StringName) -> void:
 			if debug and debug.has_method("set_enabled"):
 				# --debug-mode on the command line still wins
 				debug.set_enabled(get_value(&"debug_overlay") or debug.from_command_line)
+		&"visual_tuning":
+			VisualTuning.apply_all()
 		# gameplay and seed settings are read when a run starts (trail world, main menu Play)
 
 

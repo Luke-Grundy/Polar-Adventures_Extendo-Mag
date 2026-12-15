@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="LensFlareShape" format=3]
+
+[ext_resource type="Script" path="res://world/solar_system/flare_shapes/lens_flare_shape.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Burst"
+ray_count = 14
+ray_length = 1.7
+ray_jitter = 0.55
+ray_width = 2
+ray_angle = 10.0
+align_to_centre = true
