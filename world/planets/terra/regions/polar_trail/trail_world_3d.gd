@@ -104,6 +104,7 @@ func _ready() -> void:
 		return
 
 	_apply_settings()
+	_apply_season()
 	region = GameState.current_region()
 	trail_map = GameState.trail_map if GameState.trail_map else region.trail_map
 	var planet := DataRegistry.get_planet(GameState.planet_id)
@@ -131,6 +132,7 @@ func _ready() -> void:
 	travel.progressed.connect(_on_progressed)
 	travel.event_happened.connect(func(text: String, _e): hud.flash_event(text); EventBus.travel_event.emit(text))
 	travel.arrived.connect(_on_arrived)
+	travel.repaired.connect(func(text: String, _wheel): hud.flash_event(text); EventBus.travel_event.emit(text))
 
 	hud.route_chosen.connect(_on_route_chosen)
 	hud.landmark_closed.connect(_next_leg)
@@ -159,6 +161,14 @@ func _apply_settings() -> void:
 		return
 	travel_camera = settings.get_value(&"travel_camera")
 	drive_zoom = settings.get_value(&"micro_zoom")
+
+
+## Lights the world for the run's season (data/seasons/<id>.tres): polar night in winter,
+## midnight sun in summer. Without season data the scene's saved light stays.
+func _apply_season() -> void:
+	var season: SeasonInfo = DataRegistry.get_season(GameState.season)
+	if season:
+		season.apply_to(view.sun, view.environment)
 
 
 func _bind_nodes() -> void:
@@ -336,7 +346,7 @@ func _on_arrived(landmark_id: StringName) -> void:
 		await get_tree().process_frame
 	hud.show_landmark("%s (grid %s)" % [landmark.display_name, GridRef.label(landmark.map_position)],
 		NarrativeFill.arrival_text(landmark, trail_map, GameState.crew_names, GameState.crew_role,
-			GameState.narrative_rng),
+			GameState.narrative_rng, GameState.journal),
 		landmark.kind == Landmark.Kind.GOAL)
 
 

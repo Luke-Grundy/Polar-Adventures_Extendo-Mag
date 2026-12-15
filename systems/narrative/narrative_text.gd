@@ -34,3 +34,14 @@ extends Resource
 @export_multiline var finish_goal_body: String
 @export var finish_quit_title: String = "You ended the expedition."
 @export_multiline var finish_quit_body: String
+
+@export_group("Field journal")
+## Added to the finish screen. {finds} = "3 wildlife sightings and 1 repair".
+@export_multiline var journal_line: String = "{leader}'s field journal holds {finds}."
+@export_multiline var journal_empty: String = "The field journal is still blank."
+## CrewRole.specialty -> "one|many" words for the journal summary.
+@export var find_words: Dictionary = {
+	"wildlife": "wildlife sighting|wildlife sightings",
+	"fossils": "fossil find|fossil finds",
+	"repairs": "field repair|field repairs",
+}

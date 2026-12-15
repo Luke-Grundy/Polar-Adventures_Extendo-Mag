@@ -34,4 +34,4 @@ Report: `docs/reports/narrative.md`.
 - Quiz (`question_bank.tres`, 32 questions): one short line of what the crew sees, then the question. Choices under 30 characters (they are buttons in the band). Spread answers over A to D. No tokens: quiz text is not run through `NarrativeFill`.
 - Field guide: one `CodexPage` per animal or fossil in `data/codex/fg_<name>.tres`, category `Field guide`. Blocks: At a glance (stats), Field notes (bullets), Where the crew finds it (stop | look for), Sources (short form; full refs in [sources.md](sources.md)). New animal = copy a page, keep numbers from a named source.
 
-**Next up:** landing-site arrival texts, role-specific travel events (needs a `roles` filter on `TravelEvent` from Systems), and a player journal (#6) that can reuse the field guide pages.
+**Next up:** landing-site arrival texts, more role-only journal events (`TravelEvent.roles` + `find`, see the Field journal codex page), and linking journal finds to their field guide pages.

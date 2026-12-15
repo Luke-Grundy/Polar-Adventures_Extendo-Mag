@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SeasonInfo" format=3]
+
+[ext_resource type="Script" path="res://systems/world/season_info.gd" id="1_season"]
+
+[resource]
+script = ExtResource("1_season")
+id = &"spring"
+display_name = "Spring"
+description = "The sun is back after the long night and climbs a little higher every day. Bright, cold, clear."
+sun_elevation_deg = 50.0
+sun_energy = 2.2
+sun_color = Color(1, 0.95, 0.85, 1)
+ambient_color = Color(0.55, 0.65, 0.8, 1)
+ambient_energy = 0.35
+background_color = Color(0.043137256, 0.07058824, 0.1254902, 1)
+event_chance_scale = 1.0

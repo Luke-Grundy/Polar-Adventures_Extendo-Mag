@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SeasonInfo" format=3]
+
+[ext_resource type="Script" path="res://systems/world/season_info.gd" id="1_season"]
+
+[resource]
+script = ExtResource("1_season")
+id = &"winter"
+display_name = "Winter"
+description = "Polar night: the sun stays below the horizon for months. Moonlight and the aurora light the trail. Storms and cold strike more often."
+sun_elevation_deg = 35.0
+sun_energy = 0.6
+sun_color = Color(0.6, 0.75, 1, 1)
+ambient_color = Color(0.35, 0.45, 0.7, 1)
+ambient_energy = 0.22
+background_color = Color(0.02, 0.03, 0.07, 1)
+event_chance_scale = 1.5

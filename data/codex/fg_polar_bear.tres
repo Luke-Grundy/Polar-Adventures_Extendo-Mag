@@ -23,6 +23,11 @@ columns = PackedStringArray("Stop", "Look for")
 rows = PackedStringArray("Ice shelf edge | tracks along the cracks", "Seal colony | the reason the seals keep watching")
 heading = "Where the crew finds it"
 
+[sub_resource type="Resource" id="Resource_sources"]
+script = ExtResource("3_txt")
+text = "- Alaska Dept. of Fish and Game, Wildlife Notebook: Polar bear"
+heading = "Sources"
+
 [resource]
 script = ExtResource("5_pag")
 id = &"fg_polar_bear"

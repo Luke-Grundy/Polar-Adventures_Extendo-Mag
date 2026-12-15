@@ -23,6 +23,11 @@ columns = PackedStringArray("Stop", "Look for")
 rows = PackedStringArray("Cliff face | in the rock layers")
 heading = "Where the crew finds it"
 
+[sub_resource type="Resource" id="Resource_sources"]
+script = ExtResource("3_txt")
+text = "- Geological Survey of Canada, Natural Resources Canada\n- UC Museum of Paleontology, Brachiopoda"
+heading = "Sources"
+
 [resource]
 script = ExtResource("5_pag")
 id = &"fg_brachiopods"

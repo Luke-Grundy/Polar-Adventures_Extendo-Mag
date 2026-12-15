@@ -23,6 +23,11 @@ columns = PackedStringArray("Stop", "Look for")
 rows = PackedStringArray("Cliff face | the kind of rock to look in")
 heading = "Where the crew finds it"
 
+[sub_resource type="Resource" id="Resource_sources"]
+script = ExtResource("3_txt")
+text = "- Daeschler, Shubin & Jenkins (2006), Nature 440:757-763"
+heading = "Sources"
+
 [resource]
 script = ExtResource("5_pag")
 id = &"fg_tiktaalik"

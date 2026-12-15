@@ -23,6 +23,11 @@ columns = PackedStringArray("Stop", "Look for")
 rows = PackedStringArray("Walrus herd | bellows before you see them")
 heading = "Where the crew finds it"
 
+[sub_resource type="Resource" id="Resource_sources"]
+script = ExtResource("3_txt")
+text = "- NOAA Fisheries, Pacific walrus"
+heading = "Sources"
+
 [resource]
 script = ExtResource("5_pag")
 id = &"fg_walrus"

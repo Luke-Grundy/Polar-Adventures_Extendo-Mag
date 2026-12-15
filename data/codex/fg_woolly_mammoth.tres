@@ -23,6 +23,11 @@ columns = PackedStringArray("Stop", "Look for")
 rows = PackedStringArray("Fossil bed | bones in the meltwater bank")
 heading = "Where the crew finds it"
 
+[sub_resource type="Resource" id="Resource_sources"]
+script = ExtResource("3_txt")
+text = "- Yukon Beringia Interpretive Centre\n- Vartanyan, S.L. et al. (1993), Holocene dwarf mammoths from Wrangel Island, Nature 362:337-340\n- Government of Yukon (2022), Nun cho ga, mummified baby mammoth"
+heading = "Sources"
+
 [resource]
 script = ExtResource("5_pag")
 id = &"fg_woolly_mammoth"

@@ -23,6 +23,11 @@ columns = PackedStringArray("Stop", "Look for")
 rows = PackedStringArray("Ravine | logs in the walls")
 heading = "Where the crew finds it"
 
+[sub_resource type="Resource" id="Resource_sources"]
+script = ExtResource("3_txt")
+text = "- Canadian Museum of Nature\n- Natural Resources Canada, Geological Survey of Canada"
+heading = "Sources"
+
 [resource]
 script = ExtResource("5_pag")
 id = &"fg_fossil_forest"

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SeasonInfo" format=3]
+
+[ext_resource type="Script" path="res://systems/world/season_info.gd" id="1_season"]
+
+[resource]
+script = ExtResource("1_season")
+id = &"summer"
+display_name = "Summer"
+description = "Midnight sun: the sun circles low all day and never sets. Warm gold light, long shadows, soft snow."
+sun_elevation_deg = 22.0
+sun_energy = 4.0
+sun_color = Color(1, 0.8, 0.52, 1)
+ambient_color = Color(0.95, 0.8, 0.62, 1)
+ambient_energy = 0.5
+background_color = Color(0.16, 0.13, 0.16, 1)
+event_chance_scale = 0.8
