@@ -108,6 +108,45 @@ func _initialize() -> void:
 	_check(again.landmarks.size() == first.landmarks.size() and again.edges.size() == first.edges.size() \
 		and again.landmarks[3].map_position == first.landmarks[3].map_position, "same seed, same map")
 
+	# Route pathing (#32): every trail has a planned road that starts and ends at its stops,
+	# stays off open water, bends with the ground, and gives the trail its km.
+	var sampler := PolarTerrain.region_sampler(planet, region)
+	for seed_value in [1, 42, 1405, 2026]:
+		var routed: TrailMap = region.make_trail_map(planet, seed_value)
+		var bent := 0
+		for edge in routed.edges:
+			var a := routed.get_landmark(edge.from_id).map_position
+			var b := routed.get_landmark(edge.to_id).map_position
+			var label := "seed %d trail %s -> %s" % [seed_value, edge.from_id, edge.to_id]
+			_check(edge.path.size() >= 2 and edge.path[0] == a and edge.path[edge.path.size() - 1] == b,
+				label + " has a path from stop to stop")
+			var length := RoutePlanner.path_length(edge.path)
+			_check(absi(edge.distance_km - int(round(length * TrailGenerator.KM_PER_PX / 10.0) * 10)) <= 10,
+				label + " km measured along the path")
+			var wet := 0
+			for p in RoutePlanner.resample(edge.path, 2.0):
+				var biome := int(sampler.call(p).y)
+				if Biomes.is_water(biome) and biome != Biomes.SEA_ICE and p.distance_to(a) > 8.0 and p.distance_to(b) > 8.0:
+					wet += 1
+			_check(wet == 0, label + " stays off open water (%d wet samples)" % wet)
+			if length > a.distance_to(b) * 1.02:
+				bent += 1
+		_check(bent > 0, "seed %d: some trails bend around the ground" % seed_value)
+	var path_a: TrailMap = region.make_trail_map(planet, 42)
+	var path_b: TrailMap = region.make_trail_map(planet, 42)
+	var same_paths := path_a.edges.size() == path_b.edges.size()
+	for i in mini(path_a.edges.size(), path_b.edges.size()):
+		same_paths = same_paths and path_a.edges[i].path == path_b.edges[i].path
+	_check(same_paths, "same seed, same trail paths")
+	var straight := TrailMap.new()
+	straight.landmarks = region.trail_map.landmarks
+	var plain := TrailEdge.new()
+	plain.from_id = straight.landmarks[0].id
+	plain.to_id = straight.landmarks[1].id
+	_check(straight.path_of(plain).size() == 2 and straight.point_along(plain, 0.5) == \
+		straight.landmarks[0].map_position.lerp(straight.landmarks[1].map_position, 0.5),
+		"hand-made trails without a path drive straight")
+
 	# Universal world seed: every stream is derived from one number, deterministically.
 	_check(Seeds.derive(7, "trail_map") == Seeds.derive(7, "trail_map"), "derive is stable")
 	_check(Seeds.derive(7, "trail_map") != Seeds.derive(8, "trail_map"), "different world seeds, different streams")

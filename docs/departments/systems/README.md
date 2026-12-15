@@ -6,4 +6,4 @@ export builds, cut prototype releases, update Luke's local folder ([workflow.md]
 and keep `docs/CONTEXT.md` accurate and short.
 
 Also owns the trail world (former World & Level). Backlog: [docs/backlog.md](../../backlog.md)
-(route pathing is first). Report: `docs/reports/integration.md`.
+(route pathing shipped, #32). Report: `docs/reports/integration.md`.

@@ -10,6 +10,7 @@ State at tag `prototype-v2` (7d64300). All models are original or come from lice
 | Fuel depot megastructure | A 394 m arctic refinery arcology at the centre of the landing zone, with 4 landing pads | `assets/models/props/depot*` |
 | Palette prop script | A generic root script that gives any generated .glb the shared toon look and its lights | `assets/models/props/palette_prop.gd` |
 | Build scripts (Blender) | Regenerate every model above from code, headless | `tools/character-pipeline/` |
+| Arctic locations | Research station, dome habitat, depot outbuilding, frozen lake and landing site, with 32x32 palette textures and map icons | `assets/models/props/<icon>*`, `assets/sprites/icons/` |
 | 2D sprite renderer | Renders models to pixel sprites for map icons and 64x64 course work | `tools/character-pipeline/render_pixel.py` |
 
 ## 1. Crew models
@@ -128,4 +129,24 @@ The commands are in the README there.
 
 **Inspector tunables.** None. It's a command-line tool, so its options are command-line flags.
 
-**Open.** Art & Design's inbox note asks for scene-scale sprites and map icons for five arctic locations (`docs/departments/modelling/inbox/2026-12-13_arctic_locations.md`). It's not started yet.
+**Open.** Map icons for the locations come from `render_locations.gd` (section 7) instead, so they match the in-game toon look.
+
+## 7. Arctic locations (issue #45)
+
+**What it does.** The five places from Art & Design's `docs/design/polar_trail/` docs, built to the style guide: low poly, palette colours only, 32x32 pixel textures mapped at 48 texels per metre (box-projected in world space, so they line up and never stretch), white snow caps, drifts on the windward side, footings below ground so slopes never show a gap.
+
+| Icon (PropFactory) | Size | Tris | Notes |
+|---|---|---|---|
+| `station` | 41 x 13 m, 17 m to the mast tip | 752 | low wing, core with lit door, cantilever with observation band, tower, annex with dish, bent antenna |
+| `dome_habitat` | 26 x 26 m | 1,878 | 12 m geodesic lattice over glass, airlock, cylinder cabin on legs, guyed mast, guide lights |
+| `depot_outbuilding` | 32 x 24 m | 1,548 | ribbed drum, faded ember band (dithered), two tanks, barrels, sled, odd tracks, striped Pole marker. Placed by `depot.tscn` beside the gate |
+| `frozen_lake` | 38 x 30 m | 2,314 | black ice with cracks, thin-ice patch (`ThinIce`), snow rim, ice slabs, static polar bear |
+| `landing_site` | 20 m pad | 908 | striped poles, corner flags, H, five crates (supply colours), chute, ridges. `landing_site.tscn` adds `Rover_Stop` (rover starts on the pad) and the crash wreck |
+
+**Where it lives.** `tools/character-pipeline/build_locations.py` (all five, `--only` for one) -> `source_art/locations/<icon>.blend` and `assets/models/props/<icon>_mesh.glb`, wrapped by `<icon>.tscn` (`palette_prop.gd`). Map icons `assets/sprites/icons/<icon>_32.png` / `_16.png` and review shots from `render_locations.gd`. Crash-site templates now use `landing_site`; new templates `16_dome_habitat`, `17_frozen_lake`.
+
+**Inspector tunables.** `palette_prop.gd` gained `lights_on`: off darkens every `Windows_*` mesh and the lamps (power-cut event, unlit variants).
+
+**How it's tested.** `run_checks.gd` (generated maps and the full trail run place the props). Shots: project files `modelling/locations/`.
+
+**Open.** Polar bear is static (rig + walk cycle next). Lake ice has no reflection yet (Water shader, Camera & Rendering). Real generated lakes don't use the ice textures yet (Planets inbox). Night/whiteout variants come from scene lighting, not separate models.

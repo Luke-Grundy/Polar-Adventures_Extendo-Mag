@@ -10,3 +10,4 @@
   - Godot's `AStarGrid2D` handles a weighted grid directly (cost per cell from slope and slot).
 - **Suggested shape:** a `RoutePlanner` in `systems/travel/` that turns each `TrailEdge` into a polyline (stored on the edge, e.g. `TrailEdge.path: PackedVector2Array`). The SITE stage draws it once a route is known, and RoverTravel follows it. `distance_km` is then measured along the path.
 - **Done when:** routes on the site map and in 3D bend around water and steep ground, `distance_km` comes from the path length, and a check in `tests/run_checks.gd` confirms that no path crosses open water.
+- **Done (Dec 15):** shipped as issue #32, see docs/reports/integration.md "Route pathing".
