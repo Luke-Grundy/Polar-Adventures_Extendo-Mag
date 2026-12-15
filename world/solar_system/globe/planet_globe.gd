@@ -42,8 +42,9 @@ const OUTLINE_SHADER := preload("res://world/solar_system/globe/globe_outline.gd
 @export var atmosphere_scale := 1.08
 ## Room around the planet in the viewport, in planet radii (the flight path flies out here).
 @export var view_scale := 1.7
-## Grid sphere radius, relative to the surface. Just above it so lines sit on top.
-@export var grid_scale := 1.004
+## Grid sphere radius, relative to the surface. Raised a little off the ground (Luke, Dec 15),
+## and drawn after the atmosphere so the lines sit over the clouds.
+@export var grid_scale := 1.03
 ## Render at diameter / pixel_size and scale up by pixel_size: 2 = chunkier pixels.
 @export_range(1, 4) var pixel_size := 1
 ## Sphere smoothness. Higher = rounder edge at big sizes.
@@ -65,6 +66,14 @@ const OUTLINE_SHADER := preload("res://world/solar_system/globe/globe_outline.gd
 @export var light_depth := 0.25
 @export var light_bands := 5
 @export var dither := true
+
+@export_group("Terrain detail")
+## Earth-like surface map detail follows the camera (Luke, Dec 15): the map is rebuilt so it
+## has about this many texels per screen pixel round the equator (1 = one texel per pixel at
+## the centre of the disc). Widths are powers of two, between these limits.
+@export_range(0.25, 2.0) var surface_texels_per_px := 1.0
+@export var surface_min_width := 256
+@export var surface_max_width := 2048
 
 @export_group("Atmosphere")
 ## 0 = clear sky. Earth-like planets only.
@@ -118,6 +127,14 @@ var _flight_dots: MultiMeshInstance3D
 var _rocket: Node3D
 var _flight_lonlat := Vector2.ZERO
 var _flight_time := 0.0
+var _surface_width := 0             # width of the surface map on the globe now (0 = not Earth-like)
+var _surface_wanted := 0            # width being built on a worker thread
+
+## Surface maps by "planet id:width", shared by every globe. Built on the WorkerThreadPool so
+## the screen never stalls (1024 wide takes about a second).
+static var _detail_maps := {}
+static var _detail_tasks := {}      # key -> WorkerThreadPool task id
+static var _detail_mutex := Mutex.new()
 
 
 # --- Building ----------------------------------------------------------------------------------
@@ -160,6 +177,9 @@ func setup(p_planet: PlanetInfo, p_diameter: int) -> void:
 
 	set_light_dir(light_dir, light_depth)
 	_apply_rotation()
+	if planet.look == PlanetInfo.Look.EARTH_LIKE:
+		_surface_width = PlanetSprite.SURFACE_SIZE.x
+		_update_detail()
 
 
 ## Redraw at a new on-screen size (the camera got closer or further) while keeping one texel
@@ -175,6 +195,86 @@ func set_diameter(p_diameter: int) -> void:
 	var vp_px := _even(ceili(render_diameter * maxf(atmosphere_scale, view_scale)) + 2)
 	_viewport.size = Vector2i(vp_px, vp_px)
 	_camera.size = 2.0 * vp_px / render_diameter
+	_update_detail()
+
+
+# --- Terrain detail ----------------------------------------------------------------------------
+
+## Surface map width this diameter needs: the equator shows about PI * diameter px across the
+## whole turn, so that many texels keep one texel per pixel.
+func detail_width_for(p_diameter: int) -> int:
+	var want := PI * p_diameter / float(pixel_size) * surface_texels_per_px
+	var w := surface_min_width
+	while w < want and w < surface_max_width:
+		w *= 2
+	return w
+
+
+## Start building the map for [param p_diameter] now (e.g. before the camera flies in), so it
+## is ready on arrival. Uses it at once if it is already built.
+func prewarm_detail(p_diameter: int) -> void:
+	if _surface_width > 0:
+		_request_detail(detail_width_for(p_diameter))
+
+
+func surface_width() -> int:
+	return _surface_width
+
+
+func _update_detail() -> void:
+	if _surface_width <= 0:
+		return
+	var w := detail_width_for(diameter)
+	# only ever go up in detail (a closer look); going back out keeps the sharper map
+	if w > _surface_width:
+		_request_detail(w)
+
+
+func _request_detail(w: int) -> void:
+	if w <= _surface_width and w <= _surface_wanted:
+		return
+	_surface_wanted = maxi(_surface_wanted, w)
+	var key := "%s:%d" % [planet.id, w]
+	_detail_mutex.lock()
+	var busy := _detail_maps.has(key) or _detail_tasks.has(key)
+	_detail_mutex.unlock()
+	if busy:
+		return
+	var src := planet
+	var task := WorkerThreadPool.add_task(func():
+		var gen := src.make_generator()    # own generator: never shared between threads
+		@warning_ignore("integer_division")
+		var img := gen.build_color_image(gen.generate(w, w / 2))
+		_detail_mutex.lock()
+		_detail_maps[key] = img
+		_detail_mutex.unlock(), false, "PlanetGlobe surface %s" % key)
+	_detail_mutex.lock()
+	_detail_tasks[key] = task
+	_detail_mutex.unlock()
+
+
+## Swap in the sharpest finished map not yet on the globe (called every frame, cheap).
+func _poll_detail() -> void:
+	if _surface_wanted <= _surface_width:
+		return
+	var w := _surface_wanted
+	while w > _surface_width:
+		var key := "%s:%d" % [planet.id, w]
+		_detail_mutex.lock()
+		var img: Image = _detail_maps.get(key)
+		var task: int = _detail_tasks.get(key, -1)
+		_detail_mutex.unlock()
+		if img:
+			if task >= 0 and WorkerThreadPool.is_task_completed(task):
+				WorkerThreadPool.wait_for_task_completion(task)
+				_detail_mutex.lock()
+				_detail_tasks.erase(key)
+				_detail_mutex.unlock()
+			var tex := ImageTexture.create_from_image(img)
+			(_surface.material_override as ShaderMaterial).set_shader_parameter("surface_map", tex)
+			_surface_width = w
+			return
+		w /= 2
 
 
 func _build_viewport(vp_px: int) -> SubViewport:
@@ -275,12 +375,15 @@ func _atmosphere_material() -> ShaderMaterial:
 func _grid_material() -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = GRID_SHADER
+	# drawn after the atmosphere (priority 0), so the lines show over the clouds
+	mat.render_priority = 1
 	return mat
 
 
 # --- Turning -----------------------------------------------------------------------------------
 
 func _process(delta: float) -> void:
+	_poll_detail()
 	if _spinning and _globe:
 		if _dragging:
 			# the planet follows the mouse; remember how fast, to fling it on release
