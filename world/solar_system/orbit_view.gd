@@ -87,8 +87,8 @@ const KM_PER_UNIT := 12742.0 / 22.0
 @export var star_world_diameter := 48.0
 ## Orbits run this much slower here than on the system map, so the scene feels calm.
 @export var time_scale := 0.25
-## Light direction depth for the home planet: < 0 lit from behind (crescent), 0 = from the side.
-@export var home_light_depth := 0.05
+## Planet lighting (phases from the real sun direction, rim light, eclipse corona) is tuned in
+## the shared resource world/solar_system/lighting/planet_lighting.tres.
 
 @export_group("Orbit path")
 ## Dotted orbit lines. Dots are fixed in space round the star (they never slide along the
@@ -164,8 +164,10 @@ const FLARE_SHAPE_FILES := {
 }
 
 var screen_center := Vector2(200, 150)
-## The light direction last given to the home planet (the PLANET stage starts from it).
+## The light direction last given to the home planet (the PLANET stage starts from it):
+## screen direction (x right, y down) and its 3D form in the planet's view frame.
 var home_light := Vector2(-0.6, -0.4)
+var home_light_3d := Vector3(-0.6, 0.4, 0.25)
 
 var _planets: Array[PlanetInfo] = []
 var _home: PlanetInfo
@@ -463,9 +465,21 @@ func _update() -> void:
 	_home_globe.set_diameter(size_px.call(float(_home.size_px), home, _home.id))
 	_home_globe.z_index = _z_for(h.z) + 1
 	_screen[_home] = Vector3(_home_globe.position.x, _home_globe.position.y, home_radius())
-	if _star.visible:
-		home_light = (_star.position - _home_globe.position).normalized()
-		_home_globe.set_light_dir(home_light, home_light_depth)
+	# light: the real sun direction in each planet's view frame (phases), plus how much of the
+	# star it covers on screen (eclipse: rim + corona, and the lens flare dims)
+	var lit := PlanetLighting.shared()
+	var star_r := star_px * 0.5
+	var sun_covered := 0.0
+	home_light_3d = PlanetLighting.view_light(home, Vector3.ZERO, cam, right, up)
+	home_light = Vector2(home_light_3d.x, -home_light_3d.y).normalized()
+	var home_eclipse := 0.0
+	if _star.visible and h.z < s.z:
+		home_eclipse = PlanetLighting.coverage(_home_globe.position, home_radius(), _star.position, star_r)
+	sun_covered = maxf(sun_covered, home_eclipse)
+	var home_min := lit.home_min_z
+	if _pose_to == &"approach":       # ease into the PLANET stage's front light
+		home_min = lerpf(home_min, lit.planet_stage_min_z, smoothstep(0.0, 1.0, _blend))
+	_home_globe.set_sun(home_light_3d, home_eclipse, home_min)
 	# other planets, depth sorted
 	for p in _others:
 		var sprite: PlanetSprite = _others[p]
@@ -478,7 +492,11 @@ func _update() -> void:
 		sprite.position = Vector2(q.x, q.y).round()
 		sprite.set_diameter(maxi(2, px))
 		sprite.z_index = _z_for(q.z)
-		sprite.set_light_dir((_star.position - sprite.position).normalized())
+		var eclipse := 0.0
+		if _star.visible and q.z < s.z:
+			eclipse = PlanetLighting.coverage(sprite.position, maxi(2, px) * 0.5, _star.position, star_r)
+		sun_covered = maxf(sun_covered, eclipse)
+		sprite.set_sun(PlanetLighting.view_light(world, Vector3.ZERO, cam, right, up), eclipse)
 		_screen[p] = Vector3(sprite.position.x, sprite.position.y, maxi(2, px) * 0.5)
 
 	var a0 := _home.orbit_phase + _time * TAU / _home.orbit_period_s   # home planet's angle
@@ -544,4 +562,5 @@ func _update() -> void:
 	_asteroids.star_position = _star.position
 	# lens flare from the star through the screen centre (only once we are down at the orbit)
 	_flare.shape = flare_shape_resource()
-	_flare.show_flare(_star.visible, _star.position, screen_center, star_px, flare_color, flare_strength * lock)
+	var flare_left := 1.0 - sun_covered * lit.flare_dim      # a planet over the sun dims the flare
+	_flare.show_flare(_star.visible, _star.position, screen_center, star_px, flare_color, flare_strength * lock * flare_left)

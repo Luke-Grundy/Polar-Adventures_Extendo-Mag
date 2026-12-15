@@ -231,9 +231,10 @@ func refine() -> void:
 			# keep flying straight at the planet until it is the PLANET stage's size, then hand over
 			_busy = true
 			_orbit_view.flight_finished.connect(func():
-				var light := _orbit_view.home_light
+				var light := _orbit_view.home_light_3d
 				_show_stage(Stage.PLANET)
-				_big_planet.set_light_dir(light, 0.9)
+				# same sun as the orbit, but kept front-lit enough to read the surface
+				_big_planet.set_sun(light, 0.0, PlanetLighting.shared().planet_stage_min_z)
 				_busy = false, CONNECT_ONE_SHOT)
 			_orbit_view.fly_to_planet(planet_approach_seconds)
 		Stage.PLANET:
