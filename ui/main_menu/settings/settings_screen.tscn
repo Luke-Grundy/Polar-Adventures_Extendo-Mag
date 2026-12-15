@@ -20,9 +20,9 @@ color = Color(0.02, 0.03, 0.08, 0.85)
 [node name="Panel" type="PanelContainer" parent="." unique_id=2096100795]
 layout_mode = 0
 offset_left = 150.0
-offset_top = 40.0
+offset_top = 6.0
 offset_right = 490.0
-offset_bottom = 440.0
+offset_bottom = 474.0
 
 [node name="Rows" type="VBoxContainer" parent="Panel" unique_id=1873185323]
 layout_mode = 2
@@ -106,6 +106,27 @@ layout_mode = 2
 text = "Flare shape"
 
 [node name="SunFlareShape" type="OptionButton" parent="Panel/Rows/Display" unique_id=1819038085]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="StarfieldModeLabel" type="Label" parent="Panel/Rows/Display" unique_id=1590112233]
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+text = "Stars"
+
+[node name="StarfieldMode" type="OptionButton" parent="Panel/Rows/Display" unique_id=1590112234]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Seed driven: each solar system rolls its own star sky"
+
+[node name="StarfieldStyleLabel" type="Label" parent="Panel/Rows/Display" unique_id=1590112235]
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+text = "Star style"
+
+[node name="StarfieldStyle" type="OptionButton" parent="Panel/Rows/Display" unique_id=1590112236]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3

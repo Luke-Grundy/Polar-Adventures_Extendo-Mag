@@ -38,6 +38,10 @@ const SITE_ORIGIN := Vector2(0, 25)
 ## Solid backing for the space stages (system, orbit, planet), so the room does not show
 ## through behind the planets.
 @export var space_backing_color := Color(0.012, 0.018, 0.035, 1.0)
+## Space stages draw the Starfield node (stars planted in space, seeded presets; pick one in
+## Settings > Display > Stars). Off = the old flat dots below.
+@export var use_starfield := true
+## Old flat star dots (only when use_starfield is off).
 @export var star_color := Color(1, 1, 1, 0.5)
 @export var star_count := 90
 @export var star_seed := 1405
@@ -107,6 +111,7 @@ var _turn_tween: Tween
 
 # --- nodes (saved in map_screen.tscn; built in code only without the scene) --------------------
 
+var _starfield: Starfield     # sky behind the space stages (SYSTEM, ORBIT, PLANET)
 var _content: Node2D
 var _labels: Node2D
 ## The wall screen's material (hologram_texture.gdshader); the incident report sets it.
@@ -131,6 +136,11 @@ func _ready() -> void:
 	region = planet.regions[0] if planet else null
 	if not has_node("Content"):
 		build_default_nodes()
+	_starfield = get_node_or_null(^"Starfield")
+	if _starfield:
+		_starfield.size = SIZE
+		_starfield.screen_center = CENTER
+		_starfield.set_sky_seed(system_seed)
 	_content = $Content
 	_labels = $Labels
 	reroll()
@@ -141,6 +151,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	_labels.queue_redraw()
+	if _starfield and _orbit_view:
+		_starfield.set_camera(_orbit_view.camera_basis())
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -157,8 +169,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func _draw() -> void:
 	# faint backing so the hologram reads as a surface; the room shows through
 	draw_rect(Rect2(Vector2.ZERO, SIZE), space_backing_color if stage <= Stage.PLANET else backing_color)
-	for s in _stars:
-		draw_rect(Rect2(s, Vector2.ONE), star_color)
+	if not _starfield_shown():
+		for s in _stars:
+			draw_rect(Rect2(s, Vector2.ONE), star_color)
 	# orbit rings, planets and star are drawn by OrbitView (SYSTEM and ORBIT stages)
 
 ## Which planets are in the system: SolarSystemGen from the world seed's "solar_system" stream.
@@ -166,6 +179,8 @@ func _pick_system() -> void:
 	var world_seed := get_node_or_null("/root/WorldSeed")
 	system_seed = world_seed.sub_seed("solar_system") if world_seed else GameState.world_seed
 	system_planets = SolarSystemGen.planets_for(system_seed, planet)
+	if _starfield:
+		_starfield.set_sky_seed(system_seed)
 
 
 func _on_seed_changed(_new_seed: int) -> void:
@@ -285,8 +300,15 @@ func _show_stage(next: Stage) -> void:
 			_build_region()
 		Stage.SITE:
 			_build_site()
+	if _starfield:
+		_starfield.visible = _starfield_shown()
 	queue_redraw()
 	stage_changed.emit(stage)
+
+
+## The Starfield shows on the space stages (the PLANET stage keeps the orbit lock's sky).
+func _starfield_shown() -> bool:
+	return use_starfield and _starfield != null and stage <= Stage.PLANET
 
 
 ## The space view (SYSTEM and ORBIT): star, planets, orbits, trail. [param pose] is where its
@@ -599,6 +621,10 @@ func _lonlat_text(lon: float, lat: float) -> String:
 
 ## Builds the default node tree (tools/bake_scenes.gd saves it as map_screen.tscn).
 func build_default_nodes() -> void:
+	var sky := Starfield.new()
+	sky.name = "Starfield"
+	sky.size = SIZE
+	add_child(sky)
 	for holder in ["Content", "Labels"]:
 		var n := Node2D.new()
 		n.name = holder

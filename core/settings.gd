@@ -19,6 +19,9 @@ enum SeedMode { RANDOM, LOCKED }
 ## Sun lens flare on the wall screen: SEED = each solar system's seed picks the shape,
 ## PICK = always the shape in sun_flare_shape.
 enum FlareMode { SEED, PICK }
+## Wall screen star sky: SEED = each solar system's seed picks the Starfield style,
+## PICK = always the style in starfield_style.
+enum StarfieldMode { SEED, PICK }
 
 ## key -> [config section, default]. Add a setting here and it is saved and loaded for free.
 const SETTINGS := {
@@ -32,6 +35,9 @@ const SETTINGS := {
 	&"sun_flare_mode": ["display", FlareMode.SEED],
 	## The picked flare shape (OrbitView.FlareShape value: 0 = the old streak, 1-9 = presets).
 	&"sun_flare_shape": ["display", 1],
+	&"starfield_mode": ["display", StarfieldMode.SEED],
+	## The picked star sky (Starfield.Style value: 0 = Nebula drift ... see starfield/ presets).
+	&"starfield_style": ["display", 0],
 	# --- gameplay ---
 	## Camera while the rover drives: 0 = Micro (close iso), 1 = Macro (wide). CameraRig.Mode values.
 	&"travel_camera": ["gameplay", 1],

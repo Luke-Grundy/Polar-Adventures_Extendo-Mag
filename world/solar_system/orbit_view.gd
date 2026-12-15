@@ -179,6 +179,8 @@ var _flare: LensFlareDraw
 var _seeded_flare_shape := FlareShape.X_STAR
 # camera flight: blend from one pose to another (poses are recomputed every frame, because the
 # planet keeps moving)
+## The camera's right / up / forward from the last update (Starfield turns the sky with it).
+var _cam_basis := Basis(Vector3.RIGHT, Vector3.UP, Vector3.FORWARD)
 var _pose_from := &"lock"
 var _pose_to := &"lock"
 var _blend := 1.0
@@ -241,7 +243,7 @@ func setup(planets: Array[PlanetInfo], home_id: StringName, star_seed: int, star
 ## Which preset the sun flare shows now: the player's Settings choice (seed-driven = the shape
 ## this system's seed rolled, or the shape they picked), else the flare_shape export.
 func current_flare_shape() -> FlareShape:
-	var settings := get_node_or_null("/root/Settings")
+	var settings := get_node_or_null(^"/root/Settings") if is_inside_tree() else null
 	if flare_follow_settings and settings:
 		if settings.get_value(&"sun_flare_mode") == 1:   # Settings.FlareMode.PICK
 			return settings.get_value(&"sun_flare_shape")
@@ -257,6 +259,12 @@ func flare_shape_resource() -> LensFlareShape:
 	if FLARE_SHAPE_FILES.has(which):
 		return load(FLARE_SHAPE_FILES[which])   # ResourceLoader caches it after the first load
 	return null
+
+
+## The camera's orientation this frame: x = right, y = up, z = forward (toward what it looks at).
+## MapScreen hands it to the Starfield so the stars stay planted in space.
+func camera_basis() -> Basis:
+	return _cam_basis
 
 
 ## Fly from the system-map view down to the orbit lock.
@@ -400,6 +408,7 @@ func _update() -> void:
 	var forward := ((camera[1] as Vector3) - cam).normalized()
 	var right := forward.cross(Vector3.UP).normalized()
 	var up := right.cross(forward)
+	_cam_basis = Basis(right, up, forward)
 	# -> (screen x, screen y, depth along the view); depth <= 0 = behind the camera
 	var project := func(p: Vector3) -> Vector3:
 		var d := p - cam

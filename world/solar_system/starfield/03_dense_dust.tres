@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="StarfieldStyle" format=3]
+
+[ext_resource type="Script" path="res://world/solar_system/starfield/starfield_style.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Dense dust"
+nebula_strength = 0.6
+nebula_color_a = Color(0.04, 0.07, 0.1, 0.9)
+nebula_color_b = Color(0.06, 0.11, 0.15, 0.95)
+nebula_scale = 3.2
+nebula_band = 0.35
+dust_density = 0.9
+dust_square_share = 0.15
+dust_color = Color(0.45, 0.6, 0.72, 1)
+dust_brightness = 0.5
+star_density = 0.5
+star_colors = PackedColorArray(0.85, 0.95, 1, 1, 0.45, 0.9, 0.95, 1, 0.55, 0.65, 1, 1, 0.9, 0.9, 0.95, 1)
+star_color_weights = Vector4(3, 2, 1, 1)
+spike_length = 4
+spike_share = 0.35
+spike_brightness = 0.7
+glow = 0.3
+core_white = 0.7
+twinkle_share = 0.07
+spike_vertical = 1.2

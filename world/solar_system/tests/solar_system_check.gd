@@ -47,6 +47,18 @@ func _initialize() -> void:
 		flares[Seeds.rng(sd * 7919 + 1, "sun_flare").randi_range(OrbitView.FlareShape.X_STAR, OrbitView.FlareShape.RING_SPIKES)] = true
 	if flares.size() != OrbitView.FLARE_SHAPE_FILES.size():
 		failures.append("seeded sun flare only picked %d of %d shapes" % [flares.size(), OrbitView.FLARE_SHAPE_FILES.size()])
+	# every starfield preset loads, and the seeded sky lands on every preset across seeds
+	for key in Starfield.STYLE_FILES:
+		if not load(Starfield.STYLE_FILES[key]) is StarfieldStyle:
+			failures.append("starfield preset %s does not load as StarfieldStyle" % Starfield.Style.keys()[key])
+	var skies := {}
+	var sky := Starfield.new()
+	for sd in 60:
+		sky.set_sky_seed(sd * 7919 + 1)
+		skies[sky._seeded_style] = true
+	sky.free()
+	if skies.size() != Starfield.STYLE_FILES.size():
+		failures.append("seeded starfield only picked %d of %d styles" % [skies.size(), Starfield.STYLE_FILES.size()])
 	for f in failures:
 		push_error("[solar_system_check] " + f)
 	if failures.is_empty():

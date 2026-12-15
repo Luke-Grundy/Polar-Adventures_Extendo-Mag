@@ -11,7 +11,7 @@ const HOLO := Color(0.55, 0.9, 1.0)
 
 @export_group("Layout")
 ## The settings panel's rectangle on the 640x480 screen.
-@export var panel_rect := Rect2(150, 40, 340, 400)
+@export var panel_rect := Rect2(150, 6, 340, 468)
 
 var _settings: Node
 ## True while the controls are being filled from Settings (so they don't write back).
@@ -33,6 +33,8 @@ func _ready() -> void:
 	%MaxFps.item_selected.connect(func(i): _write(&"max_fps", _settings.FPS_CAPS[i]))
 	%SunFlareMode.item_selected.connect(func(i): _write(&"sun_flare_mode", i))
 	%SunFlareShape.item_selected.connect(func(i): _write(&"sun_flare_shape", i))
+	%StarfieldMode.item_selected.connect(func(i): _write(&"starfield_mode", i))
+	%StarfieldStyle.item_selected.connect(func(i): _write(&"starfield_style", i))
 	%TravelCamera.item_selected.connect(func(i): _write(&"travel_camera", i))
 	%MicroZoom.item_selected.connect(func(i): _write(&"micro_zoom", i + 1))
 	%TextSpeed.item_selected.connect(func(i): _write(&"text_speed", _settings.TEXT_SPEEDS.values()[i]))
@@ -59,6 +61,8 @@ func _write(key: StringName, value: Variant) -> void:
 		%WindowScale.disabled = value != 0
 	if key == &"sun_flare_mode":
 		%SunFlareShape.disabled = value != 1   # the shape list only matters when picking
+	if key == &"starfield_mode":
+		%StarfieldStyle.disabled = value != 1
 	if key == &"seed_mode" or key == &"locked_seed":
 		_refresh_seed_hint()
 
@@ -69,6 +73,8 @@ func _fill_options() -> void:
 	_items(%MaxFps, _settings.FPS_CAPS.map(func(f): return "No cap" if f == 0 else str(f)))
 	_items(%SunFlareMode, ["Seed driven", "Pick shape"])
 	_items(%SunFlareShape, OrbitView.FlareShape.keys().map(func(k: String) -> String: return k.capitalize()))
+	_items(%StarfieldMode, ["Seed driven", "Pick style"])
+	_items(%StarfieldStyle, Array(Starfield.style_names()))
 	_items(%TravelCamera, ["Micro (close)", "Macro (wide)"])
 	_items(%MicroZoom, ["1  (48 px/m)", "2  (24 px/m)", "3  (16 px/m)", "4  (12 px/m)"])
 	_items(%TextSpeed, _settings.TEXT_SPEEDS.keys())
@@ -85,6 +91,9 @@ func _refresh() -> void:
 	%SunFlareMode.selected = _settings.get_value(&"sun_flare_mode")
 	%SunFlareShape.selected = _settings.get_value(&"sun_flare_shape")
 	%SunFlareShape.disabled = _settings.get_value(&"sun_flare_mode") != 1
+	%StarfieldMode.selected = _settings.get_value(&"starfield_mode")
+	%StarfieldStyle.selected = _settings.get_value(&"starfield_style")
+	%StarfieldStyle.disabled = _settings.get_value(&"starfield_mode") != 1
 	%TravelCamera.selected = _settings.get_value(&"travel_camera")
 	%MicroZoom.selected = clampi(_settings.get_value(&"micro_zoom") - 1, 0, 3)
 	%TextSpeed.selected = maxi(0, _settings.TEXT_SPEEDS.values().find(_settings.get_value(&"text_speed")))
@@ -164,6 +173,10 @@ func build_default_nodes() -> void:
 	flare_mode.tooltip_text = "Seed driven: each solar system rolls its own sun flare shape"
 	_row(display, "Sun flare", flare_mode)
 	_row(display, "Flare shape", _unique(OptionButton.new(), "SunFlareShape"))
+	var stars_mode: OptionButton = _unique(OptionButton.new(), "StarfieldMode")
+	stars_mode.tooltip_text = "Seed driven: each solar system rolls its own star sky"
+	_row(display, "Stars", stars_mode)
+	_row(display, "Star style", _unique(OptionButton.new(), "StarfieldStyle"))
 
 	var gameplay := _section(box, "Gameplay", "GAMEPLAY")
 	_row(gameplay, "Driving camera", _unique(OptionButton.new(), "TravelCamera"))
