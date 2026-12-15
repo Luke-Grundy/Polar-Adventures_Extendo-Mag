@@ -6,6 +6,7 @@ What each document is for. Contributors (people and Claude threads) start with
 | Document | Read it for |
 |---|---|
 | [CONTEXT.md](CONTEXT.md) | Repo map, team ownership, conventions, gotchas, test and screenshot recipes. The single source |
+| [WALKTHROUGH.md](WALKTHROUGH.md) | Guided tour for Luke: every file and system, diagrams, design decisions, extension points |
 | [architecture.md](architecture.md) | How the layers and systems fit together |
 | [workflow.md](workflow.md) | Branches and merges, Windows builds, prototype releases, updating Luke's local folder |
 | [backlog.md](backlog.md) | Planned features, owners and "done when" |
