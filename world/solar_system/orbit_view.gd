@@ -63,6 +63,11 @@ const KM_PER_UNIT := 12742.0 / 22.0
 @export var camera_up := 12.5
 ## What the camera looks at: 0 = the home planet, 1 = the star.
 @export_range(0.0, 1.0) var look_toward_star := 0.22
+## Planets near the star (any planet can be viewed): the lock camera swings sideways round
+## the planet until the star, with this much of its glow (1 = the disc only), sits clear of it.
+@export var lock_star_clear := 1.3
+## The furthest it swings: how many times camera_along (1 = never swings).
+@export_range(1.0, 8.0) var lock_swing_max := 5.0
 ## Focal length in screen px at the lock. Smaller = wider lens: the far star and planets shrink
 ## compared to the near home planet.
 @export var lock_focal_px := 110.0
@@ -416,7 +421,7 @@ func _pose(pose_name: StringName) -> Array:
 	var k := float(_focus.size_px) / maxf(1.0, _home.size_px)
 	var out := home.normalized()
 	var along := Vector3.UP.cross(out).normalized()
-	var lock_cam := home + (out * camera_out + along * camera_along + Vector3.UP * camera_up) * k
+	var lock_cam := _lock_camera(home, out, along, k)
 	match pose_name:
 		&"overview":
 			# looking down at the star from the side the system map is drawn from (+z is the
@@ -430,6 +435,29 @@ func _pose(pose_name: StringName) -> Array:
 			# look a little toward the star (scaled like the camera offsets)
 			var look := home - out * (look_toward_star * _home.orbit_radius * k)
 			return [lock_cam, look, lock_focal_px]
+
+
+## Where the lock camera sits for a focus planet at [param home]: the tuned offset (scaled by
+## the planet's size, k), swung round the planet along its orbit until the star sits clear of
+## it on screen. Inner planets see a big star right behind them from the tuned spot (Luke,
+## Dec 15: any planet's orbit view); the swing keeps the distance, so the planet's size holds.
+func _lock_camera(home: Vector3, out: Vector3, along: Vector3, k: float) -> Vector3:
+	var offset := out * camera_out + along * camera_along + Vector3.UP * camera_up
+	var dist := offset.length() * k
+	var planet_r := _focus.size_px * 0.55          # with its atmosphere
+	var star_r := star_world_diameter * 0.5 * lock_star_clear
+	var cam := home + offset.normalized() * dist
+	var swing := 1.0
+	while swing <= lock_swing_max:
+		cam = home + (out * camera_out + along * camera_along * swing + Vector3.UP * camera_up).normalized() * dist
+		var to_planet := home - cam
+		var to_star := -cam
+		var gap := to_planet.angle_to(to_star)
+		var needed := asin(minf(1.0, planet_r / to_planet.length())) + asin(minf(1.0, star_r / to_star.length()))
+		if gap >= needed:
+			break
+		swing += 0.25
+	return cam
 
 
 ## The camera for this frame: the flight blend between two poses, eased. The focal length is
