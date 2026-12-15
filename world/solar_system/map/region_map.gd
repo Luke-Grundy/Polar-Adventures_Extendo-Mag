@@ -132,7 +132,7 @@ static func prewarm(planet: PlanetInfo, region: RegionInfo, polar_size: int, sit
 ## Top-down polar map ([param size] x [param size]), drop-in for PolarTerrain.image_for at the
 ## REGION stage. Draw it unscaled at POLAR_ORIGIN when size is 288.
 static func polar_image(planet: PlanetInfo, region: RegionInfo, size := 288) -> Image:
-	return _get(_key("polar", planet, region, Vector2i(size, size)),
+	return _cached_map(_key("polar", planet, region, Vector2i(size, size)),
 			_build_polar.bind(planet, region, size)).image
 
 
@@ -144,11 +144,11 @@ static func site_image(planet: PlanetInfo, region: RegionInfo, size := Vector2i(
 ## Site map plus its data: {image, slots (TerrainStyle.Tex per pixel), metres (height per pixel),
 ## biomes, w, h}. Row-major, index = y * w + x.
 static func site_data(planet: PlanetInfo, region: RegionInfo, size := Vector2i(640, 400)) -> Dictionary:
-	return _get(_key("site", planet, region, size), _build_site.bind(planet, region, size))
+	return _cached_map(_key("site", planet, region, size), _build_site.bind(planet, region, size))
 
 
 ## Cached map for [param key]: waits for a prewarm() build if one is running, else builds now.
-static func _get(key: String, build: Callable) -> Dictionary:
+static func _cached_map(key: String, build: Callable) -> Dictionary:
 	_mutex.lock()
 	var task: int = _tasks.get(key, -1)
 	_tasks.erase(key)

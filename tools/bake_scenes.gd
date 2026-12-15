@@ -42,6 +42,24 @@ func _go() -> void:
 	trail.set_script(load("res://world/planets/terra/regions/polar_trail/trail_world_3d.gd"))
 	trail.build_default_nodes()
 	_save(trail, "res://world/planets/terra/regions/polar_trail/trail_world_3d.tscn")
+
+	var menu := Control.new()
+	menu.name = "MainMenu"
+	menu.set_script(load("res://ui/main_menu/main_menu.gd"))
+	menu.build_default_nodes()
+	_save(menu, "res://ui/main_menu/main_menu.tscn")
+
+	var settings := Control.new()
+	settings.name = "SettingsScreen"
+	settings.set_script(load("res://ui/main_menu/settings/settings_screen.gd"))
+	settings.build_default_nodes()
+	_save(settings, "res://ui/main_menu/settings/settings_screen.tscn")
+
+	var pause := CanvasLayer.new()
+	pause.name = "PauseMenu"
+	pause.set_script(load("res://ui/main_menu/pause/pause_menu.gd"))
+	pause.build_default_nodes()
+	_save(pause, "res://ui/main_menu/pause/pause_menu.tscn")
 	quit()
 
 

@@ -46,6 +46,7 @@ var mode: StringName = &""
 var _event_timer := 0.0
 var _pause_open := false
 var _modal_open := false
+var _type_tween: Tween
 var _quiz: Array[QuizQuestion] = []
 var _quiz_index := 0
 var _quiz_correct := 0
@@ -276,6 +277,15 @@ func _open_pause() -> void:
 	_add_button("Rover diagnostics (Tab)", open_diagnostics)
 	_add_button("Save", func(): SaveSystem.save_game(); flash_event("Expedition saved."))
 	_add_button("End the expedition", func(): _close_pause(); end_requested.emit())
+	_add_button("Settings", _open_settings)
+	_add_button("Main menu", func(): PauseMenu.go_to_main_menu(self))
+	_add_button("Quit game", func(): get_tree().quit())
+
+
+## Settings over the expedition menu; the menu's keys wait until it closes.
+func _open_settings() -> void:
+	_modal_open = true
+	PauseMenu.open_settings(self, func(): _modal_open = false; _open_pause())
 
 
 func _close_pause() -> void:
@@ -326,10 +336,27 @@ func _open_panel(title: String, body: String, modal: bool) -> void:
 	_title.text = title
 	_body.text = body
 	_body.visible = body != ""
+	_type_out_body()
 	_status.visible = false
 	_hint.visible = false
 	_panel.visible = true
 	_fit_panel.call_deferred()
+
+
+## Types the panel text out at the player's text speed (Settings > Text speed; 0 = at once).
+func _type_out_body() -> void:
+	if _type_tween:
+		_type_tween.kill()
+	_body.visible_ratio = 1.0
+	var settings := get_node_or_null("/root/Settings")
+	var speed: int = settings.get_value(&"text_speed") if settings else 0
+	if speed <= 0 or _body.text == "":
+		return
+	# after shaping, so the panel is sized for the whole text from the first frame
+	_body.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
+	_body.visible_ratio = 0.0
+	_type_tween = create_tween()
+	_type_tween.tween_property(_body, "visible_ratio", 1.0, _body.get_total_character_count() / float(speed))
 
 
 func _add_button(text: String, action: Callable) -> void:

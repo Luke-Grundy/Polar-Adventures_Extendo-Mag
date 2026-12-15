@@ -237,7 +237,61 @@ func _initialize() -> void:
 		hud._close_panel()
 	_check(worst <= hud.panel_max_rise, "landmark panels rise at most %d px over the world view (worst %d)" % [hud.panel_max_rise, worst])
 	print("  longest landmark panel rises %d px over the world view" % worst)
+	await _check_main_menu()
 	_finish()
+
+
+## Main menu, Settings autoload and pause menu (ui/main_menu/, core/settings.gd).
+func _check_main_menu() -> void:
+	var settings = root.get_node_or_null("Settings")
+	_check(settings != null, "Settings autoload registered")
+	if settings == null:
+		return
+	# work on a copy: the player's real settings file is put back at the end
+	var saved := {}
+	for key in settings.SETTINGS:
+		saved[key] = settings.get_value(key)
+	settings.set_value(&"text_speed", 60)
+	settings.load_settings()
+	_check(settings.get_value(&"text_speed") == 60, "settings save and load back (text speed)")
+	settings.set_value(&"window_scale", 3)
+	settings.load_settings()
+	_check(settings.get_value(&"window_scale") == 2, "window size starts at 1280x960 every launch")
+	settings.set_value(&"seed_mode", 1)
+	settings.set_value(&"locked_seed", "aurora")
+	settings.prepare_run_seed()
+	_check(root.get_node("WorldSeed").label() == "aurora", "locked seed: PLAY builds the locked world")
+	settings.set_value(&"seed_mode", 0)
+	settings.prepare_run_seed()
+	_check(root.get_node("WorldSeed").label() != "aurora", "random seed: PLAY rolls a new world")
+
+	var menu: Control = load("res://ui/main_menu/main_menu.tscn").instantiate()
+	root.add_child(menu)
+	await process_frame
+	for button_name in ["PlayButton", "SettingsButton", "DebugButton", "SystemsButton", "QuitButton"]:
+		_check(menu.get_node_or_null("%" + button_name) != null, "main menu has " + button_name)
+	_check(not menu.get_node("%SettingsButton").disabled, "main menu Settings button is live")
+	var screen: Control = menu.open_screen_scene(menu.settings_scene)
+	await process_frame
+	_check(screen != null and screen.get_parent() == menu.get_node("%ScreenHolder"), "Settings opens over the menu")
+	screen.get_node("%TextSpeed").select(2)
+	screen.get_node("%TextSpeed").item_selected.emit(2)
+	_check(settings.get_value(&"text_speed") == settings.TEXT_SPEEDS.values()[2], "settings screen writes to Settings")
+	screen.back_requested.emit()
+	await process_frame
+	_check(menu.open_screen == null and menu.get_node("%Buttons").visible, "Settings BACK returns to the menu")
+	menu.queue_free()
+
+	var pause: CanvasLayer = load("res://ui/main_menu/pause/pause_menu.tscn").instantiate()
+	root.add_child(pause)
+	await process_frame
+	_check(paused, "pause menu pauses the game")
+	pause.resume()
+	await process_frame
+	_check(not paused, "RESUME unpauses")
+
+	for key in saved:
+		settings.set_value(key, saved[key])
 
 
 func _check(ok: bool, what: String) -> void:

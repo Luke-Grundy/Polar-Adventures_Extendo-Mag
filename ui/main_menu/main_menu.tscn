@@ -1,0 +1,107 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://ui/theme/pixel_text_theme.tres" id="1_omy8q"]
+[ext_resource type="Script" path="res://ui/main_menu/main_menu.gd" id="2_i5wg5"]
+[ext_resource type="Script" path="res://ui/main_menu/menu_backdrop.gd" id="3_3c04x"]
+
+[node name="MainMenu" type="Control" unique_id=2132152178]
+layout_mode = 3
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("1_omy8q")
+script = ExtResource("2_i5wg5")
+
+[node name="Backdrop" type="Control" parent="." unique_id=1940572472]
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("3_3c04x")
+
+[node name="TitleBlock" type="VBoxContainer" parent="." unique_id=1469964667]
+layout_mode = 0
+offset_top = 96.0
+offset_right = 640.0
+offset_bottom = 128.0
+theme_override_constants/separation = 6
+
+[node name="Title" type="Label" parent="TitleBlock" unique_id=1796120976]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_colors/font_color = Color(0.55, 0.9, 1, 1)
+text = "POLAR ADVENTURES"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="TitleBlock" unique_id=883250718]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Extendo-Mag base"
+horizontal_alignment = 1
+
+[node name="Buttons" type="VBoxContainer" parent="." unique_id=474379867]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 240.0
+offset_top = 176.0
+offset_right = 400.0
+offset_bottom = 176.0
+theme_override_constants/separation = 6
+
+[node name="PlayButton" type="Button" parent="Buttons" unique_id=2046233380]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 18)
+layout_mode = 2
+tooltip_text = "Start the game as it is now"
+theme_type_variation = &"HeadingButton"
+text = "PLAY"
+
+[node name="SettingsButton" type="Button" parent="Buttons" unique_id=101535602]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 18)
+layout_mode = 2
+tooltip_text = "Display, camera, world seed and debug settings"
+theme_type_variation = &"HeadingButton"
+text = "SETTINGS"
+
+[node name="DebugButton" type="Button" parent="Buttons" unique_id=200740743]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 18)
+layout_mode = 2
+tooltip_text = "Jump straight to one part of the game"
+theme_type_variation = &"HeadingButton"
+text = "DEBUG"
+
+[node name="SystemsButton" type="Button" parent="Buttons" unique_id=577812712]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 18)
+layout_mode = 2
+tooltip_text = "Charts and tables for each game system"
+theme_type_variation = &"HeadingButton"
+text = "SYSTEMS"
+
+[node name="QuitButton" type="Button" parent="Buttons" unique_id=419528785]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 18)
+layout_mode = 2
+tooltip_text = "Close the game"
+theme_type_variation = &"HeadingButton"
+text = "QUIT"
+
+[node name="SeedLine" type="Label" parent="." unique_id=491744959]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0.7)
+layout_mode = 0
+offset_top = 440.0
+offset_right = 640.0
+offset_bottom = 457.0
+text = "World seed: new each PLAY"
+horizontal_alignment = 1
+
+[node name="ScreenHolder" type="Control" parent="." unique_id=1138232846]
+unique_name_in_owner = true
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
