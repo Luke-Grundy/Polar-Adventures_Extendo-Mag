@@ -1,5 +1,7 @@
 **[Home](Home)**
 
+**[Game walkthrough](https://github.com/luke-grundy/polar-adventures_extendo-mag/blob/claude/godot-base/docs/WALKTHROUGH.md)**
+
 **Teams**
 - [Integration & Systems](Team-Integration-and-Systems)
 - [Planets & Terrain](Team-Planets-and-Terrain)

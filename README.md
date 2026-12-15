@@ -6,12 +6,15 @@ It started as COMP 1405 Assignment 6 (Polar Adventures), a text adventure about 
 
 ![Incident report with the wall screen on the system scan](docs/media/01_system.png)
 
-**Status:** `prototype-v2` (tag on `claude/godot-base`, Windows build available). Playable from the incident report to the fuel depot at the pole.
+**Status:** `prototype-v2` plus the Dec 15 updates (main menu, settings with live previews, debug launcher, in-game systems codex, sun flares, starfield, planet lighting, asteroid belt, terrain-aware roads, a second region). Playable from the main menu to the fuel depot at the pole.
+
+**New here? Read the [full game walkthrough](docs/WALKTHROUGH.md)**: every file and system, with diagrams, the design decisions behind them and where to add features.
 
 ---
 
 ## Contents
 
+- [Walkthrough](docs/WALKTHROUGH.md)
 - [How a run plays](#how-a-run-plays)
 - [Features](#features)
 - [Run it](#run-it)
@@ -24,6 +27,7 @@ It started as COMP 1405 Assignment 6 (Polar Adventures), a text adventure about 
 
 ## How a run plays
 
+0. **Main menu.** PLAY, SETTINGS, DEBUG (start any part of the game on its own), SYSTEMS (an in-game codex of every system as charts and tables).
 1. **Control room.** You are the reporting officer for a research vessel that went down near Terra's north pole. On the right is the incident report: your name, role (Scientist, Historian or Ship Engineer), season, crew and the **World seed**.
 2. **Wall screen.** On the left, the screen narrows down where the crew landed in five stages. Press **REFINE** (or click the planet with the beacon) to go from the solar system, to Terra's orbit, to the planet, to the north pole, to the survey map, then pick one of the crash sites.
 3. **Submit the report.** The screen zooms in and hands over to the trail.
@@ -31,6 +35,17 @@ It started as COMP 1405 Assignment 6 (Polar Adventures), a text adventure about 
 5. **Reach the fuel depot** at the pole to finish. Along the way you can take a field quiz at each stop, check the rover in the diagnostics screen, and save.
 
 ## Features
+
+### Main menu, settings, debug tools
+
+| Main menu | Settings > Visuals (live preview) | Debug launcher |
+|---|---|---|
+| ![Main menu](docs/media/walkthrough/menu.png) | ![Settings](docs/media/walkthrough/settings_visuals_tab_x2.png) | ![Debug launcher](docs/media/walkthrough/launcher.png) |
+
+- **Settings:** General and Visuals tabs. Visuals has 42 sliders in subtabs (Sun, Stars, Light, Orbits, Camera, Planet); hover any setting for a description and a live preview. Sun flare, starfield and planet lighting can follow the world seed or be picked by hand.
+- **Debug launcher** (DEBUG or F6): start the trail, cabin, HUD or wall screen on its own with a stubbed run. F7 camera, F8 hold, F9 relaunch, F10 back.
+- **Systems codex** (SYSTEMS): every game system as tables, bar charts and flow diagrams, plus field-guide pages for Arctic animals and fossils.
+- **Pause menu** (Esc): resume, settings, main menu, quit.
 
 ### Incident report and wall screen (2D control room)
 
@@ -42,7 +57,7 @@ The opening scene is a 640x480 pixel-art control room. The wall screen is a holo
 | **North pole** | **Crash site survey** |
 | ![North pole stage](docs/media/04_region.png) | ![Crash site survey stage](docs/media/05_site.png) |
 
-- **System / Orbit:** a seeded solar system (a star and five planets, each a different [Pixel Planets](https://github.com/Deep-Fold/PixelPlanets) type) with orbit paths and drifting asteroids. REFINE flies the same camera in to lock onto Terra's orbit.
+- **System / Orbit:** a seeded solar system (a star and five planets, each a different [Pixel Planets](https://github.com/Deep-Fold/PixelPlanets) type) with orbit paths, a seeded asteroid belt, a sun lens flare, a starfield planted in space and phase-correct planet lighting (rim light and eclipse corona). REFINE flies the same camera in to lock onto Terra's orbit.
 - **Planet:** a 3D layered globe of Terra with a lat/lon grid and the beacon's flight path.
 - **Region and Site:** top-down maps of the north pole and the survey area, drawn from the same terrain generator the 3D world uses. The site map shows the crash sites and points of interest on a lettered grid; the trails between them stay hidden until you drive them.
 - **Pixel density rule:** nothing is scaled. Every body is redrawn at its true apparent size, and all text uses native 8 px pixel fonts (Press Start 2P for headings, Silkscreen for body).
@@ -107,6 +122,9 @@ The project uses the Forward+ renderer and needs a GPU with Vulkan. Start in deb
 | Trail | Click a route button | Choose the next trail |
 | Trail | Esc or Space | Expedition menu: quiz, save, end run |
 | Trail | Tab or I | Rover diagnostics (Left / Right switch screens) |
+| Anywhere | Esc | Pause menu (control room, debug parts) |
+| Anywhere | F6 | Debug launcher |
+| Debug run | F7 / F8 / F9 / F10 | Switch camera / hold travel / relaunch / back to launcher |
 | Anywhere | F3 | Debug overlay |
 
 ## Checks and tools
@@ -133,7 +151,7 @@ To refresh the screenshots: `xvfb-run -a godot --path . --rendering-driver vulka
 The Godot project sits at the repo root. Folders are grouped by what they are, and each one has an owning team (see [docs/CONTEXT.md](docs/CONTEXT.md)).
 
 ```
-core/            Autoloads: WorldSeed, GameState, EventBus, DataRegistry, SaveSystem, Debug
+core/            Autoloads: WorldSeed, GameState, EventBus, DataRegistry, SaveSystem, Debug, Settings (+ VisualTuning)
 systems/         Game logic and resource types: travel, inventory, rover, crew, events, quiz, narrative, world
 data/            Game-wide data (.tres): supplies, crew roles, rovers, landmark templates, narrative text
 world/
@@ -141,7 +159,7 @@ world/
   solar_system/  Wall-screen space view, pixel planets, globe, region maps, terrain generator
   render/        PixelWorldView (640x360 pixel render), CameraRig, PixelMaterials
   props/         PropFactory (places landmark props) and the palette prop script
-ui/              Incident report, trail HUD, rover diagnostics, hologram screen, pixel text theme
+ui/              Main menu (settings, pause, codex, debug launcher), incident report, trail HUD, rover diagnostics, hologram screen, theme
 assets/          Fonts, shaders, models (crew, rover, depot, props), sprites, textures, concept art
 source_art/      Blender sources (ignored by Godot)
 addons/          Terrain3D 1.1.0
@@ -154,6 +172,7 @@ docs/            Design docs, team guides, system reports, README images (docs/m
 
 Start at [docs/README.md](docs/README.md). The short version:
 
+- [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md): guided tour of every file and system, with diagrams, decisions and extension points.
 - [docs/CONTEXT.md](docs/CONTEXT.md): the single source for the repo map, team ownership, conventions and recipes.
 - [docs/architecture.md](docs/architecture.md): how the systems fit together.
 - [docs/reports/](docs/reports/): what each team shipped for prototype-v2 and why.
@@ -164,7 +183,7 @@ This project is built with a set of Claude "departments" (Integration, Planets &
 
 ## What's next
 
-From the [backlog](docs/backlog.md): terrain-aware route pathing, supply use while driving with a fail state, the bidding stage, season effects, crew specialty journals, rover wear in travel, and a second playable region. Every planet in the system is meant to be visitable eventually.
+Tracked as [GitHub issues](https://github.com/luke-grundy/polar-adventures_extendo-mag/issues) by team. Next up: supply use while driving with a fail state, a Load/Continue button, the bidding stage, season effects, crew specialty journals, rover wear in travel, and more landable planets. Every planet in the system is meant to be visitable eventually.
 
 ## Credits
 

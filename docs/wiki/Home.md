@@ -5,6 +5,7 @@ report on a pixel-art wall screen, then a seeded 3D isometric pixel-art trail ac
 
 This wiki is the quick tour. The full detail lives in the repo, and the wiki points to it:
 
+- [docs/WALKTHROUGH.md](https://github.com/luke-grundy/polar-adventures_extendo-mag/blob/claude/godot-base/docs/WALKTHROUGH.md): full game walkthrough, every file and system with diagrams, decisions and extension points
 - [docs/CONTEXT.md](https://github.com/luke-grundy/polar-adventures_extendo-mag/blob/claude/godot-base/docs/CONTEXT.md): repo map, team ownership, conventions, recipes
 - [docs/architecture.md](https://github.com/luke-grundy/polar-adventures_extendo-mag/blob/claude/godot-base/docs/architecture.md): how the systems fit together
 - [docs/workflow.md](https://github.com/luke-grundy/polar-adventures_extendo-mag/blob/claude/godot-base/docs/workflow.md): builds, releases, getting work into Luke's folder
