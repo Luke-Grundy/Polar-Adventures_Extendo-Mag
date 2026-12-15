@@ -10,8 +10,42 @@ signal back_requested
 const HOLO := Color(0.55, 0.9, 1.0)
 
 @export_group("Layout")
-## The settings panel's rectangle on the 640x480 screen.
-@export var panel_rect := Rect2(150, 40, 340, 400)
+## The settings panel's rectangle on the 640x480 screen (left half).
+@export var panel_rect := Rect2(8, 8, 312, 464)
+## The hover preview panel's rectangle (right half; SettingsPreview).
+@export var preview_rect := Rect2(328, 8, 304, 464)
+
+## What hovering each option control shows in the preview panel: [title, description, preview
+## kind] (kinds in settings_preview.gd). Sliders take theirs from VisualTuning.TUNERS.
+const OPTION_INFO := {
+	"WindowMode": ["Window", "Play in a window or fill the screen (fullscreen keeps whole pixels with black bars).", &""],
+	"WindowScale": ["Window size", "Whole-number scale of the 640x480 game, so every pixel stays square.", &""],
+	"VSync": ["VSync", "Wait for the monitor's refresh: no tearing, slightly more input delay.", &""],
+	"MaxFps": ["Frame cap", "Highest frame rate the game will draw. Lower saves power.", &""],
+	"SunFlareMode": ["Sun flare", "Seed driven: every solar system rolls its own lens flare shape. Pick shape: always the one below.", &"orbit"],
+	"SunFlareShape": ["Flare shape", "The lens flare shape used when Sun flare is set to Pick shape.", &"orbit"],
+	"SunSpots": ["Sun spots", "Dark spots drifting across the sun's surface (original Pixel Planets effect).", &"system"],
+	"SunBlobs": ["Sun glow", "Soft glowing blobs round the sun (original Pixel Planets effect).", &"system"],
+	"SunStorms": ["Sun storms", "Storm flares curling off the sun's rim (original Pixel Planets effect).", &"system"],
+	"StarfieldMode": ["Stars", "Seed driven: every solar system rolls its own star sky. Pick style: always the style below.", &"stars"],
+	"StarfieldStyle": ["Star style", "The star sky used when Stars is set to Pick style.", &"stars"],
+	"PlanetLightMode": ["Planet light", "Real sun: planets are lit from where the sun really is, with phases and night sides.", &"lighting"],
+	"PlanetRimLight": ["Eclipse rim", "A glowing edge when the sun is behind a planet, and the sun's corona round it in an eclipse.", &"lighting"],
+	"TravelCamera": ["Driving camera", "Camera while the rover drives: Micro is close, Macro is wide.", &""],
+	"MicroZoom": ["Driving zoom", "How far the Micro camera zooms out while driving. Stops always show at zoom 1.", &""],
+	"TextSpeed": ["Text speed", "How fast panel text types out.", &""],
+	"LockSeed": ["Lock seed", "Off: a new world every Play. On: replay the locked seed below.", &""],
+	"LockedSeed": ["Locked seed", "The world every Play uses while Lock seed is on: a number or any word.", &""],
+	"UseLastSeed": ["Lock last world", "Lock the world you played last (or the one on screen now) to replay it.", &""],
+	"DebugOverlay": ["Debug overlay", "FPS, location and supplies in the corner. F3 toggles it in game.", &""],
+	"ResetVisuals": ["Reset sliders", "Put every Visuals slider back to the game's own value.", &""],
+}
+## Preview for each slider group (VisualTuning tuner "group"); a tuner's own "preview" wins.
+const GROUP_PREVIEW := {
+	"Lighting cheats": &"lighting", "Rim light & eclipse": &"lighting", "Sun & flare": &"orbit",
+	"Stars": &"stars", "Orbits & trail": &"system", "Asteroid belt": &"system", "Camera": &"orbit",
+	"Planet view": &"planet",
+}
 
 var _settings: Node
 ## VisualTuning tuner id -> its HSlider on the Visuals tab.
@@ -30,6 +64,7 @@ func _ready() -> void:
 	_fill_options()
 	_build_tuner_rows()
 	_refresh()
+	_hook_option_hovers()
 	%WindowMode.item_selected.connect(func(i): _write(&"window_mode", i))
 	%WindowScale.item_selected.connect(func(i): _write(&"window_scale", _settings.WINDOW_SCALES[i]))
 	%VSync.toggled.connect(func(on): _write(&"vsync", on))
@@ -167,6 +202,7 @@ func build_default_nodes() -> void:
 	panel.position = panel_rect.position
 	panel.size = panel_rect.size
 	add_child(panel)
+	_build_preview_panel()
 	var box := VBoxContainer.new()
 	box.name = "Rows"
 	box.add_theme_constant_override("separation", 4)
@@ -205,7 +241,7 @@ func build_default_nodes() -> void:
 	# the original Pixel Planets sun effects: three tick boxes on one row
 	var effects := HBoxContainer.new()
 	effects.name = "SunEffects"
-	effects.add_theme_constant_override("separation", 6)
+	effects.add_theme_constant_override("separation", 2)
 	for tick in [["SunSpots", "Spots", "Sunspots drifting across the surface"],
 			["SunBlobs", "Glow", "Soft glow blobs round the sun"],
 			["SunStorms", "Storms", "Storm flares curling off the rim"]]:
@@ -278,6 +314,54 @@ func build_default_nodes() -> void:
 	box.add_child(buttons)
 
 
+## The right-hand preview panel: title, description and a preview frame (SettingsPreview).
+func _build_preview_panel() -> void:
+	var preview := PanelContainer.new()
+	preview.name = "PreviewPanel"
+	preview.set_script(load("res://ui/main_menu/settings/settings_preview.gd"))
+	preview.position = preview_rect.position
+	preview.size = preview_rect.size
+	add_child(preview)
+	var col := VBoxContainer.new()
+	col.name = "Column"
+	col.add_theme_constant_override("separation", 6)
+	preview.add_child(col)
+	var title: Label = _unique(Label.new(), "PreviewTitle")
+	title.theme_type_variation = &"Heading"
+	title.add_theme_color_override("font_color", HOLO)
+	col.add_child(title)
+	var text: Label = _unique(Label.new(), "PreviewText")
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.custom_minimum_size = Vector2(0, 72)
+	col.add_child(text)
+	var frame: CenterContainer = _unique(CenterContainer.new(), "PreviewFrame")
+	col.add_child(frame)
+
+
+## Hovering (or focusing) [param control] shows its info in the preview panel.
+func _on_hover(control: Control, title: String, text: String, kind: StringName) -> void:
+	if control is Label:
+		control.mouse_filter = Control.MOUSE_FILTER_PASS
+	var show := func() -> void:
+		var preview := get_node_or_null(^"PreviewPanel") as SettingsPreview
+		if preview:
+			preview.show_info(title, text, kind)
+	control.mouse_entered.connect(show)
+	control.focus_entered.connect(show)
+
+
+func _hook_option_hovers() -> void:
+	for id: String in OPTION_INFO:
+		var control := get_node_or_null("%" + id) as Control
+		if control == null:
+			continue
+		var info: Array = OPTION_INFO[id]
+		_on_hover(control, info[0], info[1], info[2])
+		var label := control.get_parent().get_node_or_null(id + "Label") as Control
+		if label:
+			_on_hover(label, info[0], info[1], info[2])
+
+
 ## One settings tab (its node name is the tab's title); returns the column to fill.
 ## [param scroll]: the tab scrolls (a ScrollContainer named after the tab holding "Rows").
 func _tab(tabs: TabContainer, title: String, scroll := false) -> VBoxContainer:
@@ -332,7 +416,11 @@ func _build_tuner_rows() -> void:
 		value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		row.add_child(slider)
 		row.add_child(value_label)
-		_row(grids[t.group], t.label, row)
+		var row_label := _row(grids[t.group], t.label, row)
+		var kind: StringName = t.get("preview", GROUP_PREVIEW.get(t.group, &""))
+		var info: String = "%s\nRange %s to %s." % [t.tip, _tuner_text(t, t.min), _tuner_text(t, t.max)]
+		for c: Control in [row_label, slider]:
+			_on_hover(c, t.label, info, kind)
 		slider.value_changed.connect(func(v: float) -> void:
 			value_label.text = _tuner_text(t, v)
 			if not _filling:
@@ -370,15 +458,16 @@ func _section(box: VBoxContainer, node_name: String, heading: String) -> GridCon
 	return grid
 
 
-func _row(grid: GridContainer, text: String, control: Control) -> void:
+func _row(grid: GridContainer, text: String, control: Control) -> Label:
 	var label := Label.new()
 	label.name = (control.name as String) + "Label"
 	label.text = text
-	label.custom_minimum_size = Vector2(110, 0)
+	label.custom_minimum_size = Vector2(92, 0)
 	grid.add_child(label)
 	# tick boxes stay small; lists and text fields fill the column
 	control.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if control is CheckBox else Control.SIZE_EXPAND_FILL
 	grid.add_child(control)
+	return label
 
 
 func _unique(node: Node, node_name: String) -> Node:

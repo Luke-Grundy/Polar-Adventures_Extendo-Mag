@@ -14,7 +14,8 @@ extends RefCounted
 ##             &"map_screen"  the wall screen (MapScreen)
 ##             &"starfield"   each Starfield (wall screen and main menu sky)
 ##   prop    the exported property on that target
-##   min / max / step, and a tip shown on hover
+##   min / max / step, and a tip: the description shown in the preview panel on hover
+##   preview (optional) which live preview the panel shows; else the group's (SettingsScreen)
 ##
 ## Only values the player has moved are saved; everything else stays at the feature's own
 ## value (its .tres or Inspector value). A node opts in with VisualTuning.attach(self, target).
@@ -30,10 +31,10 @@ const TUNERS := [
 	{"group": "Lighting cheats", "id": "backlit_shade", "label": "Backlit shade", "target": &"lighting",
 		"prop": "backlit_shade", "min": 0.0, "max": 1.0, "step": 0.01,
 		"tip": "How far backlit Pixel Planets darken towards night"},
-	{"group": "Lighting cheats", "id": "home_min_z", "label": "Home front light", "target": &"lighting",
+	{"group": "Lighting cheats", "id": "home_min_z", "preview": &"orbit", "label": "Home front light", "target": &"lighting",
 		"prop": "home_min_z", "min": -1.0, "max": 1.0, "step": 0.05,
 		"tip": "Least front light on the home planet at the orbit lock (-1 = real)"},
-	{"group": "Lighting cheats", "id": "planet_stage_min_z", "label": "Close-up light", "target": &"lighting",
+	{"group": "Lighting cheats", "id": "planet_stage_min_z", "preview": &"planet", "label": "Close-up light", "target": &"lighting",
 		"prop": "planet_stage_min_z", "min": -1.0, "max": 1.0, "step": 0.05,
 		"tip": "Least front light on the planet close-up (region picking)"},
 	# --- rim light and eclipse ---
@@ -60,7 +61,7 @@ const TUNERS := [
 	# --- sun and lens flare ---
 	{"group": "Sun & flare", "id": "flare_strength", "label": "Flare (orbit)", "target": &"orbit_view",
 		"prop": "flare_strength", "min": 0.0, "max": 1.5, "step": 0.05, "tip": "Lens flare brightness at the orbit lock"},
-	{"group": "Sun & flare", "id": "flare_overview_strength", "label": "Flare (system)", "target": &"orbit_view",
+	{"group": "Sun & flare", "id": "flare_overview_strength", "preview": &"system", "label": "Flare (system)", "target": &"orbit_view",
 		"prop": "flare_overview_strength", "min": 0.0, "max": 1.0, "step": 0.05,
 		"tip": "Lens flare brightness on the system view"},
 	# --- stars ---
@@ -80,9 +81,9 @@ const TUNERS := [
 		"prop": "sky_focal_px", "min": 120.0, "max": 800.0, "step": 10.0,
 		"tip": "Sky lens: bigger spreads the stars further apart"},
 	# --- orbits, paths and trail ---
-	{"group": "Orbits & trail", "id": "time_scale", "label": "Orbit speed", "target": &"orbit_view",
+	{"group": "Orbits & trail", "id": "time_scale", "preview": &"orbit", "label": "Orbit speed", "target": &"orbit_view",
 		"prop": "time_scale", "min": 0.0, "max": 2.0, "step": 0.05, "tip": "How fast planets move at the orbit lock"},
-	{"group": "Orbits & trail", "id": "overview_time_scale", "label": "Orbit speed (system)", "target": &"orbit_view",
+	{"group": "Orbits & trail", "id": "overview_time_scale", "preview": &"system", "label": "Orbit speed (system)", "target": &"orbit_view",
 		"prop": "overview_time_scale", "min": 0.0, "max": 4.0, "step": 0.1, "tip": "How fast planets move on the system view"},
 	{"group": "Orbits & trail", "id": "other_orbit_alpha", "label": "Other orbits", "target": &"orbit_view",
 		"prop": "other_orbit_alpha", "min": 0.0, "max": 1.0, "step": 0.05, "tip": "Opacity of the other planets' orbit dots"},
@@ -93,11 +94,11 @@ const TUNERS := [
 	{"group": "Orbits & trail", "id": "path_sun_clear", "label": "Sun clearance", "target": &"orbit_view",
 		"prop": "path_sun_clear", "min": 0.5, "max": 4.0, "step": 0.1,
 		"tip": "Orbit dots behind the sun vanish within this many sun radii"},
-	{"group": "Orbits & trail", "id": "trail_max_px", "label": "Trail width", "target": &"orbit_view",
+	{"group": "Orbits & trail", "id": "trail_max_px", "preview": &"orbit", "label": "Trail width", "target": &"orbit_view",
 		"prop": "trail_max_px", "min": 1.0, "max": 16.0, "step": 0.5, "tip": "Widest the home planet's trail gets (px)"},
-	{"group": "Orbits & trail", "id": "trail_sway", "label": "Trail sway", "target": &"orbit_view",
+	{"group": "Orbits & trail", "id": "trail_sway", "preview": &"orbit", "label": "Trail sway", "target": &"orbit_view",
 		"prop": "trail_sway", "min": 0.0, "max": 1.0, "step": 0.05, "tip": "How much the trail waves"},
-	{"group": "Orbits & trail", "id": "path_lock_density", "label": "Dots at lock", "target": &"orbit_view",
+	{"group": "Orbits & trail", "id": "path_lock_density", "preview": &"orbit", "label": "Dots at lock", "target": &"orbit_view",
 		"prop": "path_lock_density", "min": 0.0, "max": 2.0, "step": 0.05, "tip": "Orbit dot density at the orbit lock"},
 	# --- asteroid belt ---
 	{"group": "Asteroid belt", "id": "belt_max_px", "label": "Rock size", "target": &"orbit_view",
@@ -111,14 +112,14 @@ const TUNERS := [
 	{"group": "Camera", "id": "look_toward_star", "label": "Look at sun", "target": &"orbit_view",
 		"prop": "look_toward_star", "min": 0.0, "max": 1.0, "step": 0.02,
 		"tip": "Orbit lock aim: 0 = the home planet, 1 = the sun"},
-	{"group": "Camera", "id": "overview_zoom", "label": "System zoom", "target": &"orbit_view",
+	{"group": "Camera", "id": "overview_zoom", "preview": &"system", "label": "System zoom", "target": &"orbit_view",
 		"prop": "overview_zoom", "min": 0.5, "max": 1.5, "step": 0.05, "tip": "Zoom of the system view"},
 	{"group": "Camera", "id": "orbit_fly_in_seconds", "label": "Fly-in time", "target": &"map_screen",
 		"prop": "orbit_fly_in_seconds", "min": 0.5, "max": 6.0, "step": 0.1, "tip": "System view to orbit lock (s)"},
 	{"group": "Camera", "id": "planet_approach_seconds", "label": "Approach time", "target": &"map_screen",
 		"prop": "planet_approach_seconds", "min": 0.5, "max": 6.0, "step": 0.1, "tip": "Orbit lock to planet close-up (s)"},
 	# --- planet view and screen ---
-	{"group": "Planet view", "id": "spin_speed", "label": "Terra spin", "target": &"globe",
+	{"group": "Planet view", "id": "spin_speed", "preview": &"planet", "label": "Terra spin", "target": &"globe",
 		"prop": "spin_speed", "min": 0.0, "max": 1.0, "step": 0.01, "tip": "How fast Terra turns (radians/s)"},
 	{"group": "Planet view", "id": "grid_alpha", "label": "Lat/lon grid", "target": &"globe",
 		"prop": "grid_alpha", "min": 0.0, "max": 1.0, "step": 0.05,
@@ -126,7 +127,7 @@ const TUNERS := [
 	{"group": "Planet view", "id": "space_grid_opacity", "label": "Space grid", "target": &"map_screen",
 		"prop": "space_grid_opacity", "min": 0.0, "max": 1.0, "step": 0.05,
 		"tip": "Screen grid over the space views (applies on the next stage)"},
-	{"group": "Planet view", "id": "map_grid_opacity", "label": "Map grid", "target": &"map_screen",
+	{"group": "Planet view", "id": "map_grid_opacity", "preview": &"", "label": "Map grid", "target": &"map_screen",
 		"prop": "map_grid_opacity", "min": 0.0, "max": 1.0, "step": 0.05,
 		"tip": "Screen grid over the region and site maps (applies on the next stage)"},
 ]
