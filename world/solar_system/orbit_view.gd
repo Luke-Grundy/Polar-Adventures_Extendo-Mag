@@ -209,7 +209,7 @@ func setup(planets: Array[PlanetInfo], home_id: StringName, star_seed: int, star
 	_star.name = "Star"
 	_star.setup(int(star_world_diameter), star_seed)
 	_apply_sun_effects()
-	var settings := get_node_or_null("/root/Settings")
+	var settings := _settings_node()
 	if settings:
 		settings.changed.connect(func(key: StringName) -> void:
 			if String(key).begins_with("sun_"):
@@ -252,7 +252,7 @@ func setup(planets: Array[PlanetInfo], home_id: StringName, star_seed: int, star
 ## Which preset the sun flare shows now: the player's Settings choice (seed-driven = the shape
 ## this system's seed rolled, or the shape they picked), else the flare_shape export.
 func current_flare_shape() -> FlareShape:
-	var settings := get_node_or_null("/root/Settings")
+	var settings := _settings_node()
 	if sun_follow_settings and settings:
 		if settings.get_value(&"sun_flare_mode") == 1:   # Settings.FlareMode.PICK
 			return settings.get_value(&"sun_flare_shape")
@@ -260,9 +260,16 @@ func current_flare_shape() -> FlareShape:
 	return flare_shape
 
 
+## The Settings autoload, or null (tests, -s scripts). Looked up from the scene tree's root, so it
+## also works while this view is still being set up and is not in the tree yet.
+func _settings_node() -> Node:
+	var tree := Engine.get_main_loop() as SceneTree
+	return tree.root.get_node_or_null("Settings") if tree else null
+
+
 ## Turns the star's original Pixel Planets effects on or off (Settings, else the exports).
 func _apply_sun_effects() -> void:
-	var settings := get_node_or_null("/root/Settings")
+	var settings := _settings_node()
 	if sun_follow_settings and settings:
 		_star.set_effects(settings.get_value(&"sun_sunspots"), settings.get_value(&"sun_blobs"),
 				settings.get_value(&"sun_storms"))
