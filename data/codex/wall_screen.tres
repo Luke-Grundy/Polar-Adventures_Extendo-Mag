@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CodexPage" format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_block.gd" id="1_6cgwl"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_flow.gd" id="2_3m1ff"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_table.gd" id="3_o77dg"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_text.gd" id="4_gfxi4"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_bars.gd" id="5_iuv2j"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/codex_page.gd" id="6_eoh8q"]
+
+[sub_resource type="Resource" id="Resource_vysoh"]
+script = ExtResource("2_3m1ff")
+steps = PackedStringArray("SYSTEM: overview pose", "ORBIT: locked on Terra", "PLANET: 3D globe", "REGION: north pole map", "SITE: trail map, pick a crash site")
+heading = "Stages"
+
+[sub_resource type="Resource" id="Resource_1k1g1"]
+script = ExtResource("3_o77dg")
+columns = PackedStringArray("#", "Stage", "Node", "How it changes")
+rows = PackedStringArray("1 | SYSTEM | OrbitView | camera flight", "2 | ORBIT | OrbitView | camera flight", "3 | PLANET | PlanetGlobe | globe redrawn bigger", "4 | REGION | RegionMap.polar_image | cross-fade", "5 | SITE | RegionMap.site_image | cross-fade")
+heading = "Who draws each stage"
+
+[sub_resource type="Resource" id="Resource_impfo"]
+script = ExtResource("4_gfxi4")
+text = "Nothing is ever scaled. Each body's on-screen size = focal_px x true diameter / camera distance, and it is redrawn at that size with set_diameter(px). Every pixel on the screen is the same size."
+heading = "Pixel density rule"
+
+[sub_resource type="Resource" id="Resource_wsg0r"]
+script = ExtResource("5_iuv2j")
+labels = PackedStringArray("Polar map 288x288", "Site map 640x400")
+values = PackedFloat32Array(0.3, 1)
+unit = " s"
+color = "frost"
+heading = "Map build time"
+caption = "Built on worker threads as soon as the seed is known (RegionMap.prewarm)."
+
+[resource]
+script = ExtResource("6_eoh8q")
+id = &"wall_screen"
+title = "Wall screen stages"
+category = "World"
+order = 1
+team = "Planets & Terrain"
+updated = "2026-12-15"
+summary = "The control room's 400x300 wall screen narrows the landing site in five stages. REFINE moves forward, BACK steps back."
+blocks = Array[ExtResource("1_6cgwl")]([SubResource("Resource_vysoh"), SubResource("Resource_1k1g1"), SubResource("Resource_impfo"), SubResource("Resource_wsg0r")])
+files = PackedStringArray("ui/incident_report/map_screen.gd", "world/solar_system/orbit_view.gd", "world/solar_system/globe/planet_globe.gd", "world/solar_system/map/region_map.gd")

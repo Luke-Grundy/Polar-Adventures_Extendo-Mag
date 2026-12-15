@@ -28,6 +28,7 @@ One universal world seed (`WorldSeed` autoload) builds everything deterministica
 | 3D trail | `world/planets/terra/regions/polar_trail/trail_world_3d.tscn`, `world/render/` | `PixelWorldView` (640x360 SubViewport), `CameraRig` (Micro/Macro/Cabin), `PixelMaterials` |
 | Props/models | `assets/models/`, `world/props/` | `PropFactory` (drop `assets/models/props/<icon>.tscn`), `CrewModel`, rover.tscn, depot.tscn |
 | HUD | `ui/hud/trail_hud.tscn` | `TrailHud`: all text and popups live in the 640x120 band under the world view (at most `panel_max_rise` px over it) |
+| Systems codex | `ui/main_menu/codex/`, `data/codex/*.tres` | `CodexScreen` (main menu's Systems page, emits `closed`), `CodexPage` with blocks `CodexText` / `CodexTable` (`a \| b` rows) / `CodexBars` / `CodexFlow` (`Title: detail` steps) / `CodexStats`; look in `codex_look.tres` |
 | Shaders | `assets/shaders/` (Luke's toon/outline/water), `world/solar_system/shaders/` | only via `PixelMaterials` |
 | Fonts | `assets/fonts/`, `ui/theme/pixel_text_theme.tres` | Silkscreen 8 body (theme default), Press Start 2P 8 headings via type variations `Heading` / `HeadingButton`; native 8 px, no size overrides |
 | Debug launcher | `ui/main_menu/debug/` | `DebugLauncher` (main menu DEBUG, or F6), `DebugSession` (stub run, F7 camera F8 hold F9 relaunch F10 back), `DebugLaunchConfig` (saved to `user://debug_launch.tres`), HUD and wall-screen benches. New part = `Target` value + `TARGET_SCENES` entry; rebake with its `bake_debug_scenes.gd`, check with `debug_launcher_check.gd` |
@@ -127,5 +128,5 @@ Micro camera for the trail). When a feature visibly changes, re-run it and updat
 ## Working with Luke
 
 - Questions as multiple-choice cards. Playtest feedback arrives in chunks; route by area.
-- Open work: `docs/backlog.md`. When you ship, update your `docs/reports/<team>.md`.
+- Open work: `docs/backlog.md`. When you ship, update your `docs/reports/<team>.md` and your system's page in `data/codex/` (duplicate a page `.tres` to add one; run_checks validates them).
 - Keep this file under ~150 lines: edit the line that changed rather than appending.

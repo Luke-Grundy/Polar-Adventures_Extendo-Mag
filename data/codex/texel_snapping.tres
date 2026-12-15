@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="CodexPage" format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_block.gd" id="1_yersg"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_flow.gd" id="2_xpt0f"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_bars.gd" id="3_ptp80"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_table.gd" id="4_6uxnn"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/codex_page.gd" id="5_lxxb7"]
+
+[sub_resource type="Resource" id="Resource_j0vou"]
+script = ExtResource("2_xpt0f")
+steps = PackedStringArray("Snap: camera moves in whole texels", "Slide: picture shifted by the leftover fraction", "Clip: 642x362 render, 1 spare texel cut off")
+heading = "Two steps"
+
+[sub_resource type="Resource" id="Resource_go5ey"]
+script = ExtResource("3_ptp80")
+labels = PackedStringArray("Texel grid drift")
+values = PackedFloat32Array(0.04)
+unit = " texel"
+marker = 0.5
+marker_label = "half a texel"
+color = "mint"
+heading = "Snap error (worst case)"
+caption = "From float32 precision at kilometre coordinates."
+
+[sub_resource type="Resource" id="Resource_6py6k"]
+script = ExtResource("4_6uxnn")
+columns = PackedStringArray("Setting", "Default", "What it does")
+rows = PackedStringArray("zoom | 1 | whole steps, 1 = 48 px/m", "camera_distance | 2000 m | clears the tallest peaks", "smooth_subtexel_shift | on | off shows the raw snap", "clip_in_front | on | cuts ridges in front of the rover")
+heading = "PixelWorldView"
+
+[resource]
+script = ExtResource("5_lxxb7")
+id = &"texel_snapping"
+title = "Texel snapping"
+category = "Rendering"
+order = 1
+team = "Camera & Rendering"
+updated = "2026-12-15"
+summary = "The world renders at 640x360 and scales up without filtering. Texel snapping stops pixel art from swimming as the camera follows the rover."
+blocks = Array[ExtResource("1_yersg")]([SubResource("Resource_j0vou"), SubResource("Resource_go5ey"), SubResource("Resource_6py6k")])
+files = PackedStringArray("world/render/pixel_world_view.gd", "world/render/texel_shift.gdshader")

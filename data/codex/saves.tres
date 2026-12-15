@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="CodexPage" format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_block.gd" id="1_yi6pu"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_table.gd" id="2_ts86a"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_text.gd" id="3_3csev"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/codex_page.gd" id="4_coyhn"]
+
+[sub_resource type="Resource" id="Resource_8hedi"]
+script = ExtResource("2_ts86a")
+columns = PackedStringArray("Data", "Saved?", "On load")
+rows = PackedStringArray("World seed | yes | rebuilds map, terrain, rover wear", "Crew, role, season | yes | restored", "Supply totals | yes | re-stowed into bays", "events/quiz/narrative RNG state | yes, as strings | continues identically", "Trail map | no | regenerated from the seed", "Visited stops, current landmark | yes | restored")
+heading = "What is where"
+
+[sub_resource type="Resource" id="Resource_fne20"]
+script = ExtResource("3_3csev")
+text = "64-bit RNG states rounded through JSON numbers, so they are saved as strings (QA fix)."
+heading = "Why strings"
+
+[resource]
+script = ExtResource("4_coyhn")
+id = &"saves"
+title = "Game state and saves"
+category = "Trail"
+order = 1
+team = "Integration & Systems"
+updated = "2026-12-15"
+summary = "GameState holds the run. SaveSystem stores only the seed and generator states; everything else is rebuilt from the seed on load."
+blocks = Array[ExtResource("1_yi6pu")]([SubResource("Resource_8hedi"), SubResource("Resource_fne20")])
+files = PackedStringArray("core/game_state.gd", "core/save_system.gd")

@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="CodexPage" format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_block.gd" id="1_2bscq"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_table.gd" id="2_mmmjr"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_text.gd" id="3_2oxeb"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/codex_page.gd" id="4_ybp61"]
+
+[sub_resource type="Resource" id="Resource_mnagd"]
+script = ExtResource("2_mmmjr")
+columns = PackedStringArray("Group", "Values")
+rows = PackedStringArray("Drive | 8 wheels, 40 km/h, 0.12 fuel per km", "Life support | 5 seats, food 2, water 1.5, O2 0.2 per crew-day", "Power | 120 kWh battery, 6 kW heater, 60 km radio", "Worst wear | wheel 0.72, hull 0.8, battery 0.75")
+heading = "Expedition 8x8"
+
+[sub_resource type="Resource" id="Resource_ivoxc"]
+script = ExtResource("3_2oxeb")
+text = "These numbers are display-only. Nothing uses fuel or food while driving yet, and wear never changes during a run."
+heading = "Status"
+
+[resource]
+script = ExtResource("4_ybp61")
+id = &"rover_spec"
+title = "Rover spec and wear"
+category = "Rover"
+order = 1
+team = "Rover & Inventory"
+updated = "2026-12-15"
+summary = "RoverSpec describes a rover model. RoverCondition rolls each run's wheel, hull and battery wear from the world seed's rover stream."
+blocks = Array[ExtResource("1_2bscq")]([SubResource("Resource_mnagd"), SubResource("Resource_ivoxc")])
+files = PackedStringArray("systems/rover/rover_spec.gd", "systems/rover/rover_condition.gd")

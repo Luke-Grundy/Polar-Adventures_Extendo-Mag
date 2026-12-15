@@ -43,6 +43,22 @@ func _initialize() -> void:
 	_check(image_rect.encloses(PolarTerrain.region_rect(region)), "trail region fits on the polar map")
 	_check(GridRef.label(Vector2(236, 366)) == "F10", "grid refs: Frozen Sea is F10")
 
+	# Systems codex: every page in data/codex/ draws, and the screen lists each one.
+	var codex: Control = load("res://ui/main_menu/codex/codex_screen.tscn").instantiate()
+	root.add_child(codex)
+	await process_frame
+	_check(codex.pages.size() >= 10, "codex has its system pages (%d)" % codex.pages.size())
+	for page in codex.pages:
+		var page_problems: PackedStringArray = page.validate()
+		_check(page_problems.is_empty(), "codex page %s draws: %s" % [page.id, page_problems])
+		codex.show_page(page.id)
+		_check(codex.current == page and codex._blocks.get_child_count() == page.blocks.size(), "codex shows every block of " + String(page.id))
+	var closed := [false]
+	codex.closed.connect(func(): closed[0] = true)
+	codex.close()
+	_check(closed[0], "codex BACK emits closed")
+	codex.queue_free()
+
 	# Every landing site must reach the depot by always taking the first trail.
 	for site in region.trail_map.landing_sites():
 		var here: StringName = site.id

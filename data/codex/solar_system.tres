@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="CodexPage" format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_block.gd" id="1_7amad"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_flow.gd" id="2_wkdck"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_table.gd" id="3_kq34y"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_stats.gd" id="4_5ne4f"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_text.gd" id="5_or410"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/codex_page.gd" id="6_t7piv"]
+
+[sub_resource type="Resource" id="Resource_876av"]
+script = ExtResource("2_wkdck")
+steps = PackedStringArray("Kind: weighted pick", "Name: syllables", "Size: from kind", "Orbit: 46 to 190", "Period: r^1.5", "Phase: golden angle")
+heading = "Per planet"
+
+[sub_resource type="Resource" id="Resource_nyf2g"]
+script = ExtResource("3_kq34y")
+columns = PackedStringArray("Kind", "Drawn by")
+rows = PackedStringArray("EARTH_LIKE | pixel_planet.gdshader, samples the real terrain map", "Others (gas, ice, lava, ocean, islands, asteroid...) | Deep-Fold Pixel Planets, seeded", "Star | StarSprite")
+heading = "Planet kinds"
+
+[sub_resource type="Resource" id="Resource_3xrb3"]
+script = ExtResource("4_5ne4f")
+values = PackedStringArray("4-6", "1", "46-190")
+labels = PackedStringArray("planets", "landable", "orbit radius px")
+
+[sub_resource type="Resource" id="Resource_1y6ku"]
+script = ExtResource("5_or410")
+text = "Constants at the top of solar_system_gen.gd: PLANET_COUNT, INNER_ORBIT, OUTER_ORBIT, INNER_PERIOD_S, KIND_WEIGHTS, KIND_SIZE, SYLLABLES."
+heading = "Tunables"
+
+[resource]
+script = ExtResource("6_t7piv")
+id = &"solar_system"
+title = "Seeded solar system"
+category = "World"
+order = 2
+team = "Planets & Terrain"
+updated = "2026-12-15"
+summary = "SolarSystemGen picks 4 to 6 planets from the seed. Terra, the landable planet, is always there. Smaller planets orbit closer to the star."
+blocks = Array[ExtResource("1_7amad")]([SubResource("Resource_876av"), SubResource("Resource_nyf2g"), SubResource("Resource_3xrb3"), SubResource("Resource_1y6ku")])
+files = PackedStringArray("world/solar_system/solar_system_gen.gd", "world/solar_system/planet_sprite.gd", "world/solar_system/pixel_planets/")
