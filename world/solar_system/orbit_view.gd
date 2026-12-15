@@ -94,14 +94,15 @@ const KM_PER_UNIT := 12742.0 / 22.0
 var approach_zoom := 1.0
 
 @export_group("Asteroid belt")
-## Rocks in the belt (seeded from the "asteroids" stream). The belt sits in the orbit gap
-## just inside the home planet (see AsteroidBelt).
-@export var belt_rocks := 240
+## Rocks in the belt (seeded from the "asteroids" stream). The belt sits outside every
+## planet's orbit (Luke, Dec 15; see AsteroidBelt).
+@export var belt_rocks := 360
 ## A rock's true size range in system units (Terra is 22 across), so they come out 1-3 px.
 @export var belt_rock_size := Vector2(0.15, 0.6)
-## How much of the orbit gap the belt fills (0..1), and how far rocks stray above or below
-## the orbit plane (system units).
-@export_range(0.1, 1.0) var belt_width := 0.55
+## Space between the outermost planet's edge and the belt's inner edge, and the belt's width
+## (system units). Then how far rocks stray above or below the orbit plane (system units).
+@export var belt_gap := 18.0
+@export var belt_band := 22.0
 @export var belt_thickness := 1.5
 ## Rocks are never drawn bigger than this (px), and rocks closer to the camera than this
 ## (system units) are skipped, so no asteroid ever looms in front of the camera.
@@ -218,7 +219,7 @@ func setup(planets: Array[PlanetInfo], home_id: StringName, star_seed: int, star
 	else:
 		rng = RandomNumberGenerator.new()
 		rng.seed = hash("asteroids")
-	_belt.build(planets, _home, rng, belt_rocks, belt_rock_size, belt_width, belt_thickness)
+	_belt.build(planets, rng, belt_rocks, belt_rock_size, belt_gap, belt_band, belt_thickness)
 	_path_back = OrbitPathDraw.new()
 	_path_back.name = "OrbitPathBack"
 	_path_back.z_index = Z_PATH_BACK

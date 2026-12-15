@@ -8,11 +8,10 @@ extends RefCounted
 ## asteroids"). From an orbit lock the belt is a scatter of 1-3 px specks; from the overview it
 ## is a faint ring.
 ##
-## Where it sits: in the gap just inside the home planet's orbit (between it and the next planet
-## in), so it shows between the home planet and the star and the orbit camera, which sits
-## outside the home orbit, never flies through it. If the home planet is the innermost, the
-## belt goes in the gap outside it.
-##
+## Where it sits: outside every planet's orbit (Luke, Dec 15: "the asteroid belt should be outside
+## of any orbiting planets for now"). Its inner edge is [param gap] system units beyond the
+## outermost planet's edge, and it is [param band] units wide, so no orbit camera ever sits in it.
+
 ## Seeded: the world seed's "asteroids" stream picks every rock's orbit, size, height and colour.
 ##
 ## This only holds the rocks and does the maths. OrbitView projects them each frame and hands
@@ -31,28 +30,15 @@ var center_radius := 0.0
 var half_width := 0.0
 
 
-## Build the belt for [param planets] (inner to outer) around [param home].
+## Build the belt for [param planets] (inner to outer).
 ## [param count] rocks, true sizes in [param size_range] (system units; Terra is 22 across).
-func build(planets: Array[PlanetInfo], home: PlanetInfo, rng: RandomNumberGenerator,
-		count: int, size_range: Vector2, width_of_gap: float, thickness: float) -> void:
-	var slot := planets.find(home)
-	var inner := 0.0
-	var outer := 0.0
-	if slot > 0:
-		inner = planets[slot - 1].orbit_radius + planets[slot - 1].size_px * 0.5
-		outer = home.orbit_radius - home.size_px * 0.5
-	elif planets.size() > 1:
-		inner = home.orbit_radius + home.size_px * 0.5
-		outer = planets[1].orbit_radius - planets[1].size_px * 0.5
-	else:
-		inner = home.orbit_radius * 0.6
-		outer = home.orbit_radius * 0.8
-	if outer < inner:
-		var mid := (inner + outer) * 0.5
-		inner = mid - 2.0
-		outer = mid + 2.0
-	center_radius = (inner + outer) * 0.5
-	half_width = (outer - inner) * 0.5 * width_of_gap
+func build(planets: Array[PlanetInfo], rng: RandomNumberGenerator, count: int,
+		size_range: Vector2, gap: float, band: float, thickness: float) -> void:
+	var edge := 0.0      # outermost reach of any planet
+	for p in planets:
+		edge = maxf(edge, p.orbit_radius + p.size_px * 0.5)
+	half_width = maxf(0.5, band * 0.5)
+	center_radius = edge + gap + half_width
 	var inner_period := SolarSystemGen.INNER_PERIOD_S
 	for i in count:
 		# a soft band: most rocks near the middle of the belt
