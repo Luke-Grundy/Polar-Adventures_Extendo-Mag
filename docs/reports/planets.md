@@ -112,3 +112,13 @@ Run `godot --headless --path . --import` first after pulling, so new class names
 - New region = new folder under `world/planets/<planet>/regions/`, add it to `planet.tres`
   `regions`, keep its area off the others (run_checks checks overlaps, goals and a full 3D run).
 - Open: the fuel cache reuses the depot model; the event deck and quiz are the polar trail's.
+
+## Planet lighting (Dec 15, issue #69)
+- Planets are lit from where the sun really is in 3D: full disc with the sun behind the camera,
+  half, crescent, then a backlit night side with a rim of light. In front of the sun: dark disc,
+  rim, and the sun's corona round the silhouette; the lens flare fades by the share covered.
+- Rim colour = the planet's atmosphere colour (sun tint for airless bodies). Asteroids get no rim
+  (not round). The PLANET stage close-up eases to at least `planet_stage_min_z` front light so the
+  surface stays readable.
+- Settings > Visuals > Planets: Planet light (Real sun / Classic) and Eclipse rim.
+- Planet-to-planet shadows: not built, hook in the team README.

@@ -38,6 +38,8 @@ func _ready() -> void:
 	%SunStorms.toggled.connect(func(on): _write(&"sun_storms", on))
 	%StarfieldMode.item_selected.connect(func(i): _write(&"starfield_mode", i))
 	%StarfieldStyle.item_selected.connect(func(i): _write(&"starfield_style", i))
+	%PlanetLightMode.item_selected.connect(func(i): _write(&"planet_light_mode", i))
+	%PlanetRimLight.toggled.connect(func(on): _write(&"planet_rim_light", on))
 	%TravelCamera.item_selected.connect(func(i): _write(&"travel_camera", i))
 	%MicroZoom.item_selected.connect(func(i): _write(&"micro_zoom", i + 1))
 	%TextSpeed.item_selected.connect(func(i): _write(&"text_speed", _settings.TEXT_SPEEDS.values()[i]))
@@ -66,6 +68,8 @@ func _write(key: StringName, value: Variant) -> void:
 		%SunFlareShape.disabled = value != 1   # the shape list only matters when picking
 	if key == &"starfield_mode":
 		%StarfieldStyle.disabled = value != 1
+	if key == &"planet_light_mode":
+		%PlanetRimLight.disabled = value != 0   # the rim only exists with real sun light
 	if key == &"seed_mode" or key == &"locked_seed":
 		_refresh_seed_hint()
 
@@ -78,6 +82,7 @@ func _fill_options() -> void:
 	_items(%SunFlareShape, OrbitView.FlareShape.keys().map(func(k: String) -> String: return k.capitalize()))
 	_items(%StarfieldMode, ["Seed driven", "Pick style"])
 	_items(%StarfieldStyle, Array(Starfield.style_names()))
+	_items(%PlanetLightMode, ["Real sun", "Classic"])
 	_items(%TravelCamera, ["Micro (close)", "Macro (wide)"])
 	_items(%MicroZoom, ["1  (48 px/m)", "2  (24 px/m)", "3  (16 px/m)", "4  (12 px/m)"])
 	_items(%TextSpeed, _settings.TEXT_SPEEDS.keys())
@@ -100,6 +105,9 @@ func _refresh() -> void:
 	%StarfieldMode.selected = _settings.get_value(&"starfield_mode")
 	%StarfieldStyle.selected = _settings.get_value(&"starfield_style")
 	%StarfieldStyle.disabled = _settings.get_value(&"starfield_mode") != 1
+	%PlanetLightMode.selected = _settings.get_value(&"planet_light_mode")
+	%PlanetRimLight.button_pressed = _settings.get_value(&"planet_rim_light")
+	%PlanetRimLight.disabled = _settings.get_value(&"planet_light_mode") != 0
 	%TravelCamera.selected = _settings.get_value(&"travel_camera")
 	%MicroZoom.selected = clampi(_settings.get_value(&"micro_zoom") - 1, 0, 3)
 	%TextSpeed.selected = maxi(0, _settings.TEXT_SPEEDS.values().find(_settings.get_value(&"text_speed")))
@@ -207,6 +215,14 @@ func build_default_nodes() -> void:
 	stars_mode.tooltip_text = "Seed driven: each solar system rolls its own star sky"
 	_row(stars, "Stars", stars_mode)
 	_row(stars, "Star style", _unique(OptionButton.new(), "StarfieldStyle"))
+
+	var planets := _section(visuals, "Planets", "PLANETS")
+	var light_mode: OptionButton = _unique(OptionButton.new(), "PlanetLightMode")
+	light_mode.tooltip_text = "Real sun: lit from where the sun really is (phases, night sides)"
+	_row(planets, "Planet light", light_mode)
+	var rim: CheckBox = _unique(CheckBox.new(), "PlanetRimLight")
+	rim.tooltip_text = "Glowing edge when the sun is behind a planet, corona in an eclipse"
+	_row(planets, "Eclipse rim", rim)
 
 	var gameplay := _section(general, "Gameplay", "GAMEPLAY")
 	_row(gameplay, "Driving camera", _unique(OptionButton.new(), "TravelCamera"))
