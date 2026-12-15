@@ -260,6 +260,8 @@ func setup(planets: Array[PlanetInfo], home_id: StringName, star_seed: int, star
 	_home_globe.name = "Home"
 	_home_globe.setup(_home, maxi(8, _home.size_px))
 	add_child(_home_globe)
+	# start building the sharper surface map for the PLANET stage now, so it is ready on arrival
+	_home_globe.prewarm_detail(approach_diameter)
 	_flare = LensFlareDraw.new()
 	_flare.name = "LensFlare"
 	_flare.z_index = Z_FLARE
