@@ -12,7 +12,7 @@
 - Wall screen: SYSTEM and ORBIT are one `OrbitView` (overview pose -> fly_in -> lock), so the
   look never switches renderer. Depth order comes from camera distance; the star hides the far
   orbit by draw order (OrbitPathBack under it, OrbitPathFront over it). Trail = `OrbitTrailDraw`
-  (1 px raster, Bayer-dithered levels, wind gusts). `AsteroidBelt` = seeded 3D belt inside the home orbit, sized by distance (replaced the AsteroidDrift edge rocks, Dec 15; occluded by planets, sub-px rocks fade). The PLANET stage is the approach pose of the same OrbitView: the home globe stays, everything else fades, rocket + grid come in, drag spins it.
+  (1 px raster, Bayer-dithered levels, wind gusts). `AsteroidBelt` = seeded 3D belt outside every planet orbit (Luke, Dec 15), sized by distance (replaced the AsteroidDrift edge rocks, Dec 15; occluded by planets, sub-px rocks fade). The PLANET stage is the approach pose of the same OrbitView: the home globe stays, everything else fades, rocket + grid come in, drag spins it.
 - Every Deep-Fold type is a `PlanetInfo.Look` (BARREN, GAS_GIANT, LAVA, ICE, DRY, OCEAN, ISLANDS,
   ASTEROID) mapped in `PlanetSprite.DEEP_FOLD_SCENES`; `solar_system_check.gd` checks each one
   comes up across seeds. Luke intends to visit every planet later: `OrbitView.setup(home_id)`
