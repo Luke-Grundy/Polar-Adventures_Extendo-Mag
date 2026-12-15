@@ -107,6 +107,9 @@ var approach_zoom := 1.0
 ## (system units) are skipped, so no asteroid ever looms in front of the camera.
 @export var belt_max_px := 3
 @export var belt_min_distance := 10.0
+## Rocks smaller than this on screen (px) are not drawn at all; between this and 1 px they are
+## one faint pixel (fainter the smaller), so the belt thins out smoothly with distance.
+@export_range(0.05, 1.0) var belt_min_px := 0.2
 
 @export_group("Bodies")
 ## The star's true diameter in system-map units (the system map draws it at this many px).
@@ -592,23 +595,42 @@ func _update() -> void:
 
 
 ## Asteroid belt rocks: projected like the planets, sized from their true size and distance,
-## split behind / in front of the star like the orbit dots.
+## split behind / in front of the star like the orbit dots. Rocks hidden behind a planet are
+## left out (the rocks are drawn on one layer per side of the star, so draw order alone can't
+## hide them). Sub-pixel rocks are passed with their fractional size and drawn faint.
 func _update_belt(project: Callable, cam: Vector3, focal: float, star: Vector3, alpha: float) -> void:
 	var back := PackedVector4Array()
 	var front := PackedVector4Array()
 	if alpha > 0.01:
+		# planets that can hide rocks: Vector4(screen x, screen y, radius px, camera distance)
+		var blockers := PackedVector4Array()
+		for p: PlanetInfo in _screen:
+			var b: Vector3 = _screen[p]
+			if b.z >= 1.0:
+				blockers.append(Vector4(b.x, b.y, b.z, camera_distance(p.id)))
+		var max_x := screen_center.x * 2.0 + 4.0
+		var max_y := screen_center.y * 2.0 + 4.0
 		for i in _belt.count():
 			var world := _belt.position(i, _time)
 			var dist := world.distance_to(cam)
 			if dist < belt_min_distance:
 				continue
-			var q: Vector3 = project.call(world)
-			if q.z <= 0.0 or q.x < -4 or q.y < -4 or q.x > screen_center.x * 2 + 4 or q.y > screen_center.y * 2 + 4:
-				continue
 			var px := focal * _belt.sizes[i] / dist
-			if px < 0.25:
+			if px < belt_min_px:
 				continue      # too far to see
-			var rock := Vector4(q.x, q.y, clampf(roundf(px), 1.0, float(belt_max_px)), _belt.shades[i])
+			var q: Vector3 = project.call(world)
+			if q.z <= 0.0 or q.x < -4.0 or q.y < -4.0 or q.x > max_x or q.y > max_y:
+				continue
+			var pos := Vector2(q.x, q.y)
+			var hidden := false
+			for b in blockers:
+				if dist > b.w and pos.distance_to(Vector2(b.x, b.y)) < b.z:
+					hidden = true
+					break
+			if hidden:
+				continue
+			var size := minf(px, float(belt_max_px)) if px >= 1.0 else px
+			var rock := Vector4(q.x, q.y, size, _belt.shades[i])
 			if star.z > 0.0 and q.z > star.z:
 				back.append(rock)
 			else:

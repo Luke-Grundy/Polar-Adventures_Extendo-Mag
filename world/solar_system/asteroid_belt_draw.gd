@@ -6,7 +6,9 @@ extends Node2D
 ## under it) and AsteroidsFront (nearer rocks, over it).
 ##
 ## Rocks are Vector4(screen x, screen y, size px, shade 0..1). Each is a little pixel blob on
-## whole screen pixels: lit side light, far side dark, from the star's direction.
+## whole screen pixels: lit side light, far side dark, from the star's direction. A rock smaller
+## than one pixel (size < 1) is a single pixel that fades with its size, so far rocks thin out
+## into a faint dust ring instead of popping in and out at a cut-off distance.
 
 ## Rock colours from dark to light; a rock's shade picks where it sits between them.
 @export var dark_color := Color("5a5262")
@@ -25,10 +27,12 @@ func show_rocks(rocks: PackedVector4Array, star_position: Vector2) -> void:
 
 func _draw() -> void:
 	for r in _rocks:
-		var px := int(r.z)
+		var px := int(roundf(r.z))
 		var base := Vector2(r.x, r.y).floor()
 		var body := dark_color.lerp(mid_color, 0.4 + r.w * 0.6)
 		if px <= 1:
+			# sub-pixel rocks: one pixel, as opaque as the share of it the rock would cover
+			body.a *= clampf(r.z, 0.0, 1.0)
 			draw_rect(Rect2(base, Vector2.ONE), body)
 			continue
 		var lit := mid_color.lerp(light_color, r.w)
