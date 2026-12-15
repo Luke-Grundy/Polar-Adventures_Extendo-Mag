@@ -48,6 +48,8 @@ const SETTINGS := {
 	&"planet_light_mode": ["display", PlanetLightMode.SUN],
 	## Rim light through a backlit planet's edge, and the sun's corona round it in an eclipse.
 	&"planet_rim_light": ["display", true],
+	## Settings > Visuals sliders: VisualTuning tuner id -> value. Only moved sliders are saved.
+	&"visual_tuning": ["visuals", {}],
 	# --- gameplay ---
 	## Camera while the rover drives: 0 = Micro (close iso), 1 = Macro (wide). CameraRig.Mode values.
 	&"travel_camera": ["gameplay", 1],
@@ -105,6 +107,17 @@ func set_value(key: StringName, value: Variant) -> void:
 	save_settings()
 	_apply(key)
 	changed.emit(key)
+
+
+## Sets one Settings > Visuals slider (VisualTuning tuner id); null puts it back to the
+## feature's own value. Saved and applied live like any setting.
+func set_tuning(id: String, value: Variant) -> void:
+	var tuning: Dictionary = get_value(&"visual_tuning").duplicate()
+	if value == null:
+		tuning.erase(id)
+	else:
+		tuning[id] = value
+	set_value(&"visual_tuning", tuning)
 
 
 ## Puts every setting back to its default (saved and applied).
@@ -173,6 +186,8 @@ func _apply(key: StringName) -> void:
 			if debug and debug.has_method("set_enabled"):
 				# --debug-mode on the command line still wins
 				debug.set_enabled(get_value(&"debug_overlay") or debug.from_command_line)
+		&"visual_tuning":
+			VisualTuning.apply_all()
 		# gameplay and seed settings are read when a run starts (trail world, main menu Play)
 
 

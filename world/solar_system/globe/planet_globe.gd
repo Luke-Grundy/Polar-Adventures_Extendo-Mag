@@ -147,6 +147,7 @@ static var _detail_mutex := Mutex.new()
 func setup(p_planet: PlanetInfo, p_diameter: int) -> void:
 	planet = p_planet
 	diameter = p_diameter
+	VisualTuning.attach(self, &"globe")   # Settings > Visuals sliders
 	for child in get_children():
 		child.free()
 	@warning_ignore("integer_division")

@@ -150,6 +150,7 @@ func _ready() -> void:
 	region = planet.regions[0] if planet else null
 	if not has_node("Content"):
 		build_default_nodes()
+	VisualTuning.attach(self, &"map_screen")   # Settings > Visuals sliders
 	_starfield = get_node_or_null(^"Starfield")
 	if _starfield:
 		_starfield.size = SIZE

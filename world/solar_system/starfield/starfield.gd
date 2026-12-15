@@ -45,6 +45,16 @@ const SHADER := preload("res://world/solar_system/starfield/starfield.gdshader")
 ## Where the view's centre is (the camera's aim point on screen).
 @export var screen_center := Vector2(200, 150)
 
+@export_group("Player tuning")
+## Multipliers on whichever style is showing (Settings > Visuals > Stars sliders; 1 = as the
+## preset has it). Tune a preset itself in its .tres instead.
+@export_range(0.0, 2.5) var star_density_scale := 1.0
+@export_range(0.0, 2.5) var dust_density_scale := 1.0
+@export_range(0.0, 2.0) var nebula_strength_scale := 1.0
+@export_range(0.0, 2.0) var spike_length_scale := 1.0
+@export_range(0.0, 4.0) var twinkle_share_scale := 1.0
+@export_range(0.0, 4.0) var twinkle_speed_scale := 1.0
+
 ## Seed for this sky (star positions, nebula band, seeded style). Set with set_sky_seed().
 var sky_seed := 0
 var _seeded_style := Style.NEBULA_DRIFT
@@ -64,6 +74,7 @@ func _ready() -> void:
 		settings.changed.connect(func(key: StringName):
 			if key == &"starfield_mode" or key == &"starfield_style":
 				_apply_style())
+	VisualTuning.attach(self, &"starfield")
 	_apply_style()
 
 
@@ -128,11 +139,24 @@ func _ensure_material() -> void:
 	material = _mat
 
 
+## VisualTuning calls this after setting the player's slider values.
+func _on_visual_tuning() -> void:
+	_apply_style()
+
+
 func _apply_style() -> void:
 	if not is_inside_tree() and _mat == null:
 		return
 	_ensure_material()
-	style_resource().apply_to(_mat)
+	var st := style_resource()
+	st.apply_to(_mat)
+	# player tuning multipliers on top of the preset
+	_mat.set_shader_parameter("star_density", clampf(st.star_density * star_density_scale, 0.0, 1.0))
+	_mat.set_shader_parameter("dust_density", clampf(st.dust_density * dust_density_scale, 0.0, 1.0))
+	_mat.set_shader_parameter("nebula_strength", clampf(st.nebula_strength * nebula_strength_scale, 0.0, 1.0))
+	_mat.set_shader_parameter("spike_length", roundi(st.spike_length * spike_length_scale))
+	_mat.set_shader_parameter("twinkle_share", clampf(st.twinkle_share * twinkle_share_scale, 0.0, 1.0))
+	_mat.set_shader_parameter("twinkle_speed", st.twinkle_speed * twinkle_speed_scale)
 	_mat.set_shader_parameter("sky_focal_px", sky_focal_px)
 	_mat.set_shader_parameter("cell_px", cell_px)
 	_mat.set_shader_parameter("dust_cell_px", dust_cell_px)

@@ -329,6 +329,7 @@ func setup(planets: Array[PlanetInfo], home_id: StringName, star_seed: int, star
 	_flare.name = "LensFlare"
 	_flare.z_index = Z_FLARE
 	add_child(_flare)
+	VisualTuning.attach(self, &"orbit_view")   # Settings > Visuals sliders
 	_update()
 
 

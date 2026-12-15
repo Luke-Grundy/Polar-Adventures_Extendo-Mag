@@ -47,6 +47,11 @@ func _initialize() -> void:
 		flares[Seeds.rng(sd * 7919 + 1, "sun_flare").randi_range(OrbitView.FlareShape.X_STAR, OrbitView.FlareShape.RING_SPIKES)] = true
 	if flares.size() != OrbitView.FLARE_SHAPE_FILES.size():
 		failures.append("seeded sun flare only picked %d of %d shapes" % [flares.size(), OrbitView.FLARE_SHAPE_FILES.size()])
+	# every Settings > Visuals slider points at a real number on its target
+	for t in VisualTuning.TUNERS:
+		var v = VisualTuning.default_value(t)
+		if not (v is float or v is int):
+			failures.append("visual tuner %s: %s.%s is not a number" % [t.id, t.target, t.prop])
 	# every starfield preset loads, and the seeded sky lands on every preset across seeds
 	for key in Starfield.STYLE_FILES:
 		if not load(Starfield.STYLE_FILES[key]) is StarfieldStyle:

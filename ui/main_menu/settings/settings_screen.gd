@@ -14,6 +14,8 @@ const HOLO := Color(0.55, 0.9, 1.0)
 @export var panel_rect := Rect2(150, 40, 340, 400)
 
 var _settings: Node
+## VisualTuning tuner id -> its HSlider on the Visuals tab.
+var _sliders := {}
 ## True while the controls are being filled from Settings (so they don't write back).
 var _filling := false
 
@@ -26,6 +28,7 @@ func _ready() -> void:
 		push_warning("SettingsScreen: no Settings autoload")
 		return
 	_fill_options()
+	_build_tuner_rows()
 	_refresh()
 	%WindowMode.item_selected.connect(func(i): _write(&"window_mode", i))
 	%WindowScale.item_selected.connect(func(i): _write(&"window_scale", _settings.WINDOW_SCALES[i]))
@@ -48,6 +51,7 @@ func _ready() -> void:
 	%UseLastSeed.pressed.connect(_lock_last_seed)
 	%DebugOverlay.toggled.connect(func(on): _write(&"debug_overlay", on))
 	%ResetButton.pressed.connect(func(): _settings.reset_to_defaults(); _refresh())
+	%ResetVisuals.pressed.connect(func(): _settings.set_value(&"visual_tuning", {}); _refresh())
 	%BackButton.pressed.connect(func(): back_requested.emit())
 	%BackButton.grab_focus.call_deferred()
 
@@ -114,6 +118,7 @@ func _refresh() -> void:
 	%LockSeed.button_pressed = _settings.get_value(&"seed_mode") == 1
 	%LockedSeed.text = _settings.get_value(&"locked_seed")
 	%DebugOverlay.button_pressed = _settings.get_value(&"debug_overlay")
+	_refresh_tuners()
 	_filling = false
 	_refresh_seed_hint()
 
@@ -184,7 +189,7 @@ func build_default_nodes() -> void:
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(tabs)
 	var general := _tab(tabs, "General")
-	var visuals := _tab(tabs, "Visuals")
+	var visuals := _tab(tabs, "Visuals", true)
 
 	var display := _section(general, "Display", "DISPLAY")
 	_row(display, "Window", _unique(OptionButton.new(), "WindowMode"))
@@ -223,6 +228,18 @@ func build_default_nodes() -> void:
 	var rim: CheckBox = _unique(CheckBox.new(), "PlanetRimLight")
 	rim.tooltip_text = "Glowing edge when the sun is behind a planet, corona in an eclipse"
 	_row(planets, "Eclipse rim", rim)
+	# every tuner slider (VisualTuning.TUNERS) is built into Tuners when the screen opens,
+	# one subcategory heading per group, so a new tuner needs no scene edit
+	var tuners := VBoxContainer.new()
+	tuners.name = "Tuners"
+	tuners.unique_name_in_owner = true
+	tuners.add_theme_constant_override("separation", 4)
+	visuals.add_child(tuners)
+	var reset_visuals: Button = _unique(Button.new(), "ResetVisuals")
+	reset_visuals.text = "Reset sliders"
+	reset_visuals.tooltip_text = "Put every slider above back to the game's own values"
+	reset_visuals.size_flags_horizontal = Control.SIZE_SHRINK_END
+	visuals.add_child(reset_visuals)
 
 	var gameplay := _section(general, "Gameplay", "GAMEPLAY")
 	_row(gameplay, "Driving camera", _unique(OptionButton.new(), "TravelCamera"))
@@ -262,12 +279,79 @@ func build_default_nodes() -> void:
 
 
 ## One settings tab (its node name is the tab's title); returns the column to fill.
-func _tab(tabs: TabContainer, title: String) -> VBoxContainer:
+## [param scroll]: the tab scrolls (a ScrollContainer named after the tab holding "Rows").
+func _tab(tabs: TabContainer, title: String, scroll := false) -> VBoxContainer:
 	var page := VBoxContainer.new()
-	page.name = title
 	page.add_theme_constant_override("separation", 4)
-	tabs.add_child(page)
+	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if not scroll:
+		page.name = title
+		tabs.add_child(page)
+		return page
+	var scroller := ScrollContainer.new()
+	scroller.name = title
+	scroller.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	tabs.add_child(scroller)
+	page.name = "Rows"
+	scroller.add_child(page)
 	return page
+
+
+# --- Visuals sliders (VisualTuning.TUNERS) ------------------------------------------------------
+
+## Builds one slider row per tuner under a heading per group, in list order.
+func _build_tuner_rows() -> void:
+	var holder: VBoxContainer = %Tuners
+	for child in holder.get_children():
+		child.queue_free()
+	_sliders.clear()
+	var grids := {}
+	for t: Dictionary in VisualTuning.TUNERS:
+		if not grids.has(t.group):
+			var label := Label.new()
+			label.text = String(t.group).to_upper()
+			label.theme_type_variation = &"Heading"
+			holder.add_child(label)
+			var grid := GridContainer.new()
+			grid.columns = 2
+			grid.add_theme_constant_override("h_separation", 8)
+			grid.add_theme_constant_override("v_separation", 2)
+			holder.add_child(grid)
+			grids[t.group] = grid
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 4)
+		var slider := HSlider.new()
+		slider.min_value = t.min
+		slider.max_value = t.max
+		slider.step = t.step
+		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		slider.tooltip_text = t.tip
+		var value_label := Label.new()
+		value_label.custom_minimum_size = Vector2(34, 0)
+		value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		row.add_child(slider)
+		row.add_child(value_label)
+		_row(grids[t.group], t.label, row)
+		slider.value_changed.connect(func(v: float) -> void:
+			value_label.text = _tuner_text(t, v)
+			if not _filling:
+				_settings.set_tuning(t.id, v))
+		_sliders[t.id] = slider
+
+
+func _refresh_tuners() -> void:
+	for t: Dictionary in VisualTuning.TUNERS:
+		var slider: HSlider = _sliders.get(t.id)
+		if slider:
+			slider.value = VisualTuning.current_value(t)
+			slider.value_changed.emit(slider.value)   # label text (writes nothing while filling)
+
+
+func _tuner_text(t: Dictionary, v: float) -> String:
+	if float(t.step) >= 1.0:
+		return str(roundi(v))
+	return ("%.2f" % v) if float(t.step) < 0.1 else ("%.1f" % v)
 
 
 ## A heading label and a two-column grid (label, control) under it; returns the grid.
