@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="CodexPage" format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_block.gd" id="1_fovmt"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_table.gd" id="2_66etp"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_flow.gd" id="3_e123t"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/codex_page.gd" id="4_7oiwv"]
+
+[sub_resource type="Resource" id="Resource_v6qxg"]
+script = ExtResource("2_66etp")
+columns = PackedStringArray("Piece", "Where", "Count")
+rows = PackedStringArray("Fixed copy | data/narrative/narrative.tres | 4 groups", "Landmark text | data/landmark_templates/ | 15 templates", "Travel events | polar_trail/event_deck.tres | 24 events", "Quiz | polar_trail/question_bank.tres | 32 questions")
+heading = "Where words live"
+
+[sub_resource type="Resource" id="Resource_3kubj"]
+script = ExtResource("3_e123t")
+steps = PackedStringArray("Description: place, no neighbours named", "Role note: wildlife, fossils or repairs", "Trails onward: from the real map")
+heading = "Arrival text"
+
+[sub_resource type="Resource" id="Resource_hx7oj"]
+script = ExtResource("2_66etp")
+columns = PackedStringArray("Token", "Becomes")
+rows = PackedStringArray("{leader} | the player\'s name", "{crew} | one other crew member, seeded", "{role} | the player\'s role", "{place}, {grid} | stop name and grid ref", "{terrain} | the stop\'s ground")
+heading = "Tokens"
+
+[resource]
+script = ExtResource("4_7oiwv")
+id = &"narrative"
+title = "Narrative text"
+category = "Story"
+team = "Narrative & Science"
+updated = "2026-12-15"
+summary = "All game words come from data in one voice: field journal, short. 60 to 90 words per place, one checkable Arctic fact."
+blocks = Array[ExtResource("1_fovmt")]([SubResource("Resource_v6qxg"), SubResource("Resource_3kubj"), SubResource("Resource_hx7oj")])
+files = PackedStringArray("systems/narrative/narrative_fill.gd", "data/narrative/narrative.tres")

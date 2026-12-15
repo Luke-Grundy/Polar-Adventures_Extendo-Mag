@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="CodexPage" format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_block.gd" id="1_yxdrd"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_flow.gd" id="2_kkmg8"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_stats.gd" id="3_73fpu"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_text.gd" id="4_j6tvb"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/codex_page.gd" id="5_a5npx"]
+
+[sub_resource type="Resource" id="Resource_xkkdf"]
+script = ExtResource("2_kkmg8")
+steps = PackedStringArray("Status: heading, supplies, event", "Panel: title, body, choices")
+heading = "Band contents"
+
+[sub_resource type="Resource" id="Resource_syfry"]
+script = ExtResource("3_73fpu")
+values = PackedStringArray("640x120", "40 px", "0 px")
+labels = PackedStringArray("band size", "max rise", "longest today")
+
+[sub_resource type="Resource" id="Resource_5tp5m"]
+script = ExtResource("4_j6tvb")
+text = "Long text may rise up to panel_max_rise over the world view. run_checks opens the route choice and every landmark template and fails if text is cut or rises too far."
+
+[resource]
+script = ExtResource("5_a5npx")
+id = &"trail_hud"
+title = "Trail HUD band"
+category = "Trail"
+order = 2
+team = "Integration & Systems"
+updated = "2026-12-15"
+summary = "All trail text lives in the 640x120 band under the 640x360 world view, so the cabin shot at stops stays clear."
+blocks = Array[ExtResource("1_yxdrd")]([SubResource("Resource_xkkdf"), SubResource("Resource_syfry"), SubResource("Resource_5tp5m")])
+files = PackedStringArray("ui/hud/trail_hud.tscn", "ui/hud/trail_hud.gd")

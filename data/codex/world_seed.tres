@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="CodexPage" format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_block.gd" id="1_5myjf"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_flow.gd" id="2_bu5m4"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_table.gd" id="3_eeqrm"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_text.gd" id="4_m6vyl"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_stats.gd" id="5_wqcta"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/codex_page.gd" id="6_3vxnv"]
+
+[sub_resource type="Resource" id="Resource_4sc1r"]
+script = ExtResource("2_bu5m4")
+steps = PackedStringArray("World seed: number or word", "Seeds.derive: SplitMix64 mix", "Stream seed: one per system", "RandomNumberGenerator: WorldSeed.rng(stream)")
+heading = "How a stream seed is made"
+
+[sub_resource type="Resource" id="Resource_8l12h"]
+script = ExtResource("3_eeqrm")
+columns = PackedStringArray("Stream", "Drives")
+rows = PackedStringArray("solar_system | planet count, kinds, names, orbits", "planet:<id> | each planet\'s look", "terrain:<id>, scatter:<id> | trail ground and props", "trail_map | crash sites, points of interest, trails", "report | incident report number", "events, quiz, narrative | travel events, quiz order, crew lines", "rover | wheel, hull, battery wear, call sign", "asteroids, camera | wall-screen rocks, camera jitter")
+heading = "Streams in use"
+
+[sub_resource type="Resource" id="Resource_rlrgu"]
+script = ExtResource("4_m6vyl")
+text = "Never call randi(), randf() or shuffle() for content. Use WorldSeed.rng(\"stream\") at runtime or Seeds.derive(seed, \"stream\") in tools. Add new streams to core/seeds.gd."
+heading = "Rule"
+
+[sub_resource type="Resource" id="Resource_o5s7i"]
+script = ExtResource("5_wqcta")
+values = PackedStringArray("2000/2000", "46", "1 in 2^64")
+labels = PackedStringArray("distinct map seeds", "seeds in QA sweep", "word clash odds")
+heading = "Verified"
+
+[resource]
+script = ExtResource("6_3vxnv")
+id = &"world_seed"
+title = "Universal world seed"
+category = "World"
+team = "Integration & Systems"
+updated = "2026-12-15"
+summary = "One number builds the whole world. Same seed, same solar system, terrain, crash sites, events, quiz order, crew lines and rover wear."
+blocks = Array[ExtResource("1_5myjf")]([SubResource("Resource_4sc1r"), SubResource("Resource_8l12h"), SubResource("Resource_rlrgu"), SubResource("Resource_o5s7i")])
+files = PackedStringArray("core/world_seed.gd", "core/seeds.gd")

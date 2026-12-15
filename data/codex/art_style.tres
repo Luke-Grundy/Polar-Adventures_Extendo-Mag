@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="CodexPage" format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_block.gd" id="1_xt1eu"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_stats.gd" id="2_kfpjj"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_table.gd" id="3_136m1"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_flow.gd" id="4_ci6ou"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_text.gd" id="5_8mxnx"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/codex_page.gd" id="6_ro2i5"]
+
+[sub_resource type="Resource" id="Resource_nvpj0"]
+script = ExtResource("2_kfpjj")
+values = PackedStringArray("33", "8", "9", "5")
+labels = PackedStringArray("colours", "ramps", "landmark props", "location docs")
+
+[sub_resource type="Resource" id="Resource_v1j6u"]
+script = ExtResource("3_136m1")
+columns = PackedStringArray("Setting", "Value")
+rows = PackedStringArray("Render | 640x360, nearest x3 to 1080p", "Camera | ortho, pitch 30, yaw 45, size 7.5 m", "Density | 1 m = 48 px, crew 76 px", "Lighting | one sun, 2-3 toon bands, blue shadows", "2D | maps, UI and icons stay 2D at 640 wide")
+heading = "Locked until the next playtest"
+
+[sub_resource type="Resource" id="Resource_gykcy"]
+script = ExtResource("4_ci6ou")
+steps = PackedStringArray("pal.py: palette files", "ArtPalette: Color constants", "TerrainStyle: biome ramps", "Props: PixelMaterials.toon")
+heading = "Where colour flows"
+
+[sub_resource type="Resource" id="Resource_c4roj"]
+script = ExtResource("5_8mxnx")
+text = "Press Start 2P 8 for headings, Silkscreen 8 for body, native size only (ui/theme/pixel_text_theme.tres)."
+heading = "Fonts"
+
+[resource]
+script = ExtResource("6_ro2i5")
+id = &"art_style"
+title = "Arctic art style"
+category = "Art"
+team = "Art & Design"
+updated = "2026-12-15"
+summary = "A 3D isometric world rendered as pixel art. One 33-colour palette is the single source of colour for code, terrain and props."
+blocks = Array[ExtResource("1_xt1eu")]([SubResource("Resource_nvpj0"), SubResource("Resource_v1j6u"), SubResource("Resource_gykcy"), SubResource("Resource_c4roj")])
+files = PackedStringArray("docs/design/style_guide.md", "world/props/art_palette.gd", "ui/theme/pixel_text_theme.tres")

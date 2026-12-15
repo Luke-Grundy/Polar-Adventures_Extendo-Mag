@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="CodexPage" format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_block.gd" id="1_nvppk"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_table.gd" id="2_1xv8c"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_bars.gd" id="3_fr66q"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_flow.gd" id="4_lluvj"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_text.gd" id="5_3infx"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/codex_page.gd" id="6_4pmwf"]
+
+[sub_resource type="Resource" id="Resource_4nxjy"]
+script = ExtResource("2_1xv8c")
+columns = PackedStringArray("Bay", "Takes", "Space", "Holds")
+rows = PackedStringArray("Galley | food | 56 | 224 food", "Water tank | water | 44 | 176 water", "Oxygen rack | oxygen | 24 | 24 oxygen", "Port fuel tank | fuel | 10 | 20 fuel", "Starboard fuel tank | fuel | 10 | 20 fuel", "Equipment bay | equipment | 26 | 13 equipment", "Roof rack (priority 10) | anything | 30 | overflow")
+heading = "Bays on the expedition truck"
+
+[sub_resource type="Resource" id="Resource_02dg1"]
+script = ExtResource("3_fr66q")
+labels = PackedStringArray("Galley", "Water tank", "Roof rack", "Equipment bay", "Oxygen rack", "Fuel port", "Fuel starboard")
+values = PackedFloat32Array(56, 44, 30, 26, 24, 10, 10)
+heading = "Bay space"
+
+[sub_resource type="Resource" id="Resource_0gogi"]
+script = ExtResource("3_fr66q")
+labels = PackedStringArray("Food", "Water", "Fuel", "Oxygen", "Equipment")
+values = PackedFloat32Array(0.25, 0.25, 0.5, 1, 2)
+color = "lamp"
+heading = "Bulk per unit"
+
+[sub_resource type="Resource" id="Resource_423oj"]
+script = ExtResource("4_lluvj")
+steps = PackedStringArray("Total goes up: stow in fill order", "Bays full: roof rack", "Rack full: overflow toast", "Total goes down: last-filled bay first")
+heading = "Stow and unstow"
+
+[sub_resource type="Resource" id="Resource_ddevj"]
+script = ExtResource("5_3infx")
+text = "space_for, fits, lot_overflow, stow_lot, value_of. The bidding stage is not built yet."
+heading = "Bidding hooks"
+
+[resource]
+script = ExtResource("6_4pmwf")
+id = &"rover_cargo"
+title = "Rover cargo bays"
+category = "Rover"
+team = "Rover & Inventory"
+updated = "2026-12-15"
+summary = "RoverCargo holds the run's supplies and knows which cabin bay every unit sits in. Dedicated bays fill first; the roof rack takes overflow."
+blocks = Array[ExtResource("1_nvppk")]([SubResource("Resource_4nxjy"), SubResource("Resource_02dg1"), SubResource("Resource_0gogi"), SubResource("Resource_423oj"), SubResource("Resource_ddevj")])
+files = PackedStringArray("systems/rover/rover_cargo.gd", "systems/rover/cargo_bay.gd", "data/rovers/expedition_8x8.tres")

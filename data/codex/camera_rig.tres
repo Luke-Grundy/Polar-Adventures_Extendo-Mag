@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="CodexPage" format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_block.gd" id="1_cgjds"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_flow.gd" id="2_156gu"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_table.gd" id="3_ebabe"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_stats.gd" id="4_8tbcd"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/codex_page.gd" id="5_8mbyj"]
+
+[sub_resource type="Resource" id="Resource_8pc8u"]
+script = ExtResource("2_156gu")
+steps = PackedStringArray("Micro: ortho iso, C key", "Macro: travel shot", "Cabin: inside the rover")
+loop_to = 1
+loop_label = "leave stop"
+heading = "Shots"
+
+[sub_resource type="Resource" id="Resource_coj3k"]
+script = ExtResource("3_ebabe")
+columns = PackedStringArray("When", "Camera")
+rows = PackedStringArray("Driving a leg | Macro, toward where the rover is heading", "At a fork | Macro, over the choices", "Arriving at a stop | fly into Cabin", "Any time | C toggles Micro and Macro")
+heading = "When each shot is used"
+
+[sub_resource type="Resource" id="Resource_jept0"]
+script = ExtResource("3_ebabe")
+columns = PackedStringArray("Setting", "Default")
+rows = PackedStringArray("macro_orbit_radius | 34 m", "macro_orbit_height | 13 m", "macro_rover_screen_y | 0.72", "macro_fov | 50 deg", "macro_turn_seconds | 1.2 s", "macro_sightline_clearance | 1.5 m")
+heading = "Macro tunables"
+
+[sub_resource type="Resource" id="Resource_n2khy"]
+script = ExtResource("4_8tbcd")
+values = PackedStringArray("30 deg", "45 deg", "76 deg", "1.6 s")
+labels = PackedStringArray("Micro pitch", "Micro yaw", "Cabin lens", "transition")
+
+[resource]
+script = ExtResource("5_8mbyj")
+id = &"camera_rig"
+title = "Camera rig"
+category = "Rendering"
+team = "Camera & Rendering"
+updated = "2026-12-15"
+summary = "One Camera3D moves between three shots and blends between them: Micro (close iso), Macro (wide travel) and Cabin (inside the rover)."
+blocks = Array[ExtResource("1_cgjds")]([SubResource("Resource_8pc8u"), SubResource("Resource_coj3k"), SubResource("Resource_jept0"), SubResource("Resource_n2khy")])
+files = PackedStringArray("world/render/camera_rig.gd", "tests/camera_check.gd")

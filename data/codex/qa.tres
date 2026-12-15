@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="CodexPage" format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_block.gd" id="1_o70pc"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_stats.gd" id="2_brlx3"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_table.gd" id="3_ytsmn"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_text.gd" id="4_66n5s"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/codex_page.gd" id="5_mc4o4"]
+
+[sub_resource type="Resource" id="Resource_wfard"]
+script = ExtResource("2_brlx3")
+values = PackedStringArray("2,398", "0", "46", "61")
+labels = PackedStringArray("checks", "failures", "maps", "full runs")
+heading = "Prototype-v2 matrix"
+
+[sub_resource type="Resource" id="Resource_r4imn"]
+script = ExtResource("3_ytsmn")
+columns = PackedStringArray("Script", "What it does", "Time")
+rows = PackedStringArray("tests/run_checks.gd | data, loop, HUD; must pass before push | ~1 min", "tests/qa_matrix.gd | maps, runs, quiz, saves, determinism | 2-3 min", "tests/qa_playtest.gd | plays report to depot with real input | minutes", "tests/camera_check.gd | texel grid, framing, cabin | <1 min")
+heading = "Tools"
+
+[sub_resource type="Resource" id="Resource_pb56c"]
+script = ExtResource("4_66n5s")
+text = "Cloud Vulkan (llvmpipe) crashes in the trail with perspective cameras. Not a game bug; real GPUs are fine."
+heading = "Known limit"
+
+[resource]
+script = ExtResource("5_mc4o4")
+id = &"qa"
+title = "QA harness"
+category = "Tools"
+team = "QA & Playtest"
+updated = "2026-12-15"
+summary = "Automated playtests drive the real game with mouse clicks and key presses, plus a headless sweep of the game logic."
+blocks = Array[ExtResource("1_o70pc")]([SubResource("Resource_wfard"), SubResource("Resource_r4imn"), SubResource("Resource_pb56c")])
+files = PackedStringArray("tests/run_checks.gd", "tests/qa_matrix.gd", "tests/qa_playtest.gd")

@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="CodexPage" format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_block.gd" id="1_xgaer"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_flow.gd" id="2_v2u8a"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_table.gd" id="3_afvrc"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_stats.gd" id="4_bd1v8"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/codex_page.gd" id="5_d0oo0"]
+
+[sub_resource type="Resource" id="Resource_n6gqf"]
+script = ExtResource("2_v2u8a")
+steps = PackedStringArray("Main menu: Play, Settings, Debug, Systems", "Incident report: 2D control room, seed field", "Wall screen: System > Orbit > Planet > Region > Site", "Trail: 3D pixel world, drive stop to stop", "Fuel depot: journey end")
+heading = "Run"
+
+[sub_resource type="Resource" id="Resource_18yf2"]
+script = ExtResource("3_afvrc")
+columns = PackedStringArray("Scene", "What it holds")
+rows = PackedStringArray("incident_report.tscn | room, console, report form, wall screen", "map_screen.tscn | the 400x300 wall screen (MapScreen)", "trail_world_3d.tscn | terrain, props, rover, crew, CameraRig", "pixel_world_view.tscn | 640x360 SubViewport + outline", "trail_hud.tscn | 640x120 text band under the world view", "rover_diagnostics.tscn | Tab/I hologram rover screen")
+heading = "Main scenes"
+
+[sub_resource type="Resource" id="Resource_jeokl"]
+script = ExtResource("4_bd1v8")
+values = PackedStringArray("640x480", "640x360", "48 px/m", "76 px")
+labels = PackedStringArray("control room", "3D render", "world density", "crew height")
+heading = "Locked settings"
+
+[resource]
+script = ExtResource("5_d0oo0")
+id = &"game_flow"
+title = "How a run plays"
+category = "Overview"
+team = "Integration & Systems"
+updated = "2026-12-15"
+summary = "One world seed builds everything. The player files a report, narrows the landing site on the wall screen, then drives the 3D trail to the fuel depot."
+blocks = Array[ExtResource("1_xgaer")]([SubResource("Resource_n6gqf"), SubResource("Resource_18yf2"), SubResource("Resource_jeokl")])
+files = PackedStringArray("docs/CONTEXT.md", "docs/architecture.md")

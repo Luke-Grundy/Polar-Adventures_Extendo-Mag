@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="CodexPage" format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_block.gd" id="1_elncu"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_table.gd" id="2_oj8ym"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_text.gd" id="3_2jqrk"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/codex_page.gd" id="4_c4a5p"]
+
+[sub_resource type="Resource" id="Resource_lxo42"]
+script = ExtResource("2_oj8ym")
+columns = PackedStringArray("Team", "Owns")
+rows = PackedStringArray("Integration & Systems | core/, systems/, tests, trail scene, HUD, repo docs, merge gate", "Planets & Terrain | world/solar_system/, map screen nodes, Terrain3D", "Camera & Rendering | CameraRig, texel snapping, camera_check", "Modelling | source_art/, assets/models/, sprites, Blender pipeline", "Art & Design | concepts, style guide, ui/theme/, palette, art props", "Narrative & Science | all game text in data/, events, quiz", "Rover & Inventory | systems/rover/, data/rovers/, diagnostics UI", "Performance | perf probe, frame budget", "QA & Playtest | playtest driver, QA matrix, build smoke tests")
+
+[sub_resource type="Resource" id="Resource_xyfgu"]
+script = ExtResource("3_2jqrk")
+text = "- Branch from claude/godot-base, PR back into it.
+- run_checks must print All checks passed.
+- Integration reviews and merges."
+heading = "Workflow"
+
+[resource]
+script = ExtResource("4_c4a5p")
+id = &"teams"
+title = "Teams and what they own"
+category = "Overview"
+order = 1
+team = "Integration & Systems"
+updated = "2026-12-15"
+summary = "Each team is a Claude thread with a guide in docs/departments/. Cross-team asks go in the owner's inbox/ folder."
+blocks = Array[ExtResource("1_elncu")]([SubResource("Resource_lxo42"), SubResource("Resource_xyfgu")])
+files = PackedStringArray("docs/CONTEXT.md", "docs/departments/README.md")
