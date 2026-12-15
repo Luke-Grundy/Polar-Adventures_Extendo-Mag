@@ -127,13 +127,21 @@ func _add_deep_fold() -> void:
 	if planet.look == PlanetInfo.Look.ASTEROID and planet.palette.size() >= 3:
 		deep_fold.set_colors(Array(planet.palette))
 	deep_fold.set_seed(deep_fold.rng.randi())
-	deep_fold.set_rotates(deep_fold.rng.randf() * TAU)
 	if planet.look == PlanetInfo.Look.ASTEROID:
+		# a tumbling rock has no spin axis to lean on
+		deep_fold.set_rotates(deep_fold.rng.randf() * TAU)
 		_tumble = deep_fold.rng.randf()
 		_tumble_speed = deep_fold.rng.randf_range(asteroid_tumble.x, asteroid_tumble.y) \
 				* (1.0 if deep_fold.rng.randf() < 0.5 else -1.0)
 		deep_fold.override_time = true
 		deep_fold.set_custom_time(_tumble)
+	else:
+		deep_fold.set_rotates(screen_lean(planet))
+	# Deep-Fold turns its ring an extra 0.7 rad for looks; ours sits on the equator instead,
+	# square to the seeded spin axis
+	var ring := deep_fold.get_node_or_null("Ring") as CanvasItem
+	if ring and ring.material is ShaderMaterial:
+		(ring.material as ShaderMaterial).set_shader_parameter("rotation", screen_lean(planet))
 	set_light_dir(Vector2(-0.6, -0.4))
 
 
@@ -144,6 +152,18 @@ static func _prepare_deep_fold(node: Node) -> void:
 		(node as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for child in node.get_children():
 		_prepare_deep_fold(child)
+
+
+## Deep-Fold "rotation" for the planet's spin axis (radians; Deep-Fold turns counter-clockwise
+## on screen, so a positive value leans the top of the axis left), from its seeded axial tilt (PlanetInfo.axial_tilt_deg / axial_tilt_toward_deg), the same
+## axis PlanetGlobe spins round. A flat sprite can only show the sideways part of the lean:
+## a tilt toward the camera leans less. Deep-Fold's "rotation" uniform turns the surface
+## pattern by this angle, so its bands scroll round that axis.
+static func screen_lean(p: PlanetInfo) -> float:
+	var tilt := deg_to_rad(p.axial_tilt_deg)
+	var toward := deg_to_rad(p.axial_tilt_toward_deg)
+	var lean_right := atan2(sin(tilt) * cos(toward), cos(tilt))   # 0 = upright, + = top to the right
+	return wrapf(-lean_right, 0.0, TAU)
 
 
 ## Seeded generator for one planet's look, from the world seed's "planet:<id>" stream.

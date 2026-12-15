@@ -27,6 +27,11 @@ enum Look { EARTH_LIKE, BARREN, GAS_GIANT, LAVA, ICE, DRY, OCEAN, ISLANDS, ASTER
 @export var glow_color: Color = Color(1.0, 0.55, 0.15)
 @export var atmosphere_color: Color = Color(0.6, 0.8, 1.0, 0.0)
 @export var has_ring: bool = false
+## Spin axis tilt in degrees from straight up, and which way it leans on screen (0 = right,
+## 90 = toward the camera). Generated planets get both from the seed (SolarSystemGen, 5-30°);
+## authored planets keep these (Terra: Earth's 23.4°).
+@export var axial_tilt_deg: float = 23.4
+@export var axial_tilt_toward_deg: float = 20.0
 @export_group("")
 ## Which planet of the generated system this is: SolarSystem.generate(system_seed, count)
 ## then planets[planet_index]. See world/solar_system/README.md.
