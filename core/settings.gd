@@ -16,6 +16,9 @@ const PATH := "user://settings.cfg"
 
 enum WindowMode { WINDOWED, FULLSCREEN }
 enum SeedMode { RANDOM, LOCKED }
+## Sun lens flare on the wall screen: SEED = each solar system's seed picks the shape,
+## PICK = always the shape in sun_flare_shape.
+enum FlareMode { SEED, PICK }
 
 ## key -> [config section, default]. Add a setting here and it is saved and loaded for free.
 const SETTINGS := {
@@ -26,6 +29,9 @@ const SETTINGS := {
 	&"vsync": ["display", true],
 	## Frame cap; 0 = no cap.
 	&"max_fps": ["display", 0],
+	&"sun_flare_mode": ["display", FlareMode.SEED],
+	## The picked flare shape (OrbitView.FlareShape value: 0 = the old streak, 1-9 = presets).
+	&"sun_flare_shape": ["display", 1],
 	# --- gameplay ---
 	## Camera while the rover drives: 0 = Micro (close iso), 1 = Macro (wide). CameraRig.Mode values.
 	&"travel_camera": ["gameplay", 1],

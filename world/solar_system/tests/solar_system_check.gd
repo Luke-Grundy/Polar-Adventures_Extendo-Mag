@@ -38,6 +38,15 @@ func _initialize() -> void:
 	print("[solar_system_check] kinds seen: ", kinds.keys().map(func(k): return PlanetInfo.Look.keys()[k]))
 	if fingerprints.size() < 5:
 		failures.append("only %d different systems from 7 seeds" % fingerprints.size())
+	# every sun flare preset loads, and the seed-driven pick lands on all nine across seeds
+	for key in OrbitView.FLARE_SHAPE_FILES:
+		if not load(OrbitView.FLARE_SHAPE_FILES[key]) is LensFlareShape:
+			failures.append("flare preset %s does not load as LensFlareShape" % OrbitView.FlareShape.keys()[key])
+	var flares := {}
+	for sd in 200:
+		flares[Seeds.rng(sd * 7919 + 1, "sun_flare").randi_range(OrbitView.FlareShape.X_STAR, OrbitView.FlareShape.RING_SPIKES)] = true
+	if flares.size() != OrbitView.FLARE_SHAPE_FILES.size():
+		failures.append("seeded sun flare only picked %d of %d shapes" % [flares.size(), OrbitView.FLARE_SHAPE_FILES.size()])
 	for f in failures:
 		push_error("[solar_system_check] " + f)
 	if failures.is_empty():

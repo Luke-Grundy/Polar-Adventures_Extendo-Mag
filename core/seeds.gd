@@ -27,6 +27,7 @@ extends RefCounted
 ##   "camera"             any camera shake or idle drift
 ##   "rover"              rover wear (wheels, hull, battery) and call sign
 ##   "asteroids"          asteroids drifting across the wall screen's space view
+##   "sun_flare"          which lens flare shape the sun gets (from the system seed)
 ##   "menu_backdrop"      stars on the main menu backdrop (fixed seed, same every launch)
 
 

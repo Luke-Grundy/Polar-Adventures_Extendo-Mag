@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="LensFlareShape" format=3]
+
+[ext_resource type="Script" path="res://world/solar_system/flare_shapes/lens_flare_shape.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Scope rings"
+ray_count = 4
+ray_length = 1.2
+ray_width = 2
+ring_radius = 2.4
+ring_arcs = 4
+ring_arc_fill = 0.7
+inner_ring = 0.55
+dash_count = 6
+dash_distance = 1.6
+dash_length = 0.9
+align_to_centre = true

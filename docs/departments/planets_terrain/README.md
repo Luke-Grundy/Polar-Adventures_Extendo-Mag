@@ -18,6 +18,9 @@
   comes up across seeds. Luke intends to visit every planet later: `OrbitView.setup(home_id)`
   already locks onto any planet id; the PLANET stage globe still needs a per-look surface for
   non-Earth planets (today: palette noise).
+- Sun lens flare: `LensFlareDraw` draws a `LensFlareShape` (rays, ring, dashes, sparkles; nine
+  presets from Luke's reference in `world/solar_system/flare_shapes/`, preview `flare_preview.tscn`).
+  Settings > Sun flare: seed driven (stream `"sun_flare"`) or a picked shape. Rays align to screen centre.
 - `RegionInfo.polar_anchor` is the pole = the fuel depot, at the map centre (320, 200).
 
 Reports: `docs/reports/planets.md`, `docs/reports/terrain.md`.
