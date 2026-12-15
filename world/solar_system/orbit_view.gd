@@ -137,10 +137,12 @@ var approach_zoom := 1.0
 ## and glow, so no dots show through the sun).
 @export var path_sun_clear := 1.8
 ## At the orbit lock the far part of the orbit flattens into a nearly straight line through
-## the sun. Dots fade out as the line straightens (Luke, Dec 15): measured as how far (px) a dot
-## sits below the sun on screen. Fully shown from path_flat_fade_px.y below the sun, gone at
-## path_flat_fade_px.x and above. The SYSTEM overview keeps whole rings.
-@export var path_flat_fade_px := Vector2(6.0, 22.0)
+## the sun. Dots fade out as the line straightens (Luke, Dec 15). Measured as how far a dot is
+## from the camera across the orbit plane, compared with the sun (1 = as far as the sun, so the
+## line is level with it on screen). Fully shown up to path_hide_depth.x, gone from
+## path_hide_depth.y. Lower x for a longer, softer fall-off; lower y to hide more of the line.
+## The SYSTEM overview keeps whole rings (the fade is weighted by the lock).
+@export var path_hide_depth := Vector2(0.6, 0.95)
 
 @export_group("Trail")
 ## A calm streak along the orbit behind the home planet (OrbitTrailDraw), a little thicker
@@ -531,6 +533,8 @@ func _update() -> void:
 	var sun := Vector2(s.x, s.y)
 	var sun_clear := star_px * 0.5 * path_sun_clear
 	var others_alpha := 1.0 - lock
+	var cam_flat := Vector2(cam.x, cam.z)    # camera over the orbit plane
+	var sun_flat_dist := maxf(0.01, cam_flat.length())
 	for p in _planets:
 		var is_focus := p == _focus
 		if (not is_focus and others_alpha <= 0.01) or around <= 0.01:
@@ -552,10 +556,12 @@ func _update() -> void:
 				continue      # no dots through the sun
 			var from_planet := absf(wrapf(ang - a_planet, -PI, PI))   # 0 at the planet .. PI
 			var alpha := lerpf(1.0, path_far_alpha, smoothstep(0.0, path_fade_angle, from_planet)) * tint
-			# at the lock, dots fade out where the far orbit flattens into a line by the sun
-			if s.z > 0.0:
-				var flat := smoothstep(path_flat_fade_px.x, path_flat_fade_px.y, q.y - s.y)
-				alpha *= lerpf(1.0, flat, lock)
+			# at the lock, dots fade out as they get as far away as the sun, where the orbit
+			# flattens into a line through it
+			var depth := cam_flat.distance_to(Vector2(cos(ang), sin(ang)) * p.orbit_radius) / sun_flat_dist
+			alpha *= lerpf(1.0, 1.0 - smoothstep(path_hide_depth.x, path_hide_depth.y, depth), lock)
+			if alpha < 0.02:
+				continue
 			var dot_px := clampf(roundf(focal * path_dot_size / q.z), 1.0, 3.0)
 			var dot := Vector4(pos.x, pos.y, dot_px, alpha)
 			if behind_sun:
