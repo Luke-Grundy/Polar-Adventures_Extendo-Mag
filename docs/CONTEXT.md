@@ -18,15 +18,15 @@ One universal world seed (`WorldSeed` autoload) builds everything deterministica
 | Area | Path | Key classes / files |
 |---|---|---|
 | Autoloads | `core/` | `WorldSeed`, `Seeds` (stream list), `GameState`, `EventBus`, `DataRegistry`, `SaveSystem`, `Debug`, `Settings` (user://settings.cfg) |
-| Data types | `systems/` | `PlanetInfo` (`Look` enum), `RegionInfo`, `Landmark`, `TrailMap`, `TrailGenerator`, `Inventory`, `SupplyType`, `CrewRole`, `EventDeck`, `QuestionBank`, `NarrativeFill` |
+| Data types | `systems/` | `PlanetInfo` (`Look` enum), `RegionInfo`, `Landmark`, `TrailMap`, `TrailGenerator`, `RoutePlanner` (trail roads: `TrailEdge.path`, `TrailMap.path_of`), `Inventory`, `SupplyType`, `CrewRole`, `EventDeck`, `QuestionBank`, `NarrativeFill` |
 | Rover | `systems/rover/`, `data/rovers/`, `ui/rover_diagnostics/` | `RoverCargo`, `RoverSpec`, `CargoBay`, `RoverCondition` |
-| Game data | `data/`, `world/planets/<id>/planet.tres`, `.../regions/<id>/region.tres` | `.tres` only; `DataRegistry` loads them |
+| Game data | `data/`, `world/planets/<id>/planet.tres`, `.../regions/<id>/region.tres` | `.tres` only; `DataRegistry` loads them. Terra regions: `polar_trail` (North Pole), `fjord_peninsula`; all share `trail_world_3d.tscn` |
 | Main menu | `ui/main_menu/` | `MainMenu` (entry scene; screens open in `%ScreenHolder` and close on `back_requested`/`closed`: `settings/`, `debug/`, `codex/`), `SettingsScreen`, `PauseMenu` (Esc; `open_settings`, `go_to_main_menu`) |
 | Incident report | `ui/incident_report/` | `incident_report.tscn` (room, console, form), `map_screen.tscn` (`MapScreen`), `control_room_backdrop.gd`, `hologram_texture.gdshader` |
 | Wall-screen space | `world/solar_system/` | `OrbitView`, `OrbitPathDraw`, `OrbitTrailDraw`, `AsteroidDrift`, `LensFlareDraw`, `StarSprite`, `PlanetSprite` (Deep-Fold `pixel_planets/`), `PlanetGlobe`, `SolarSystemGen`, `RegionMap` |
 | Terrain | `world/solar_system/world/`, `.../terrain/`, `addons/terrain_3d/` (1.1.0) | `PlanetTerrain3D`, `TerrainScatter`, `TerrainGenerator.sample(lon, lat)`, `PolarTerrain` |
 | 3D trail | `world/planets/terra/regions/polar_trail/trail_world_3d.tscn`, `world/render/` | `PixelWorldView` (640x360 SubViewport), `CameraRig` (Micro/Macro/Cabin), `PixelMaterials` |
-| Props/models | `assets/models/`, `world/props/` | `PropFactory` (drop `assets/models/props/<icon>.tscn`), `CrewModel`, rover.tscn, depot.tscn |
+| Props/models | `assets/models/`, `world/props/`, `assets/sprites/icons/` | `PropFactory` (drop `assets/models/props/<icon>.tscn`), `CrewModel`, rover.tscn, depot.tscn, locations (`build_locations.py`, icons via `render_locations.gd`) |
 | HUD | `ui/hud/trail_hud.tscn` | `TrailHud`: all text and popups live in the 640x120 band under the world view (at most `panel_max_rise` px over it) |
 | Systems codex | `ui/main_menu/codex/`, `data/codex/*.tres` | `CodexScreen` (main menu's Systems page, emits `closed`), `CodexPage` with blocks `CodexText` / `CodexTable` (`a \| b` rows) / `CodexBars` / `CodexFlow` (`Title: detail` steps) / `CodexStats`; look in `codex_look.tres`. Field guide pages (animals, fossils) are `fg_*.tres`, category `Field guide`, owned by Narrative |
 | Shaders | `assets/shaders/` (Luke's toon/outline/water), `world/solar_system/shaders/` | only via `PixelMaterials` |
@@ -61,7 +61,7 @@ owner moves it to `done/`. Message the thread too if urgent; the note is the rec
 `MapScreen` (400x300 SubViewport) shows five stages. SYSTEM and ORBIT are the same `OrbitView`:
 SYSTEM holds its perspective camera at the *overview* pose, REFINE flies it to the *lock* pose
 (no rebuild), then *approach* hands over to PLANET (`PlanetGlobe`, a 3D layered sphere). REGION
-and SITE are 2D maps from `RegionMap`. Pixel density rule: nothing is ever scaled; every body is
+(every region outlined; click to pick, again or REFINE to land) and SITE are 2D maps from `RegionMap`. Pixel density rule: nothing is ever scaled; every body is
 redrawn with `set_diameter(px)` where px = focal * true_diameter / camera distance. Depth order =
 z_index from distance (all > 0, above the screen backing). Text uses `MapScreen.heading_font` (Press Start 2P 8:
 headers, BEACON, FUEL DEPOT) and `screen_font` (Silkscreen 8: body) at native size. The map grid is a uniform on the screen material (no overlay nodes, no static between stages).

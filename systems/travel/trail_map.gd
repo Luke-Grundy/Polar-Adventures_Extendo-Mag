@@ -22,12 +22,33 @@ func edges_from(id: StringName) -> Array[TrailEdge]:
 	return result
 
 
+## The road [param edge] follows (trail-map px), start stop to end stop. Falls back to a straight
+## line when the edge has no planned path.
+func path_of(edge: TrailEdge) -> PackedVector2Array:
+	if edge.path.size() >= 2:
+		return edge.path
+	return PackedVector2Array([get_landmark(edge.from_id).map_position, get_landmark(edge.to_id).map_position])
+
+
+## Where on the map the rover is after driving [param fraction] (0..1) of [param edge].
+func point_along(edge: TrailEdge, fraction: float) -> Vector2:
+	return RoutePlanner.point_along(path_of(edge), fraction)
+
+
 func landing_sites() -> Array[Landmark]:
 	var result: Array[Landmark] = []
 	for landmark in landmarks:
 		if landmark.kind == Landmark.Kind.LANDING_SITE:
 			result.append(landmark)
 	return result
+
+
+## The place every trail leads to (the depot on the polar trail), or null.
+func goal() -> Landmark:
+	for landmark in landmarks:
+		if landmark.kind == Landmark.Kind.GOAL:
+			return landmark
+	return null
 
 
 func is_goal(id: StringName) -> bool:

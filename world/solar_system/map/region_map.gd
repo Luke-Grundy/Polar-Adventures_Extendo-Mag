@@ -5,7 +5,8 @@ extends RefCounted
 ## Owner: Planets team (map).
 ##
 ##   polar_image(planet, region)  REGION stage: the north pole, same projection and turn as
-##                                PolarTerrain.image_for, with the game area outlined.
+##                                PolarTerrain.image_for (turned to [param region]'s bearing),
+##                                with every region of the planet outlined.
 ##   site_image(planet, region)   SITE stage: the 640 x 400 trail area, one pixel per trail-map
 ##                                pixel, sampled through PolarTerrain.region_sampler (the exact
 ##                                call the 3D ground makes).
@@ -126,6 +127,11 @@ static var _mutex := Mutex.new()
 static func prewarm(planet: PlanetInfo, region: RegionInfo, polar_size: int, site_size: Vector2i) -> void:
 	_start(_key("polar", planet, region, Vector2i(polar_size, polar_size)),
 			_build_polar.bind(planet, region, polar_size))
+	prewarm_site(planet, region, site_size)
+
+
+## Starts only the SITE map of [param region] (the REGION map is shared by every region).
+static func prewarm_site(planet: PlanetInfo, region: RegionInfo, site_size: Vector2i) -> void:
 	_start(_key("site", planet, region, site_size), _build_site.bind(planet, region, site_size))
 
 
@@ -235,10 +241,13 @@ static func _build_polar(planet: PlanetInfo, region: RegionInfo, size: int) -> D
 	var px_m := k / region.polar_scale * METRES_PER_PX
 	_arctic_slots(g, px_m, planet.terrain_seed)
 	_paint(g, px_m, POLAR_RELIEF, 0.0)
-	# 5. outline the game area (PolarTerrain.region_rect, scaled to this image)
-	var r := PolarTerrain.region_rect(region)
-	var rect := Rect2i((r.position / k).round(), (r.size / k).round())
-	_outline(g.image, rect, OUTLINE_COLOR)
+	# 5. outline every game area on this planet (PolarTerrain.region_outline, scaled to this
+	# image). The map is turned to [param region]'s bearing; other regions are rotated to match.
+	for other in planet.regions:
+		var corners := PolarTerrain.region_outline(other, region.lon)
+		for i in corners.size():
+			corners[i] /= k
+		_outline_polygon(g.image, corners, OUTLINE_COLOR)
 	return g
 
 
@@ -347,12 +356,15 @@ static func _ramp_colors() -> Array:
 	return out
 
 
-## 1 px rectangle outline, clipped to the image.
-static func _outline(img: Image, rect: Rect2i, color: Color) -> void:
-	var r := rect.intersection(Rect2i(Vector2i.ZERO, img.get_size()))
-	if r.size.x <= 0 or r.size.y <= 0:
-		return
-	img.fill_rect(Rect2i(r.position.x, r.position.y, r.size.x, 1), color)
-	img.fill_rect(Rect2i(r.position.x, r.end.y - 1, r.size.x, 1), color)
-	img.fill_rect(Rect2i(r.position.x, r.position.y, 1, r.size.y), color)
-	img.fill_rect(Rect2i(r.end.x - 1, r.position.y, 1, r.size.y), color)
+## 1 px closed outline through [param corners] (image px), clipped to the image. Edges are
+## stepped one pixel at a time, so a turned region still reads as crisp pixel lines.
+static func _outline_polygon(img: Image, corners: PackedVector2Array, color: Color) -> void:
+	var size := img.get_size()
+	for i in corners.size():
+		var a := corners[i]
+		var b := corners[(i + 1) % corners.size()]
+		var steps := maxi(1, ceili(maxf(absf(b.x - a.x), absf(b.y - a.y))))
+		for t in steps + 1:
+			var p := Vector2i(a.lerp(b, float(t) / steps).floor())
+			if p.x >= 0 and p.y >= 0 and p.x < size.x and p.y < size.y:
+				img.set_pixelv(p, color)

@@ -76,7 +76,7 @@ static func apply_seed(text: String) -> void:
 		WorldSeed.set_seed_text(text)
 
 
-## The planet you can land on (Terra) and its first region (the polar trail).
+## The planet you can land on (Terra).
 static func home_planet() -> PlanetInfo:
 	for p in DataRegistry.planets:
 		if p.is_landable():
@@ -84,12 +84,19 @@ static func home_planet() -> PlanetInfo:
 	return null
 
 
-## This seed's trail map, built the same way the wall screen builds it.
-static func trail_map_for_seed() -> TrailMap:
+## The region [param wanted] on the home planet, or its first region (the polar trail).
+static func pick_region(wanted: StringName = &"") -> RegionInfo:
 	var planet := home_planet()
 	if planet == null or planet.regions.is_empty():
 		return null
-	return planet.regions[0].make_trail_map(planet, WorldSeed.sub_seed("trail_map"))
+	var region := planet.get_region(wanted)
+	return region if region else planet.regions[0]
+
+
+## This seed's trail map in [param region_id], built the same way the wall screen builds it.
+static func trail_map_for_seed(region_id: StringName = &"") -> TrailMap:
+	var region := pick_region(region_id)
+	return region.make_trail_map(home_planet(), WorldSeed.sub_seed("trail_map")) if region else null
 
 
 ## [param wanted] if it is on [param map], else the first landing site.
@@ -108,9 +115,9 @@ static func stub_run(cfg: DebugLaunchConfig, map: TrailMap = null) -> void:
 	var planet := home_planet()
 	if planet:
 		GameState.planet_id = planet.id
-		GameState.region_id = planet.regions[0].id
+		GameState.region_id = pick_region(cfg.region_id).id
 	if map == null:
-		map = trail_map_for_seed()
+		map = trail_map_for_seed(cfg.region_id)
 	var role: CrewRole = DataRegistry.get_crew_role(cfg.crew_role_id)
 	if role == null and not DataRegistry.crew_roles.is_empty():
 		role = DataRegistry.crew_roles[0]

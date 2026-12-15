@@ -3,7 +3,7 @@ shader_type spatial;
 //render_mode ambient_light_disabled;
 
 uniform vec4 albedo : source_color = vec4(1.0);
-uniform sampler2D albedo_texture;
+uniform sampler2D albedo_texture : source_color, filter_nearest, repeat_enable;
 uniform bool clamp_diffuse_to_max = false;
 
 uniform int cuts : hint_range(1, 8) = 3;

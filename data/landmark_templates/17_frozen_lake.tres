@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="LandmarkTemplate" format=3]
+
+[ext_resource type="Script" path="res://systems/travel/landmark_template.gd" id="1_lake"]
+
+[resource]
+script = ExtResource("1_lake")
+id = &"frozen_lake"
+display_name = "Frozen lake"
+icon = &"frozen_lake"
+biomes = PackedStringArray("Tundra", "Taiga", "Snow", "Grassland")
+weight = 0.9
+description = "The trail runs along a lake frozen black and clear as glass. Long cracks cross it, and one pale patch near the middle looks thinner than the rest. A polar bear is walking the far shore. Lake ice forms from the top down, and because ice floats, the water under it stays liquid all winter, so fish survive below. Keep the rover on the shore."
+role_notes = {
+"wildlife": "{crew} watches the bear through binoculars. It tests the ice with one paw, then turns back. Smart bear.",
+"fossils": "Old shoreline rings in the gravel show the lake was once much bigger. {leader} sketches them in the journal.",
+"repairs": "{crew} drills a hole to check the ice. Thirty centimetres here, but much thinner near the pale patch."
+}
