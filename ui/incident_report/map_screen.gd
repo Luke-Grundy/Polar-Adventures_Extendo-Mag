@@ -515,7 +515,11 @@ func _draw_labels() -> void:
 	var font := _font()
 	match stage:
 		Stage.SYSTEM:
-			for p in system_planets:
+			# planets, plus the large belt asteroids (hover label only, no orbit path)
+			var bodies: Array[PlanetInfo] = system_planets.duplicate()
+			if _orbit_view:
+				bodies.append_array(_orbit_view.minor_bodies())
+			for p in bodies:
 				var b := _orbit_view.body_screen(p) if _orbit_view else Vector3(0, 0, -1)
 				if b.z < 0.0:
 					continue
