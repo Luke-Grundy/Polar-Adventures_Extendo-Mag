@@ -7,6 +7,8 @@ var enabled: bool = false
 ## True when the game was launched with --debug-mode (the setting can't turn that off).
 var from_command_line: bool = false
 var _label: Label
+## Where the overlay sits by default (top-left of the window).
+const DEFAULT_POSITION := Vector2(4, 4)
 
 
 func _ready() -> void:
@@ -14,7 +16,7 @@ func _ready() -> void:
 	from_command_line = "--debug-mode" in OS.get_cmdline_user_args()
 	enabled = from_command_line
 	_label = Label.new()
-	_label.position = Vector2(4, 4)
+	_label.position = DEFAULT_POSITION
 	_label.add_theme_font_size_override("font_size", 10)
 	add_child(_label)
 	_label.visible = enabled
@@ -31,6 +33,16 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func set_enabled(on: bool) -> void:
 	enabled = on
 	_label.visible = enabled
+
+
+## Moves the overlay for one scene (e.g. the incident report keeps it off the wall-screen
+## header). The scene calls reset_position() when it leaves.
+func place_at(pos: Vector2) -> void:
+	_label.position = pos
+
+
+func reset_position() -> void:
+	_label.position = DEFAULT_POSITION
 
 
 func _process(_delta: float) -> void:
