@@ -486,6 +486,7 @@ func set_sun(light: Vector3, eclipse := 0.0, min_z := -1.0, rim_on := true) -> v
 	set_light_dir(Vector2(f.x, -f.y), f.z)
 	_rim.set_sun(f, eclipse, l.rim_color_for(planet), false, rim_on)
 	_atmosphere_backlight(l.atmosphere_backlight if rim_on else 0.0)
+	(_surface.material_override as ShaderMaterial).set_shader_parameter("ambient", l.night_fill)
 
 
 func _atmosphere_backlight(amount: float) -> void:

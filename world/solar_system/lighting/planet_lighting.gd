@@ -19,11 +19,15 @@ extends Resource
 ## Deep-Fold palettes never go very dark, so a backlit Deep-Fold planet is shaded towards
 ## night_color by up to this much (0..1) as the sun goes behind it: the silhouette reads
 ## against the star. (The 3D globe and Earth-like sprites are truly lit and skip this.)
-@export_range(0.0, 1.0) var backlit_shade := 0.6
+@export_range(0.0, 1.0) var backlit_shade := 0.35
 @export var night_color := Color(0.02, 0.02, 0.06)
 ## Smallest lit amount (0..1) a planet keeps at any phase, so far-side planets still read.
 ## 0 = true physics (a planet with the sun right behind it is black apart from its rim).
-@export_range(0.0, 1.0) var phase_floor := 0.0
+## Luke (Dec 15): cheat a little so backlit planets keep some detail, hence 0.15 not 0.
+@export_range(0.0, 1.0) var phase_floor := 0.15
+## "Fill light" on the night side, a cheat with no real source: how much of its day colour
+## the 3D globe's dark side keeps (0 = black night, real; the old look was 0.04).
+@export_range(0.0, 1.0) var night_fill := 0.22
 ## Deep-Fold planets light by distance from a point in UV space. These are that point's
 ## distance from the disc centre (in disc diameters) at phase 0, 90 and 180 degrees.
 @export var deep_fold_offset_full := 0.0
