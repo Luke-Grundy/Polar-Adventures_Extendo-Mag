@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="CodexPage" format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_block.gd" id="1_snblk"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_table.gd" id="2_sntbl"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_text.gd" id="3_sntxt"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/codex_page.gd" id="4_snpg"]
+
+[sub_resource type="Resource" id="Resource_snlight"]
+script = ExtResource("2_sntbl")
+columns = PackedStringArray("Season", "Light", "Events")
+rows = PackedStringArray("Spring | sun 50 deg, plain daylight | x1.0", "Summer | midnight sun: low 22 deg, warm gold | x0.8, thaw and golden-light events", "Fall | sun 15 deg, dim amber | x1.2, more blizzards", "Winter | polar night: moonlight, deep blue | x1.5, blizzards, frostbite, aurora")
+heading = "The four seasons"
+
+[sub_resource type="Resource" id="Resource_snhow"]
+script = ExtResource("3_sntxt")
+text = "GameState.season picks data/seasons/<id>.tres. The trail scene calls SeasonInfo.apply_to(sun, environment) on load. EventDeck.roll scales the chance per km by event_chance_scale and each event's weight by TravelEvent.season_weights (0 = never that season, e.g. no northern lights under the midnight sun)."
+heading = "How it works"
+
+[resource]
+script = ExtResource("4_snpg")
+id = &"seasons"
+title = "Seasons"
+category = "Trail"
+order = 4
+team = "Integration & Systems"
+updated = "2026-12-15"
+summary = "The season sets the trail's light (polar night, midnight sun) and shifts which travel events happen and how often."
+blocks = Array[ExtResource("1_snblk")]([SubResource("Resource_snlight"), SubResource("Resource_snhow")])
+files = PackedStringArray("systems/world/season_info.gd", "data/seasons/", "systems/events/event_deck.gd")

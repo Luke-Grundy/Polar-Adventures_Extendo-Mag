@@ -48,6 +48,9 @@ func _initialize() -> void:
 	root.add_child(codex)
 	await process_frame
 	_check(codex.pages.size() >= 10, "codex has its system pages (%d)" % codex.pages.size())
+	# A page that fails to parse is skipped silently by the screen, so count the files too.
+	var page_files := Array(ResourceLoader.list_directory("res://data/codex")).filter(func(f): return f.ends_with(".tres"))
+	_check(codex.pages.size() == page_files.size(), "codex loads every page file (%d of %d)" % [codex.pages.size(), page_files.size()])
 	for page in codex.pages:
 		var page_problems: PackedStringArray = page.validate()
 		_check(page_problems.is_empty(), "codex page %s draws: %s" % [page.id, page_problems])
@@ -203,6 +206,80 @@ func _initialize() -> void:
 	var wear_c := RoverCondition.roll(rover, 7)
 	_check(wear_a.wheels == wear_b.wheels and wear_a.call_sign == wear_b.call_sign and wear_a.wheels.size() == 8, "same seed, same rover wear")
 	_check(wear_a.wheels != wear_c.wheels, "different seed, different rover wear")
+	# Wear in travel (#38): wheels wear per km, worn wheels slow the rover and raise breakdown odds.
+	var start_avg := wear_a.average_wheel()
+	wear_a.wear(500.0, rover)
+	wear_b.wear(500.0, rover)
+	_check(wear_a.wheels == wear_b.wheels and wear_a.average_wheel() < start_avg, "driving wears the wheels the same way for the same seed")
+	_check(wear_a.speed_factor(rover) < 1.0 and wear_a.speed_factor(rover) >= rover.worn_out_speed, "worn wheels slow the rover")
+	var breakdown := TravelEvent.new()
+	breakdown.wear_weight = 4.0
+	_check(breakdown.weight_for(0.5) > breakdown.weight_for(1.0), "worn wheels make breakdowns likelier")
+	var engineer: CrewRole = null
+	for role in registry.crew_roles:
+		if role.field_repair > 0.0:
+			engineer = role
+	_check(engineer != null and engineer.specialty == &"repairs", "the engineer can repair in the field")
+	state.new_run(engineer, PackedStringArray(["A", "B", "C", "D", "E"]), &"spring", &"mountain_pass", region.trail_map, 1405)
+	var worn: RoverCondition = state.rover_condition()
+	for i in worn.wheels.size():
+		worn.wheels[i] = 0.3
+	var equipment_before: int = state.inventory.get_amount(&"equipment")
+	var drive = load("res://systems/travel/rover_travel.gd").new()
+	var repairs := [0]
+	drive.repaired.connect(func(_t, _w): repairs[0] += 1)
+	var leg := TrailEdge.new()
+	leg.distance_km = 20
+	drive.start_edge(leg)
+	drive.km_done = 20.0
+	drive._roll_events()
+	_check(repairs[0] > 0 and state.inventory.get_amount(&"equipment") < equipment_before and worn.average_wheel() > 0.3, "the engineer patches worn wheels with equipment")
+	var save: Dictionary = state.to_dict()
+	var wheels_before: PackedFloat32Array = worn.wheels
+	state.from_dict(save)
+	_check(state.rover_condition().wheels == wheels_before, "save keeps the rover's wheel wear")
+	drive.free()
+
+	# Field journal (#37): role-only events roll only for their role; finds and arrival notes log.
+	var only_fossils := EventDeck.new()
+	only_fossils.chance_per_km = 1.0
+	var dig := TravelEvent.new()
+	dig.text = "dig"
+	dig.roles = [&"fossils"]
+	dig.find = &"fossils"
+	only_fossils.events = [dig]
+	_check(only_fossils.roll(&"", false, Seeds.rng(1, "events"), 1.0, &"wildlife") == null, "role events skip other roles")
+	_check(only_fossils.roll(&"", false, Seeds.rng(1, "events"), 1.0, &"fossils") == dig, "role events roll for their role")
+	var deck_kinds := {}
+	for event in region.event_deck.events:
+		if event.find != &"":
+			deck_kinds[event.find] = true
+	_check(deck_kinds.has(&"wildlife") and deck_kinds.has(&"fossils") and deck_kinds.has(&"repairs"), "every specialty has journal events in the deck")
+	_check(state.journal.count(&"repairs") > 0, "field repairs are logged in the journal")
+	var book := FieldJournal.new()
+	book.add(&"wildlife", "Valley", "fox")
+	book.add(&"wildlife", "Ravine", "owl")
+	book.add(&"fossils", "Ravine", "shell")
+	var copy_book := FieldJournal.new()
+	copy_book.from_array(book.to_array())
+	_check(copy_book.entries == book.entries, "journal save round trip")
+	# Seasons (#36): each season has light data, and shifts event odds.
+	for season_id in [&"spring", &"summer", &"fall", &"winter"]:
+		_check(registry.get_season(season_id) != null, "season data for " + season_id)
+	var winter: SeasonInfo = registry.get_season(&"winter")
+	var summer: SeasonInfo = registry.get_season(&"summer")
+	_check(winter.event_chance_scale > summer.event_chance_scale and winter.sun_energy < summer.sun_energy, "winter is darker and rougher than summer")
+	var aurora: TravelEvent = null
+	for event in region.event_deck.events:
+		if event.text.contains("northern lights"):
+			aurora = event
+	_check(aurora != null and aurora.weight_for(1.0, &"summer") == 0.0 and aurora.weight_for(1.0, &"winter") > aurora.weight, "no aurora under the midnight sun, more in polar night")
+	var aurora_deck := EventDeck.new()
+	aurora_deck.chance_per_km = 1.0
+	aurora_deck.events = [aurora]
+	_check(aurora_deck.roll(&"", false, Seeds.rng(1, "events"), 1.0, &"", summer) == null, "a season weight of 0 keeps the event out of the pool")
+	var summary := NarrativeFill.journal_summary(book, {"leader": "Rowan"})
+	_check(summary.contains("2 wildlife sightings") and summary.contains("1 fossil find") and not summary.contains("{"), "journal summary: " + summary)
 	var diag = load("res://ui/rover_diagnostics/rover_diagnostics.tscn").instantiate()
 	root.add_child(diag)
 	await process_frame
@@ -263,6 +340,8 @@ func _initialize() -> void:
 				hud._close_panel()
 				hud.landmark_closed.emit()
 	_check(finished[0], "generated map run reaches the depot " + str(state.visited))
+	_check(is_equal_approx(scene.view.sun.light_energy, registry.get_season(&"winter").sun_energy), "the winter run is lit by the winter season")
+	_check(state.journal.count(state.crew_role.specialty) > 0, "the leader's specialty logs finds during the run (%d entries)" % state.journal.entries.size())
 	_check(state.inventory is RoverCargo, "the run's inventory is the rover's cargo")
 	hud._close_panel()
 	hud.open_diagnostics()

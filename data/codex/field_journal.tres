@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="CodexPage" format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_block.gd" id="1_fjblk"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_table.gd" id="2_fjtbl"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_text.gd" id="3_fjtxt"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/codex_page.gd" id="4_fjpg"]
+
+[sub_resource type="Resource" id="Resource_fjsrc"]
+script = ExtResource("2_fjtbl")
+columns = PackedStringArray("Source", "Logs")
+rows = PackedStringArray("Arrival | the stop's role note for the leader's specialty", "Travel event | events with find set (roles filter: only that role rolls them)", "Field repair | each wheel the Engineer patches", "Finish screen | summary line, e.g. 3 wildlife sightings and 1 repair")
+heading = "What gets logged"
+
+[sub_resource type="Resource" id="Resource_fjrole"]
+script = ExtResource("2_fjtbl")
+columns = PackedStringArray("Role", "Specialty")
+rows = PackedStringArray("Scientist | wildlife", "Historian | fossils", "Ship Engineer | repairs")
+heading = "Roles"
+
+[sub_resource type="Resource" id="Resource_fjnote"]
+script = ExtResource("3_fjtxt")
+text = "GameState.journal is a FieldJournal (kind, place, text per entry), reset each run and saved. Add a find by setting TravelEvent.roles and find in the region's event_deck.tres; the summary words are in narrative.tres (Field journal group)."
+heading = "How it works"
+
+[resource]
+script = ExtResource("4_fjpg")
+id = &"field_journal"
+title = "Field journal"
+category = "Trail"
+order = 3
+team = "Integration & Systems"
+updated = "2026-12-15"
+summary = "Each crew role logs its own finds (wildlife, fossils, repairs) into the run's field journal."
+blocks = Array[ExtResource("1_fjblk")]([SubResource("Resource_fjsrc"), SubResource("Resource_fjrole"), SubResource("Resource_fjnote")])
+files = PackedStringArray("systems/crew/field_journal.gd", "systems/events/travel_event.gd", "systems/narrative/narrative_fill.gd")

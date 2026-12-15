@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="CodexPage" format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_block.gd" id="1_blk"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_stats.gd" id="2_sta"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_text.gd" id="3_txt"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_table.gd" id="4_tab"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/codex_page.gd" id="5_pag"]
+
+[sub_resource type="Resource" id="Resource_stats"]
+script = ExtResource("2_sta")
+values = PackedStringArray("273-545 kg", "182-318 kg", "Ringed seal")
+labels = PackedStringArray("adult male", "adult female", "main prey")
+heading = "At a glance"
+
+[sub_resource type="Resource" id="Resource_notes"]
+script = ExtResource("3_txt")
+text = "- Waits at breathing holes and the edges of cracks for seals to surface.\n- In spring it breaks into snow lairs to catch seal pups.\n- Fur nearly covers the soles of its feet: grip on ice, weight spread on thin ice.\n- It needs sea ice to reach seals. Less ice means fewer hunts."
+heading = "Field notes"
+
+[sub_resource type="Resource" id="Resource_seen"]
+script = ExtResource("4_tab")
+columns = PackedStringArray("Stop", "Look for")
+rows = PackedStringArray("Ice shelf edge | tracks along the cracks", "Seal colony | the reason the seals keep watching")
+heading = "Where the crew finds it"
+
+[sub_resource type="Resource" id="Resource_sources"]
+script = ExtResource("3_txt")
+text = "- Alaska Dept. of Fish and Game, Wildlife Notebook: Polar bear"
+heading = "Sources"
+
+[resource]
+script = ExtResource("5_pag")
+id = &"fg_polar_bear"
+title = "Polar bear"
+category = "Field guide"
+order = 10
+team = "Narrative & Science"
+updated = "2026-12-15"
+summary = "The top hunter on the sea ice. Water-shedding coat over dense underfur, feet like paddles, and a nose for seals."
+blocks = Array[ExtResource("1_blk")]([SubResource("Resource_stats"), SubResource("Resource_notes"), SubResource("Resource_seen"), SubResource("Resource_sources")])
+files = PackedStringArray("docs/departments/narrative_science/sources.md")

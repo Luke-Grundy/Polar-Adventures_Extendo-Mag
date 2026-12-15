@@ -18,7 +18,7 @@ One universal world seed (`WorldSeed` autoload) builds everything deterministica
 | Area | Path | Key classes / files |
 |---|---|---|
 | Autoloads | `core/` | `WorldSeed`, `Seeds` (stream list), `GameState`, `EventBus`, `DataRegistry`, `SaveSystem`, `Debug`, `Settings` (user://settings.cfg) |
-| Data types | `systems/` | `PlanetInfo` (`Look` enum), `RegionInfo`, `Landmark`, `TrailMap`, `TrailGenerator`, `RoutePlanner` (trail roads: `TrailEdge.path`, `TrailMap.path_of`), `Inventory`, `SupplyType`, `CrewRole`, `EventDeck`, `QuestionBank`, `NarrativeFill` |
+| Data types | `systems/` | `PlanetInfo` (`Look` enum), `RegionInfo`, `SeasonInfo` (`data/seasons/`), `Landmark`, `TrailMap`, `TrailGenerator`, `RoutePlanner` (trail roads: `TrailEdge.path`, `TrailMap.path_of`), `Inventory`, `SupplyType`, `CrewRole`, `EventDeck`, `QuestionBank`, `NarrativeFill`, `FieldJournal` (`GameState.journal`) |
 | Rover | `systems/rover/`, `data/rovers/`, `ui/rover_diagnostics/` | `RoverCargo`, `RoverSpec`, `CargoBay`, `RoverCondition` |
 | Game data | `data/`, `world/planets/<id>/planet.tres`, `.../regions/<id>/region.tres` | `.tres` only; `DataRegistry` loads them. Terra regions: `polar_trail` (North Pole), `fjord_peninsula`; all share `trail_world_3d.tscn` |
 | Main menu | `ui/main_menu/` | `MainMenu` (entry scene; screens open in `%ScreenHolder` and close on `back_requested`/`closed`: `settings/`, `debug/`, `codex/`), `SettingsScreen`, `PauseMenu` (Esc; `open_settings`, `go_to_main_menu`) |
@@ -28,7 +28,7 @@ One universal world seed (`WorldSeed` autoload) builds everything deterministica
 | 3D trail | `world/planets/terra/regions/polar_trail/trail_world_3d.tscn`, `world/render/` | `PixelWorldView` (640x360 SubViewport), `CameraRig` (Micro/Macro/Cabin), `PixelMaterials` |
 | Props/models | `assets/models/`, `world/props/`, `assets/sprites/icons/` | `PropFactory` (drop `assets/models/props/<icon>.tscn`), `CrewModel`, rover.tscn, depot.tscn, locations (`build_locations.py`, icons via `render_locations.gd`) |
 | HUD | `ui/hud/trail_hud.tscn` | `TrailHud`: all text and popups live in the 640x120 band under the world view (at most `panel_max_rise` px over it) |
-| Systems codex | `ui/main_menu/codex/`, `data/codex/*.tres` | `CodexScreen` (main menu's Systems page, emits `closed`), `CodexPage` with blocks `CodexText` / `CodexTable` (`a \| b` rows) / `CodexBars` / `CodexFlow` (`Title: detail` steps) / `CodexStats`; look in `codex_look.tres` |
+| Systems codex | `ui/main_menu/codex/`, `data/codex/*.tres` | `CodexScreen` (main menu's Systems page, emits `closed`), `CodexPage` with blocks `CodexText` / `CodexTable` (`a \| b` rows) / `CodexBars` / `CodexFlow` (`Title: detail` steps) / `CodexStats`; look in `codex_look.tres`. Field guide pages (animals, fossils) are `fg_*.tres`, category `Field guide`, owned by Narrative |
 | Shaders | `assets/shaders/` (Luke's toon/outline/water), `world/solar_system/shaders/` | only via `PixelMaterials` |
 | Fonts | `assets/fonts/`, `ui/theme/pixel_text_theme.tres` | Silkscreen 8 body (theme default), Press Start 2P 8 headings via type variations `Heading` / `HeadingButton`; native 8 px, no size overrides |
 | Debug launcher | `ui/main_menu/debug/` | `DebugLauncher` (main menu DEBUG, or F6), `DebugSession` (stub run, F7 camera F8 hold F9 relaunch F10 back), `DebugLaunchConfig` (saved to `user://debug_launch.tres`), HUD and wall-screen benches. New part = `Target` value + `TARGET_SCENES` entry; rebake with its `bake_debug_scenes.gd`, check with `debug_launcher_check.gd` |

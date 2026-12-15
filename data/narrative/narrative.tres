@@ -19,3 +19,10 @@ finish_goal_title = "Expedition complete!"
 finish_goal_body = "{leader}'s crew reached the {goal}. The tanks are full, the journal is packed with notes, and the ship is waiting. Time to bring everyone home."
 finish_quit_title = "Expedition called off."
 finish_quit_body = "{leader} turns the rover back toward the ship. The depot will have to wait for another crew."
+journal_line = "{leader}'s field journal holds {finds}."
+journal_empty = "The field journal is still blank. Maybe next time."
+find_words = {
+"fossils": "fossil find|fossil finds",
+"repairs": "field repair|field repairs",
+"wildlife": "wildlife sighting|wildlife sightings"
+}
