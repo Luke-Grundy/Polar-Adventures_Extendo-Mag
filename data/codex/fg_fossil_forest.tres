@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="CodexPage" format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_block.gd" id="1_blk"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_stats.gd" id="2_sta"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_text.gd" id="3_txt"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_table.gd" id="4_tab"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/codex_page.gd" id="5_pag"]
+
+[sub_resource type="Resource" id="Resource_stats"]
+script = ExtResource("2_sta")
+values = PackedStringArray("~45 Myr", "Wood", "Redwoods")
+labels = PackedStringArray("Eocene", "not turned to stone", "dawn redwood kin")
+heading = "At a glance"
+
+[sub_resource type="Resource" id="Resource_notes"]
+script = ExtResource("3_txt")
+text = "- The Arctic was warm and forested in the Eocene, with months of dark each winter even then.\n- Fossil forests on Axel Heiberg Island are mummified: the wood can still be cut and burned.\n- Trees included relatives of the dawn redwood, Metasequoia."
+heading = "Field notes"
+
+[sub_resource type="Resource" id="Resource_seen"]
+script = ExtResource("4_tab")
+columns = PackedStringArray("Stop", "Look for")
+rows = PackedStringArray("Ravine | logs in the walls")
+heading = "Where the crew finds it"
+
+[resource]
+script = ExtResource("5_pag")
+id = &"fg_fossil_forest"
+title = "Fossil forest"
+category = "Field guide"
+order = 41
+team = "Narrative & Science"
+updated = "2026-12-15"
+summary = "Stumps and logs from forests that grew near the pole about 45 million years ago. Still wood, not stone."
+blocks = Array[ExtResource("1_blk")]([SubResource("Resource_stats"), SubResource("Resource_notes"), SubResource("Resource_seen"), SubResource("Resource_sources")])
+files = PackedStringArray("docs/departments/narrative_science/sources.md")

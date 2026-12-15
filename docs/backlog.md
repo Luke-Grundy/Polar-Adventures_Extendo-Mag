@@ -11,10 +11,10 @@ requests from Luke here; move finished items to the bottom with the PR that did 
 | 5 | Season effects: polar night / midnight sun lighting and event odds | Systems + Camera & Rendering | Season changes light and events |
 | 6 | Crew specialties feeding a journal (wildlife, fossils, repairs) | Systems + Narrative | Each role logs finds |
 | 7 | Rover wear in travel (worn wheels slow the rover, Engineer repairs) | Rover & Inventory | `RoverCondition` affects speed and events |
-| 8 | Quiz voice pass and codex entries, with sources | Narrative & Science | Quiz rewritten; codex per animal/fossil |
 | 9 | Planet view: list a planet's regions and enter one | Planets + Systems | Second region playable |
 
 
 ## Done
 
+- #8 Quiz voice pass and field guide codex pages with sources (Narrative & Science, closes #39: 32 questions rewritten, 15 `fg_*` pages, refs in `narrative_science/sources.md`).
 - #2 Consistent pixel density on the wall screen (Planets & Terrain, PR 17: bodies redrawn at apparent diameter, no scaling).
