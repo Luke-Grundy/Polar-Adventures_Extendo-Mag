@@ -186,6 +186,9 @@ var approach_zoom := 1.0
 
 @export_group("Lens flare")
 @export var flare_strength := 0.7
+## Flare strength in the SYSTEM (overview) view, as a fraction of flare_strength. The flare
+## blends from this up to full as the camera flies down to the orbit lock.
+@export_range(0.0, 1.0) var flare_overview_strength := 0.6
 @export var flare_color := Color(1.0, 0.82, 0.5)
 ## Follow the player's Settings (Display > Sun flare / Sun effects). Off = use the exports in
 ## this group (handy when tuning in the editor).
@@ -788,10 +791,10 @@ func _update() -> void:
 	_trail.show_trail(trail, Vector2(focus_screen.x, focus_screen.y), maxf(focus_screen.z, 1.0))
 
 	_update_belt(project, cam, focal, s, around)
-	# lens flare from the star through the screen centre (only once we are down at the orbit)
+	# lens flare from the star through the screen centre (fainter in the SYSTEM overview)
 	_flare.shape = flare_shape_resource()
 	var flare_left := 1.0 - sun_covered * lit.flare_dim      # a planet over the sun dims the flare
-	_flare.show_flare(_star.visible, _star.position, screen_center, star_px, flare_color, flare_strength * lock * around * flare_left)
+	_flare.show_flare(_star.visible, _star.position, screen_center, star_px, flare_color, flare_strength * lerpf(flare_overview_strength, 1.0, lock) * around * flare_left)
 
 
 ## Asteroid belt rocks: projected like the planets, sized from their true size and distance,
