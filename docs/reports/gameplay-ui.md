@@ -93,6 +93,15 @@ uses `Seeds.rng(world_seed, "rover")`), `GameState.rover_condition()`. The strea
 
 **Tunables.** The `worst_*` ranges on `RoverSpec`.
 
+**Wear in travel (issue #38).** `GameState.condition` holds the live wear for the run. Every km
+`RoverTravel` calls `RoverCondition.wear()` (spec `wheel_wear_per_km` x each wheel's seeded
+`wear_rates`, no random rolls), drives at `speed_factor()` (lerp `worn_out_speed`..1 by average
+wheel) and passes the average wheel to `EventDeck.roll`, where `TravelEvent.wear_weight` makes
+breakdowns likelier on worn wheels and `wheel_damage` hits a `{wheel}`. A leader role with
+`CrewRole.field_repair` > 0 (Ship Engineer = 1.0) patches the worst wheel below `repair_below`
+for `repair_equipment_cost` equipment; `RoverTravel.repaired` flashes it on the HUD. Saves keep
+`rover_wheels`. Tunables: RoverSpec "Wear in travel" group.
+
 ## 4. Diagnostics screen
 
 **What it does.** A see-through hologram screen opened with **Tab** or **I** on the trail, or "Rover

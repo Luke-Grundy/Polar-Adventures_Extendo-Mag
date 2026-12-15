@@ -131,6 +131,7 @@ func _ready() -> void:
 	travel.progressed.connect(_on_progressed)
 	travel.event_happened.connect(func(text: String, _e): hud.flash_event(text); EventBus.travel_event.emit(text))
 	travel.arrived.connect(_on_arrived)
+	travel.repaired.connect(func(text: String, _wheel): hud.flash_event(text); EventBus.travel_event.emit(text))
 
 	hud.route_chosen.connect(_on_route_chosen)
 	hud.landmark_closed.connect(_next_leg)

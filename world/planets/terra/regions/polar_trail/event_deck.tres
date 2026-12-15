@@ -164,6 +164,20 @@ script = ExtResource("1_r2ysc")
 text = "The northern lights ripple green overhead. Nobody talks for a while."
 weight = 0.5
 
+[sub_resource type="Resource" id="Event_24"]
+script = ExtResource("1_r2ysc")
+text = "A pressure ridge's sharp ice slices the {wheel} tyre. It holds, but only just."
+weight = 0.6
+wheel_damage = 0.15
+wear_weight = 4.0
+
+[sub_resource type="Resource" id="Event_25"]
+script = ExtResource("1_r2ysc")
+text = "The {wheel} hub motor whines in the cold. {crew} packs the bearing with fresh grease."
+weight = 0.4
+wheel_damage = 0.08
+wear_weight = 6.0
+
 [resource]
 script = ExtResource("2_w7ucl")
-events = Array[ExtResource("1_r2ysc")]([SubResource("Event_00"), SubResource("Event_01"), SubResource("Event_02"), SubResource("Event_03"), SubResource("Event_04"), SubResource("Event_05"), SubResource("Event_06"), SubResource("Event_07"), SubResource("Event_08"), SubResource("Event_09"), SubResource("Event_10"), SubResource("Event_11"), SubResource("Event_12"), SubResource("Event_13"), SubResource("Event_14"), SubResource("Event_15"), SubResource("Event_16"), SubResource("Event_17"), SubResource("Event_18"), SubResource("Event_19"), SubResource("Event_20"), SubResource("Event_21"), SubResource("Event_22"), SubResource("Event_23")])
+events = Array[ExtResource("1_r2ysc")]([SubResource("Event_00"), SubResource("Event_01"), SubResource("Event_02"), SubResource("Event_03"), SubResource("Event_04"), SubResource("Event_05"), SubResource("Event_06"), SubResource("Event_07"), SubResource("Event_08"), SubResource("Event_09"), SubResource("Event_10"), SubResource("Event_11"), SubResource("Event_12"), SubResource("Event_13"), SubResource("Event_14"), SubResource("Event_15"), SubResource("Event_16"), SubResource("Event_17"), SubResource("Event_18"), SubResource("Event_19"), SubResource("Event_20"), SubResource("Event_21"), SubResource("Event_22"), SubResource("Event_23"), SubResource("Event_24"), SubResource("Event_25")])

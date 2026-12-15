@@ -164,6 +164,39 @@ func _initialize() -> void:
 	var wear_c := RoverCondition.roll(rover, 7)
 	_check(wear_a.wheels == wear_b.wheels and wear_a.call_sign == wear_b.call_sign and wear_a.wheels.size() == 8, "same seed, same rover wear")
 	_check(wear_a.wheels != wear_c.wheels, "different seed, different rover wear")
+	# Wear in travel (#38): wheels wear per km, worn wheels slow the rover and raise breakdown odds.
+	var start_avg := wear_a.average_wheel()
+	wear_a.wear(500.0, rover)
+	wear_b.wear(500.0, rover)
+	_check(wear_a.wheels == wear_b.wheels and wear_a.average_wheel() < start_avg, "driving wears the wheels the same way for the same seed")
+	_check(wear_a.speed_factor(rover) < 1.0 and wear_a.speed_factor(rover) >= rover.worn_out_speed, "worn wheels slow the rover")
+	var breakdown := TravelEvent.new()
+	breakdown.wear_weight = 4.0
+	_check(breakdown.weight_for(0.5) > breakdown.weight_for(1.0), "worn wheels make breakdowns likelier")
+	var engineer: CrewRole = null
+	for role in registry.crew_roles:
+		if role.field_repair > 0.0:
+			engineer = role
+	_check(engineer != null and engineer.specialty == &"repairs", "the engineer can repair in the field")
+	state.new_run(engineer, PackedStringArray(["A", "B", "C", "D", "E"]), &"spring", &"mountain_pass", region.trail_map, 1405)
+	var worn: RoverCondition = state.rover_condition()
+	for i in worn.wheels.size():
+		worn.wheels[i] = 0.3
+	var equipment_before: int = state.inventory.get_amount(&"equipment")
+	var drive = load("res://systems/travel/rover_travel.gd").new()
+	var repairs := [0]
+	drive.repaired.connect(func(_t, _w): repairs[0] += 1)
+	var leg := TrailEdge.new()
+	leg.distance_km = 20
+	drive.start_edge(leg)
+	drive.km_done = 20.0
+	drive._roll_events()
+	_check(repairs[0] > 0 and state.inventory.get_amount(&"equipment") < equipment_before and worn.average_wheel() > 0.3, "the engineer patches worn wheels with equipment")
+	var save: Dictionary = state.to_dict()
+	var wheels_before: PackedFloat32Array = worn.wheels
+	state.from_dict(save)
+	_check(state.rover_condition().wheels == wheels_before, "save keeps the rover's wheel wear")
+	drive.free()
 	var diag = load("res://ui/rover_diagnostics/rover_diagnostics.tscn").instantiate()
 	root.add_child(diag)
 	await process_frame

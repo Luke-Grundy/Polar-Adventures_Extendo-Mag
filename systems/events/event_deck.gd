@@ -11,7 +11,10 @@ extends Resource
 
 ## Rolls once for one km of driving. Returns null when nothing happens.
 ## Pass the run's "events" generator (GameState.events_rng) so the same world seed gives the same events.
-func roll(biome: StringName, debug_mode: bool, rng: RandomNumberGenerator = null) -> TravelEvent:
+## [param average_wheel] is the rover's wheel condition (RoverCondition.average_wheel()): worn
+## wheels make breakdown events (TravelEvent.wear_weight) more likely.
+func roll(biome: StringName, debug_mode: bool, rng: RandomNumberGenerator = null,
+		average_wheel: float = 1.0) -> TravelEvent:
 	var chance := debug_chance_per_km if debug_mode else chance_per_km
 	if (rng.randf() if rng else randf()) >= chance:
 		return null
@@ -21,18 +24,19 @@ func roll(biome: StringName, debug_mode: bool, rng: RandomNumberGenerator = null
 			# Debug mode only picks crew events, so the name swap gets tested (same as the assignment).
 			if not debug_mode or event.mentions_crew():
 				pool.append(event)
-	return pick_weighted(pool, rng)
+	return pick_weighted(pool, rng, average_wheel)
 
 
-static func pick_weighted(pool: Array[TravelEvent], rng: RandomNumberGenerator = null) -> TravelEvent:
+static func pick_weighted(pool: Array[TravelEvent], rng: RandomNumberGenerator = null,
+		average_wheel: float = 1.0) -> TravelEvent:
 	if pool.is_empty():
 		return null
 	var total := 0.0
 	for event in pool:
-		total += event.weight
+		total += event.weight_for(average_wheel)
 	var pick := (rng.randf() if rng else randf()) * total
 	for event in pool:
-		pick -= event.weight
+		pick -= event.weight_for(average_wheel)
 		if pick <= 0.0:
 			return event
 	return pool.back()

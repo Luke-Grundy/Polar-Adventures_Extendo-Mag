@@ -12,3 +12,6 @@ extends Resource
 @export var starting_supplies: Dictionary = {}
 ## What this role documents or fixes. Hook for future interactions (wildlife, fossils, repairs).
 @export var specialty: StringName
+## How well this role patches the rover on the trail: scales RoverSpec.repair_amount.
+## 0 = can't do field repairs (the wheels just keep wearing).
+@export_range(0.0, 1.0) var field_repair := 0.0

@@ -16,3 +16,4 @@ starting_supplies = {
 "water": 70
 }
 specialty = &"repairs"
+field_repair = 1.0

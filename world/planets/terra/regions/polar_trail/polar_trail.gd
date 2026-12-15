@@ -52,6 +52,7 @@ func _ready() -> void:
 	travel.progressed.connect(_on_progressed)
 	travel.event_happened.connect(_on_event)
 	travel.arrived.connect(_on_arrived)
+	travel.repaired.connect(func(text: String, _wheel): _on_event(text, null))
 
 	rover.texture = preload("res://assets/sprites/rover/rover.png")
 	rover.scale = Vector2(0.5, 0.5)

@@ -11,6 +11,18 @@ extends Resource
 ## Only roll this event in these biomes. Empty = anywhere.
 @export var biomes: Array[StringName] = []
 
+@export_group("Rover wear")
+## Condition taken off one wheel (picked with the events stream). {wheel} in the text names it.
+@export_range(0.0, 1.0) var wheel_damage := 0.0
+## Extra weight per unit of average wheel wear: weight * (1 + wear_weight * (1 - avg wheel)).
+## A breakdown with wear_weight 4 is 3x as likely on wheels at 50%.
+@export var wear_weight := 0.0
+
+
+## This event's weight for a rover whose wheels average [param average_wheel].
+func weight_for(average_wheel: float) -> float:
+	return weight * (1.0 + wear_weight * (1.0 - clampf(average_wheel, 0.0, 1.0)))
+
 
 func mentions_crew() -> bool:
 	return text.contains("{crew}")
