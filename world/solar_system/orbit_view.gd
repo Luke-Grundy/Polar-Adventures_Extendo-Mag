@@ -187,14 +187,19 @@ var approach_zoom := 1.0
 @export_group("Lens flare")
 @export var flare_strength := 0.7
 @export var flare_color := Color(1.0, 0.82, 0.5)
-## Follow the player's Settings (Display > Sun flare: seed-driven or a picked shape). Off = use
-## flare_shape below (handy when tuning in the editor).
-@export var flare_follow_settings := true
+## Follow the player's Settings (Display > Sun flare / Sun effects). Off = use the exports in
+## this group (handy when tuning in the editor).
+@export var sun_follow_settings := true
 ## Shape drawn over the sun's glow (presets copy Luke's reference sheet; STREAK = the original
 ## horizontal line). Preview them all in world/solar_system/flare_shapes/flare_preview.tscn.
 @export var flare_shape := FlareShape.X_STAR
 ## Your own LensFlareShape (.tres); when set it replaces the preset above.
 @export var flare_shape_custom: LensFlareShape
+## The original Pixel Planets sun effects (StarSprite.set_effects): drifting sunspots, glow
+## blobs behind the sun and curling storm flares on its rim.
+@export var sun_sunspots := false
+@export var sun_blobs := false
+@export var sun_storms := false
 @export_group("")
 
 ## Flare shape presets, in the order of Luke's reference sheet (row by row).
@@ -283,6 +288,12 @@ func setup(planets: Array[PlanetInfo], home_id: StringName, star_seed: int, star
 	_star = StarSprite.new()
 	_star.name = "Star"
 	_star.setup(int(star_world_diameter), star_seed)
+	_apply_sun_effects()
+	var settings := get_node_or_null("/root/Settings")
+	if settings:
+		settings.changed.connect(func(key: StringName) -> void:
+			if String(key).begins_with("sun_"):
+				_apply_sun_effects())
 	add_child(_star)
 	_path_front = OrbitPathDraw.new()
 	_path_front.name = "OrbitPathFront"
@@ -322,11 +333,21 @@ func setup(planets: Array[PlanetInfo], home_id: StringName, star_seed: int, star
 ## this system's seed rolled, or the shape they picked), else the flare_shape export.
 func current_flare_shape() -> FlareShape:
 	var settings := get_node_or_null(^"/root/Settings") if is_inside_tree() else null
-	if flare_follow_settings and settings:
+	if sun_follow_settings and settings:
 		if settings.get_value(&"sun_flare_mode") == 1:   # Settings.FlareMode.PICK
 			return settings.get_value(&"sun_flare_shape")
 		return _seeded_flare_shape
 	return flare_shape
+
+
+## Turns the star's original Pixel Planets effects on or off (Settings, else the exports).
+func _apply_sun_effects() -> void:
+	var settings := get_node_or_null("/root/Settings")
+	if sun_follow_settings and settings:
+		_star.set_effects(settings.get_value(&"sun_sunspots"), settings.get_value(&"sun_blobs"),
+				settings.get_value(&"sun_storms"))
+	else:
+		_star.set_effects(sun_sunspots, sun_blobs, sun_storms)
 
 
 ## The LensFlareShape in use: the custom one if set, else the current preset (null = streak).

@@ -5,7 +5,7 @@ extends Resource
 ##   nebula - a faint dithered cloud band (0 strength = none)
 ##   dust   - tiny dim 1 px stars and small square specks
 ##   stars  - bright stars with 4-point spikes, a few of which twinkle
-## The presets in this folder (01_..., 02_...) are the choices in Settings > Display > Stars.
+## The presets in this folder (01_..., 02_...) are the choices in Settings > Visuals > Stars.
 ## Duplicate one (.tres) and change the numbers to make a new look; add it to
 ## Starfield.STYLE_FILES to list it in Settings.
 ##

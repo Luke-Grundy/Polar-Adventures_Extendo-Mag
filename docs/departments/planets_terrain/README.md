@@ -25,6 +25,7 @@
   MapScreen's space stages; stars live on a cube sky turned by `OrbitView.camera_basis()` (rotate,
   never zoom). Four `StarfieldStyle` presets (nebula, dust, spiked stars, twinkle), preview
   `starfield_preview.tscn`. Settings > Stars: seed driven (stream `"starfield"`) or a picked style.
+  The main menu backdrop (`menu_backdrop.gd`) uses it too: fixed camera, seeded from its own `star_seed`.
 - `RegionInfo.polar_anchor` is the pole = the fuel depot, at the map centre (320, 200).
 
 Reports: `docs/reports/planets.md`, `docs/reports/terrain.md`.
