@@ -29,6 +29,7 @@ One universal world seed (`WorldSeed` autoload) builds everything deterministica
 | HUD | `ui/hud/trail_hud.tscn` | `TrailHud`: all text and popups live in the 640x120 band under the world view (at most `panel_max_rise` px over it) |
 | Shaders | `assets/shaders/` (Luke's toon/outline/water), `world/solar_system/shaders/` | only via `PixelMaterials` |
 | Fonts | `assets/fonts/`, `ui/theme/pixel_text_theme.tres` | Silkscreen 8 body (theme default), Press Start 2P 8 headings via type variations `Heading` / `HeadingButton`; native 8 px, no size overrides |
+| Debug launcher | `ui/main_menu/debug/` | `DebugLauncher` (main menu DEBUG, or F6), `DebugSession` (stub run, F7 camera F8 hold F9 relaunch F10 back), `DebugLaunchConfig` (saved to `user://debug_launch.tres`), HUD and wall-screen benches. New part = `Target` value + `TARGET_SCENES` entry; rebake with its `bake_debug_scenes.gd`, check with `debug_launcher_check.gd` |
 | Tests | `tests/run_checks.gd` (must pass), `tests/qa_matrix.gd`, `world/solar_system/tests/solar_system_check.gd`, `tests/camera_check.gd` (Vulkan) | |
 | Profiling | `tools/perf_probe.gd` | frame/script/GPU ms per stage, see `docs/departments/performance/` |
 | Repo docs | `README.md` (public face), `docs/README.md` (docs index), `docs/media/` (README images, `.gdignore`) | `tools/readme_shots.gd` re-renders them (Vulkan, see Cloud setup) |

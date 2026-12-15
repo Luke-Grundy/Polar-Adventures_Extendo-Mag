@@ -1,0 +1,120 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://ui/theme/pixel_text_theme.tres" id="1_bc2g7"]
+[ext_resource type="Script" path="res://ui/main_menu/debug/wall_screen_bench.gd" id="2_8e717"]
+[ext_resource type="PackedScene" path="res://ui/incident_report/map_screen.tscn" id="3_q57up"]
+[ext_resource type="Script" path="res://ui/incident_report/map_screen.gd" id="4_5ld3l"]
+
+[node name="WallScreenBench" type="Control" unique_id=1466434894]
+layout_mode = 3
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("1_bc2g7")
+script = ExtResource("2_8e717")
+
+[node name="Backdrop" type="ColorRect" parent="." unique_id=646412266]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.02, 0.04, 0.08, 1)
+
+[node name="Title" type="Label" parent="." unique_id=1230772645]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 10.0
+offset_right = 12.0
+offset_bottom = 10.0
+theme_type_variation = &"Heading"
+theme_override_colors/font_color = Color(0.75, 0.95, 1, 1)
+text = "WALL SCREEN BENCH"
+
+[node name="ScreenBox" type="SubViewportContainer" parent="." unique_id=948949434]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 12.0
+offset_top = 28.0
+offset_right = 412.0
+offset_bottom = 328.0
+stretch = true
+
+[node name="ScreenViewport" type="SubViewport" parent="ScreenBox" unique_id=1361510590]
+transparent_bg = true
+handle_input_locally = false
+canvas_item_default_texture_filter = 0
+size = Vector2i(400, 300)
+
+[node name="MapScreen" type="Node2D" parent="ScreenBox/ScreenViewport" unique_id=2037844144 instance=ExtResource("3_q57up")]
+unique_name_in_owner = true
+script = ExtResource("4_5ld3l")
+
+[node name="Console" type="VBoxContainer" parent="." unique_id=1190479947]
+layout_mode = 0
+offset_left = 424.0
+offset_top = 28.0
+offset_right = 628.0
+offset_bottom = 328.0
+theme_override_constants/separation = 4
+
+[node name="Refine" type="Button" parent="Console" unique_id=850882486]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HeadingButton"
+text = "REFINE"
+
+[node name="Back" type="Button" parent="Console" unique_id=1105243209]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HeadingButton"
+text = "BACK"
+
+[node name="NewWorld" type="Button" parent="Console" unique_id=697755365]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HeadingButton"
+text = "NEW WORLD"
+
+[node name="Hologram" type="CheckBox" parent="Console" unique_id=1208192426]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Hologram filter"
+
+[node name="StageText" type="Label" parent="Console" unique_id=553352586]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(204, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9490196, 0.81960785, 0.41960785, 1)
+autowrap_mode = 3
+
+[node name="SiteText" type="Label" parent="Console" unique_id=1402653668]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(204, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9490196, 0.81960785, 0.41960785, 1)
+autowrap_mode = 3
+
+[node name="DriveFromSite" type="Button" parent="Console" unique_id=2102170243]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Start the 3D trail from the picked site (launcher's other settings)"
+theme_type_variation = &"HeadingButton"
+text = "DRIVE FROM SITE"
+
+[node name="StatusText" type="Label" parent="." unique_id=1857464434]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 12.0
+offset_top = 336.0
+offset_right = 628.0
+offset_bottom = 376.0
+theme_override_colors/font_color = Color(0.75, 0.95, 1, 1)
+autowrap_mode = 3
+
+[node name="Hint" type="Label" parent="." unique_id=595831744]
+modulate = Color(1, 1, 1, 0.75)
+layout_mode = 0
+offset_left = 12.0
+offset_top = 456.0
+offset_right = 12.0
+offset_bottom = 456.0
+text = "Click planets and sites on the screen. F9 relaunch, F10 back to the launcher."
