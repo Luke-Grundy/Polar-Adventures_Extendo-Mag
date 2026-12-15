@@ -16,7 +16,7 @@ as issues (see "Issues" in `docs/CONTEXT.md`), not here. The old table moved lik
 | 9 Planet view, second region | #40 (done) |
 
 Luke's open checks and asks: Load/Continue #34, GPU check of 3D trail parts #41, cabin framing #42,
-Micro zoom vs 48 px/m #43, perf re-probe #44. Modelling handoff: Arctic locations #45.
+Micro zoom vs 48 px/m #43, perf re-probe #44. Modelling handoff: Arctic locations #45 (done).
 
 ## Done
 
