@@ -32,6 +32,10 @@ const SETTINGS := {
 	&"sun_flare_mode": ["display", FlareMode.SEED],
 	## The picked flare shape (OrbitView.FlareShape value: 0 = the old streak, 1-9 = presets).
 	&"sun_flare_shape": ["display", 1],
+	## The original Pixel Planets sun effects (StarSprite.set_effects); off = today's sun.
+	&"sun_sunspots": ["display", false],
+	&"sun_blobs": ["display", false],
+	&"sun_storms": ["display", false],
 	# --- gameplay ---
 	## Camera while the rover drives: 0 = Micro (close iso), 1 = Macro (wide). CameraRig.Mode values.
 	&"travel_camera": ["gameplay", 1],

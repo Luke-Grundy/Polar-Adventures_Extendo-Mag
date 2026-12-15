@@ -11,7 +11,7 @@ const HOLO := Color(0.55, 0.9, 1.0)
 
 @export_group("Layout")
 ## The settings panel's rectangle on the 640x480 screen.
-@export var panel_rect := Rect2(150, 40, 340, 400)
+@export var panel_rect := Rect2(150, 28, 340, 424)
 
 var _settings: Node
 ## True while the controls are being filled from Settings (so they don't write back).
@@ -33,6 +33,9 @@ func _ready() -> void:
 	%MaxFps.item_selected.connect(func(i): _write(&"max_fps", _settings.FPS_CAPS[i]))
 	%SunFlareMode.item_selected.connect(func(i): _write(&"sun_flare_mode", i))
 	%SunFlareShape.item_selected.connect(func(i): _write(&"sun_flare_shape", i))
+	%SunSpots.toggled.connect(func(on): _write(&"sun_sunspots", on))
+	%SunBlobs.toggled.connect(func(on): _write(&"sun_blobs", on))
+	%SunStorms.toggled.connect(func(on): _write(&"sun_storms", on))
 	%TravelCamera.item_selected.connect(func(i): _write(&"travel_camera", i))
 	%MicroZoom.item_selected.connect(func(i): _write(&"micro_zoom", i + 1))
 	%TextSpeed.item_selected.connect(func(i): _write(&"text_speed", _settings.TEXT_SPEEDS.values()[i]))
@@ -85,6 +88,9 @@ func _refresh() -> void:
 	%SunFlareMode.selected = _settings.get_value(&"sun_flare_mode")
 	%SunFlareShape.selected = _settings.get_value(&"sun_flare_shape")
 	%SunFlareShape.disabled = _settings.get_value(&"sun_flare_mode") != 1
+	%SunSpots.button_pressed = _settings.get_value(&"sun_sunspots")
+	%SunBlobs.button_pressed = _settings.get_value(&"sun_blobs")
+	%SunStorms.button_pressed = _settings.get_value(&"sun_storms")
 	%TravelCamera.selected = _settings.get_value(&"travel_camera")
 	%MicroZoom.selected = clampi(_settings.get_value(&"micro_zoom") - 1, 0, 3)
 	%TextSpeed.selected = maxi(0, _settings.TEXT_SPEEDS.values().find(_settings.get_value(&"text_speed")))
@@ -164,6 +170,18 @@ func build_default_nodes() -> void:
 	flare_mode.tooltip_text = "Seed driven: each solar system rolls its own sun flare shape"
 	_row(display, "Sun flare", flare_mode)
 	_row(display, "Flare shape", _unique(OptionButton.new(), "SunFlareShape"))
+	# the original Pixel Planets sun effects: three tick boxes on one row
+	var effects := HBoxContainer.new()
+	effects.name = "SunEffects"
+	effects.add_theme_constant_override("separation", 6)
+	for tick in [["SunSpots", "Spots", "Sunspots drifting across the surface"],
+			["SunBlobs", "Glow", "Soft glow blobs round the sun"],
+			["SunStorms", "Storms", "Storm flares curling off the rim"]]:
+		var tick_box: CheckBox = _unique(CheckBox.new(), tick[0])
+		tick_box.text = tick[1]
+		tick_box.tooltip_text = tick[2]
+		effects.add_child(tick_box)
+	_row(display, "Sun effects", effects)
 
 	var gameplay := _section(box, "Gameplay", "GAMEPLAY")
 	_row(gameplay, "Driving camera", _unique(OptionButton.new(), "TravelCamera"))
