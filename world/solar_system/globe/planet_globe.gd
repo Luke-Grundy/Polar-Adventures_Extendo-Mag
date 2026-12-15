@@ -61,6 +61,20 @@ const OUTLINE_SHADER := preload("res://world/solar_system/globe/globe_outline.gd
 ## Fastest a drag can fling the spin (radians per second, either way).
 @export var spin_max := 4.0
 
+@export_group("Spin axis")
+## Axial tilt (Luke, Dec 15): how far the spin axis leans from straight up, in degrees.
+@export_range(0.0, 90.0) var axial_tilt_deg := 23.4
+## Which way the axis leans: 0 = toward screen right, 90 = toward the camera, 180 = left.
+@export_range(-180.0, 180.0) var axial_tilt_toward_deg := 20.0
+
+@export_group("3D view")
+## Right-drag turns the whole planet in any direction (a trackball) on top of its spin, which
+## keeps animating underneath. Radians of turn per screen px of drag, relative to the radius.
+@export var view_drag_gain := 1.0
+## 0 = the planet stays where you leave it; > 0 = it glides back to the normal view after you
+## let go (higher = quicker).
+@export var view_return := 0.0
+
 @export_group("Light")
 ## Screen direction the light comes from, like PlanetSprite (x right, y down).
 @export var light_dir := Vector2(-0.6, -0.4)
@@ -89,8 +103,8 @@ const OUTLINE_SHADER := preload("res://world/solar_system/globe/globe_outline.gd
 @export var dot_march_speed := 2.5
 ## Where the path starts, as a screen direction from the landing spot (x right, y down)
 ## and a height above the surface in planet radii.
-@export var flight_start_dir := Vector2(-1.0, -0.7)
-@export var flight_start_height := 0.6
+@export var flight_start_dir := Vector2(-1.0, 0.1)
+@export var flight_start_height := 0.4
 ## How far round the planet the path travels (radians of arc).
 @export var flight_arc := 0.9
 ## Number of dots along the path, and the size of each dot in screen pixels.
@@ -124,6 +138,8 @@ var _spin_velocity := 0.15     # current spin (radians/s); eases back to spin_sp
 var _dragging := false
 var _drag_velocity := 0.0      # smoothed spin the mouse is giving while held
 var _drag_step := 0.0          # radians dragged since last frame
+var _view := Quaternion.IDENTITY   # right-drag 3D view turn, applied on top of tilt and spin
+var _view_dragging := false
 var _flight: Node3D            # FlightPath node, null until set_flight_path(true, ...)
 var _flight_dots: MultiMeshInstance3D
 var _rocket: Node3D
@@ -387,6 +403,9 @@ func _grid_material() -> ShaderMaterial:
 
 func _process(delta: float) -> void:
 	_poll_detail()
+	if not _view_dragging and view_return > 0.0 and not _view.is_equal_approx(Quaternion.IDENTITY):
+		_view = _view.slerp(Quaternion.IDENTITY, 1.0 - exp(-delta * view_return))
+		_apply_rotation()
 	if _spinning and _globe:
 		if _dragging:
 			# the planet follows the mouse; remember how fast, to fling it on release
@@ -444,11 +463,39 @@ func current_lon() -> float:
 	return _lon
 
 
-## First spin the globe by -lon around its axis (brings lon to the front),
-## then tip it by lat around the screen's x axis (brings lat to the centre).
+## Right-drag by [param rel] screen px: turns the whole planet like a trackball (drag right =
+## the front moves right, drag down = the front moves down). Its own spin keeps running.
+func turn_view(rel: Vector2) -> void:
+	_view_dragging = true
+	var k := view_drag_gain * 2.0 / maxf(8.0, diameter)
+	var turn := Quaternion(Vector3.UP, rel.x * k) * Quaternion(Vector3.RIGHT, rel.y * k)
+	_view = (turn * _view).normalized()
+	_apply_rotation()
+
+
+func end_turn_view() -> void:
+	_view_dragging = false
+
+
+## Back to the normal view (no 3D turn).
+func reset_view() -> void:
+	_view = Quaternion.IDENTITY
+	_apply_rotation()
+
+
+## The tilted spin axis: straight up leaned by axial_tilt_deg toward axial_tilt_toward_deg.
+func axis_basis() -> Basis:
+	var toward := deg_to_rad(axial_tilt_toward_deg)
+	var lean := Vector3(cos(toward), 0.0, sin(toward))
+	return Basis(Vector3.UP.cross(lean).normalized(), deg_to_rad(axial_tilt_deg))
+
+
+## Layers, outermost first: the 3D view turn (right-drag), tip by lat round the screen's x axis
+## (face()), the tilted axis, then the spin by -lon round the planet's own axis (brings lon to
+## the front). The flight path reads the result, so it stays on its spot through all of them.
 func _apply_rotation() -> void:
 	if _globe:
-		_globe.basis = Basis(Vector3.RIGHT, _lat) * Basis(Vector3.UP, -_lon)
+		_globe.basis = Basis(_view) * Basis(Vector3.RIGHT, _lat) * axis_basis() * Basis(Vector3.UP, -_lon)
 
 
 # --- Overlays and light ------------------------------------------------------------------------
