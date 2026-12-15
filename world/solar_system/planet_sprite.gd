@@ -27,6 +27,12 @@ static var _no_effects: ImageTexture
 var planet: PlanetInfo
 var diameter: int = 24
 var spin_speed: float = 0.15
+## Asteroids tumble (Luke, Dec 15: "have the asteroid rotate around"): Deep-Fold's Asteroid has
+## no spin of its own, so this turns it. Turns per second, range; each rock gets a seeded speed
+## and direction from its "planet:<id>" stream.
+var asteroid_tumble := Vector2(0.04, 0.09)
+var _tumble_speed := 0.0
+var _tumble := 0.0
 var _mat := ShaderMaterial.new()
 var _lon := 0.0
 var _spinning := true
@@ -106,6 +112,12 @@ func _add_deep_fold() -> void:
 		deep_fold.set_colors(Array(planet.palette))
 	deep_fold.set_seed(deep_fold.rng.randi())
 	deep_fold.set_rotates(deep_fold.rng.randf() * TAU)
+	if planet.look == PlanetInfo.Look.ASTEROID:
+		_tumble = deep_fold.rng.randf()
+		_tumble_speed = deep_fold.rng.randf_range(asteroid_tumble.x, asteroid_tumble.y) \
+				* (1.0 if deep_fold.rng.randf() < 0.5 else -1.0)
+		deep_fold.override_time = true
+		deep_fold.set_custom_time(_tumble)
 	set_light_dir(Vector2(-0.6, -0.4))
 
 
@@ -158,6 +170,9 @@ static func empty_effects() -> ImageTexture:
 
 
 func _process(delta: float) -> void:
+	if _tumble_speed != 0.0 and deep_fold:
+		_tumble = fposmod(_tumble + delta * _tumble_speed, 1.0)
+		deep_fold.set_custom_time(_tumble)
 	if _spinning and planet and planet.look == PlanetInfo.Look.EARTH_LIKE:
 		_lon = wrapf(_lon + delta * spin_speed, -PI, PI)
 		_mat.set_shader_parameter("center_lon", _lon)
