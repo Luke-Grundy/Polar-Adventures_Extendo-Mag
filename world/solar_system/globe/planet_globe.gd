@@ -42,16 +42,39 @@ const OUTLINE_SHADER := preload("res://world/solar_system/globe/globe_outline.gd
 @export var atmosphere_scale := 1.08
 ## Room around the planet in the viewport, in planet radii (the flight path flies out here).
 @export var view_scale := 1.7
-## Grid sphere radius, relative to the surface. Just above it so lines sit on top.
-@export var grid_scale := 1.004
+## Grid sphere radius, relative to the surface. Raised a little off the ground (Luke, Dec 15),
+## and drawn after the atmosphere so the lines sit over the clouds.
+@export var grid_scale := 1.03
+## Grid line opacity when fully shown (0..1). Luke, Dec 15: more see-through than the old 0.6.
+@export_range(0.0, 1.0) var grid_alpha := 0.3
 ## Render at diameter / pixel_size and scale up by pixel_size: 2 = chunkier pixels.
 @export_range(1, 4) var pixel_size := 1
 ## Sphere smoothness. Higher = rounder edge at big sizes.
 @export var mesh_segments := 96
 
 @export_group("Motion")
-## Radians per second while spinning.
+## Radians per second while spinning (the planet's own rotation speed).
 @export var spin_speed := 0.15
+## Mouse drag (Luke, Dec 15): dragging sideways spins the planet about its axis faster, slower
+## or backwards. After letting go the spin glides back to spin_speed; higher = quicker return.
+@export var spin_return := 0.8
+## Fastest a drag can fling the spin (radians per second, either way).
+@export var spin_max := 4.0
+
+@export_group("Spin axis")
+## Axial tilt (Luke, Dec 15): how far the spin axis leans from straight up, in degrees.
+## setup() copies it from the planet (seeded per planet, see PlanetInfo.axial_tilt_deg).
+@export_range(0.0, 90.0) var axial_tilt_deg := 23.4
+## Which way the axis leans: 0 = toward screen right, 90 = toward the camera, 180 = left.
+@export_range(-180.0, 180.0) var axial_tilt_toward_deg := 20.0
+
+@export_group("3D view")
+## Right-drag turns the whole planet in any direction (a trackball) on top of its spin, which
+## keeps animating underneath. Radians of turn per screen px of drag, relative to the radius.
+@export var view_drag_gain := 1.0
+## 0 = the planet stays where you leave it; > 0 = it glides back to the normal view after you
+## let go (higher = quicker).
+@export var view_return := 0.0
 
 @export_group("Light")
 ## Screen direction the light comes from, like PlanetSprite (x right, y down).
@@ -60,6 +83,14 @@ const OUTLINE_SHADER := preload("res://world/solar_system/globe/globe_outline.gd
 @export var light_depth := 0.25
 @export var light_bands := 5
 @export var dither := true
+
+@export_group("Terrain detail")
+## Earth-like surface map detail follows the camera (Luke, Dec 15): the map is rebuilt so it
+## has about this many texels per screen pixel round the equator (1 = one texel per pixel at
+## the centre of the disc). Widths are powers of two, between these limits.
+@export_range(0.25, 2.0) var surface_texels_per_px := 1.0
+@export var surface_min_width := 256
+@export var surface_max_width := 2048
 
 @export_group("Atmosphere")
 ## 0 = clear sky. Earth-like planets only.
@@ -73,8 +104,8 @@ const OUTLINE_SHADER := preload("res://world/solar_system/globe/globe_outline.gd
 @export var dot_march_speed := 2.5
 ## Where the path starts, as a screen direction from the landing spot (x right, y down)
 ## and a height above the surface in planet radii.
-@export var flight_start_dir := Vector2(-1.0, -0.7)
-@export var flight_start_height := 0.6
+@export var flight_start_dir := Vector2(-1.0, 0.1)
+@export var flight_start_height := 0.4
 ## How far round the planet the path travels (radians of arc).
 @export var flight_arc := 0.9
 ## Number of dots along the path, and the size of each dot in screen pixels.
@@ -104,11 +135,25 @@ var _display: Sprite2D
 var _lon := 0.0
 var _lat := 0.0
 var _spinning := true
+var _spin_velocity := 0.15     # current spin (radians/s); eases back to spin_speed
+var _dragging := false
+var _drag_velocity := 0.0      # smoothed spin the mouse is giving while held
+var _drag_step := 0.0          # radians dragged since last frame
+var _view := Quaternion.IDENTITY   # right-drag 3D view turn, applied on top of tilt and spin
+var _view_dragging := false
 var _flight: Node3D            # FlightPath node, null until set_flight_path(true, ...)
 var _flight_dots: MultiMeshInstance3D
 var _rocket: Node3D
 var _flight_lonlat := Vector2.ZERO
 var _flight_time := 0.0
+var _surface_width := 0             # width of the surface map on the globe now (0 = not Earth-like)
+var _surface_wanted := 0            # width being built on a worker thread
+
+## Surface maps by "planet id:width", shared by every globe. Built on the WorkerThreadPool so
+## the screen never stalls (1024 wide takes about a second).
+static var _detail_maps := {}
+static var _detail_tasks := {}      # key -> WorkerThreadPool task id
+static var _detail_mutex := Mutex.new()
 
 
 # --- Building ----------------------------------------------------------------------------------
@@ -118,6 +163,8 @@ var _flight_time := 0.0
 func setup(p_planet: PlanetInfo, p_diameter: int) -> void:
 	planet = p_planet
 	diameter = p_diameter
+	axial_tilt_deg = planet.axial_tilt_deg
+	axial_tilt_toward_deg = planet.axial_tilt_toward_deg
 	for child in get_children():
 		child.free()
 	@warning_ignore("integer_division")
@@ -151,6 +198,9 @@ func setup(p_planet: PlanetInfo, p_diameter: int) -> void:
 
 	set_light_dir(light_dir, light_depth)
 	_apply_rotation()
+	if planet.look == PlanetInfo.Look.EARTH_LIKE:
+		_surface_width = PlanetSprite.SURFACE_SIZE.x
+		_update_detail()
 
 
 ## Redraw at a new on-screen size (the camera got closer or further) while keeping one texel
@@ -166,6 +216,86 @@ func set_diameter(p_diameter: int) -> void:
 	var vp_px := _even(ceili(render_diameter * maxf(atmosphere_scale, view_scale)) + 2)
 	_viewport.size = Vector2i(vp_px, vp_px)
 	_camera.size = 2.0 * vp_px / render_diameter
+	_update_detail()
+
+
+# --- Terrain detail ----------------------------------------------------------------------------
+
+## Surface map width this diameter needs: the equator shows about PI * diameter px across the
+## whole turn, so that many texels keep one texel per pixel.
+func detail_width_for(p_diameter: int) -> int:
+	var want := PI * p_diameter / float(pixel_size) * surface_texels_per_px
+	var w := surface_min_width
+	while w < want and w < surface_max_width:
+		w *= 2
+	return w
+
+
+## Start building the map for [param p_diameter] now (e.g. before the camera flies in), so it
+## is ready on arrival. Uses it at once if it is already built.
+func prewarm_detail(p_diameter: int) -> void:
+	if _surface_width > 0:
+		_request_detail(detail_width_for(p_diameter))
+
+
+func surface_width() -> int:
+	return _surface_width
+
+
+func _update_detail() -> void:
+	if _surface_width <= 0:
+		return
+	var w := detail_width_for(diameter)
+	# only ever go up in detail (a closer look); going back out keeps the sharper map
+	if w > _surface_width:
+		_request_detail(w)
+
+
+func _request_detail(w: int) -> void:
+	if w <= _surface_width and w <= _surface_wanted:
+		return
+	_surface_wanted = maxi(_surface_wanted, w)
+	var key := "%s:%d" % [planet.id, w]
+	_detail_mutex.lock()
+	var busy := _detail_maps.has(key) or _detail_tasks.has(key)
+	_detail_mutex.unlock()
+	if busy:
+		return
+	var src := planet
+	var task := WorkerThreadPool.add_task(func():
+		var gen := src.make_generator()    # own generator: never shared between threads
+		@warning_ignore("integer_division")
+		var img := gen.build_color_image(gen.generate(w, w / 2))
+		_detail_mutex.lock()
+		_detail_maps[key] = img
+		_detail_mutex.unlock(), false, "PlanetGlobe surface %s" % key)
+	_detail_mutex.lock()
+	_detail_tasks[key] = task
+	_detail_mutex.unlock()
+
+
+## Swap in the sharpest finished map not yet on the globe (called every frame, cheap).
+func _poll_detail() -> void:
+	if _surface_wanted <= _surface_width:
+		return
+	var w := _surface_wanted
+	while w > _surface_width:
+		var key := "%s:%d" % [planet.id, w]
+		_detail_mutex.lock()
+		var img: Image = _detail_maps.get(key)
+		var task: int = _detail_tasks.get(key, -1)
+		_detail_mutex.unlock()
+		if img:
+			if task >= 0 and WorkerThreadPool.is_task_completed(task):
+				WorkerThreadPool.wait_for_task_completion(task)
+				_detail_mutex.lock()
+				_detail_tasks.erase(key)
+				_detail_mutex.unlock()
+			var tex := ImageTexture.create_from_image(img)
+			(_surface.material_override as ShaderMaterial).set_shader_parameter("surface_map", tex)
+			_surface_width = w
+			return
+		w /= 2
 
 
 func _build_viewport(vp_px: int) -> SubViewport:
@@ -266,14 +396,29 @@ func _atmosphere_material() -> ShaderMaterial:
 func _grid_material() -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = GRID_SHADER
+	# drawn after the atmosphere (priority 0), so the lines show over the clouds
+	mat.render_priority = 1
+	mat.set_shader_parameter("line_color", Color(1.0, 0.9, 0.3, grid_alpha))
 	return mat
 
 
 # --- Turning -----------------------------------------------------------------------------------
 
 func _process(delta: float) -> void:
+	_poll_detail()
+	if not _view_dragging and view_return > 0.0 and not _view.is_equal_approx(Quaternion.IDENTITY):
+		_view = _view.slerp(Quaternion.IDENTITY, 1.0 - exp(-delta * view_return))
+		_apply_rotation()
 	if _spinning and _globe:
-		_lon = wrapf(_lon + delta * spin_speed, -PI, PI)
+		if _dragging:
+			# the planet follows the mouse; remember how fast, to fling it on release
+			if delta > 0.0:
+				_drag_velocity = lerpf(_drag_velocity, _drag_step / delta, minf(1.0, delta * 12.0))
+			_lon = wrapf(_lon + _drag_step, -PI, PI)
+			_drag_step = 0.0
+		else:
+			_spin_velocity = lerpf(_spin_velocity, spin_speed, 1.0 - exp(-delta * spin_return))
+			_lon = wrapf(_lon + delta * _spin_velocity, -PI, PI)
 		_apply_rotation()
 	if _flight and _flight.visible:
 		_flight_time += delta
@@ -292,22 +437,80 @@ func set_spinning(on: bool) -> void:
 	_spinning = on
 
 
+## Mouse drag sideways by [param dx_px] screen pixels: the surface under the mouse moves with
+## it (one planet radius of drag = one radian of turn). Call end_drag() on release.
+func drag(dx_px: float) -> void:
+	if not _dragging:
+		_dragging = true
+		_drag_velocity = _spin_velocity
+	# lon grows as the surface moves left (spin_speed > 0 turns it right to left), so a drag
+	# to the right lowers it
+	_drag_step -= dx_px * 2.0 / maxf(8.0, diameter)
+
+
+## Let go after drag(): the spin keeps the speed the drag gave it, then glides back to
+## spin_speed.
+func end_drag() -> void:
+	if not _dragging:
+		return
+	_dragging = false
+	_spin_velocity = clampf(_drag_velocity, -spin_max, spin_max)
+
+
+func is_dragging() -> bool:
+	return _dragging
+
+
 ## Longitude currently facing the viewer.
 func current_lon() -> float:
 	return _lon
 
 
-## First spin the globe by -lon around its axis (brings lon to the front),
-## then tip it by lat around the screen's x axis (brings lat to the centre).
+## Right-drag by [param rel] screen px: turns the whole planet like a trackball (drag right =
+## the front moves right, drag down = the front moves down). Its own spin keeps running.
+func turn_view(rel: Vector2) -> void:
+	_view_dragging = true
+	var k := view_drag_gain * 2.0 / maxf(8.0, diameter)
+	var turn := Quaternion(Vector3.UP, rel.x * k) * Quaternion(Vector3.RIGHT, rel.y * k)
+	_view = (turn * _view).normalized()
+	_apply_rotation()
+
+
+func end_turn_view() -> void:
+	_view_dragging = false
+
+
+## Back to the normal view (no 3D turn).
+func reset_view() -> void:
+	_view = Quaternion.IDENTITY
+	_apply_rotation()
+
+
+## The tilted spin axis: straight up leaned by axial_tilt_deg toward axial_tilt_toward_deg.
+func axis_basis() -> Basis:
+	var toward := deg_to_rad(axial_tilt_toward_deg)
+	var lean := Vector3(cos(toward), 0.0, sin(toward))
+	return Basis(Vector3.UP.cross(lean).normalized(), deg_to_rad(axial_tilt_deg))
+
+
+## Layers, outermost first: the 3D view turn (right-drag), tip by lat round the screen's x axis
+## (face()), the tilted axis, then the spin by -lon round the planet's own axis (brings lon to
+## the front). The flight path reads the result, so it stays on its spot through all of them.
 func _apply_rotation() -> void:
 	if _globe:
-		_globe.basis = Basis(Vector3.RIGHT, _lat) * Basis(Vector3.UP, -_lon)
+		_globe.basis = Basis(_view) * Basis(Vector3.RIGHT, _lat) * axis_basis() * Basis(Vector3.UP, -_lon)
 
 
 # --- Overlays and light ------------------------------------------------------------------------
 
 func set_grid(on: bool) -> void:
-	_grid.visible = on
+	set_grid_opacity(1.0 if on else 0.0)
+
+
+## Lon/lat grid opacity, 0..1 (the PLANET stage fades it in).
+func set_grid_opacity(amount: float) -> void:
+	_grid.visible = amount > 0.01
+	(_grid.material_override as ShaderMaterial).set_shader_parameter("opacity", clampf(amount, 0.0, 1.0))
 
 
 ## Amber ring around (lon, lat), `radius` in radians of arc.

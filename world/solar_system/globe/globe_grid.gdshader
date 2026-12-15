@@ -8,6 +8,7 @@ uniform float spacing_deg = 15.0;
 uniform float line_px = 1.0;
 uniform float meridian_max_lat_deg = 80.0; // stop meridians before they bunch up at the poles
 uniform vec4 line_color : source_color = vec4(1.0, 0.9, 0.3, 0.6);
+uniform float opacity : hint_range(0.0, 1.0) = 1.0; // PlanetGlobe.set_grid_opacity() fades it in
 
 varying vec3 sphere_pos;
 
@@ -41,5 +42,5 @@ void fragment() {
 		discard;
 	}
 	ALBEDO = line_color.rgb;
-	ALPHA = line_color.a;
+	ALPHA = line_color.a * opacity;
 }
