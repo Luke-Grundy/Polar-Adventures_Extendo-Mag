@@ -89,6 +89,11 @@ func _add_deep_fold() -> void:
 	deep_fold.name = "DeepFold"
 	deep_fold.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	deep_fold.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	# Deep-Fold's scenes keep their shader materials as shared sub-resources, so two planets
+	# of the same kind would share one "pixels" uniform: the bigger one came out blocky in the
+	# orbit view. Give every instance its own copies. Their layers are Controls that would also
+	# swallow clicks meant for the wall screen (clicking a planet did nothing): let them through.
+	_prepare_deep_fold(deep_fold)
 	add_child(deep_fold)
 	deep_fold.set_pixels(diameter)
 	deep_fold.position = -Vector2(diameter, diameter) * 0.5
@@ -98,6 +103,15 @@ func _add_deep_fold() -> void:
 	deep_fold.set_seed(deep_fold.rng.randi())
 	deep_fold.set_rotates(deep_fold.rng.randf() * TAU)
 	set_light_dir(Vector2(-0.6, -0.4))
+
+
+static func _prepare_deep_fold(node: Node) -> void:
+	if node is CanvasItem and (node as CanvasItem).material:
+		(node as CanvasItem).material = (node as CanvasItem).material.duplicate()
+	if node is Control:
+		(node as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for child in node.get_children():
+		_prepare_deep_fold(child)
 
 
 ## Seeded generator for one planet's look, from the world seed's "planet:<id>" stream.
