@@ -19,6 +19,7 @@ extends RefCounted
 ##   "terrain:<id>"       a planet's terrain heights and biomes
 ##   "scatter:<id>"       grass, rocks and snow drifts on a planet's terrain
 ##   "trail_map"          crash sites, points of interest and trails for the region
+##   "route_paths"        small wander in the cost of trail roads (derived from the trail_map seed)
 ##   "report"             incident report form number
 ##   "events"             travel events and which crew member they mention
 ##   "quiz"               which questions get asked

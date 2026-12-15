@@ -17,6 +17,8 @@
 [ext_resource type="Resource" path="res://data/landmark_templates/13_muskox_herd.tres" id="n0_narr"]
 [ext_resource type="Resource" path="res://data/landmark_templates/14_seal_colony.tres" id="n1_narr"]
 [ext_resource type="Resource" path="res://data/landmark_templates/15_fossil_bed.tres" id="n2_narr"]
+[ext_resource type="Resource" path="res://data/landmark_templates/16_dome_habitat.tres" id="m1_dome"]
+[ext_resource type="Resource" path="res://data/landmark_templates/17_frozen_lake.tres" id="m2_lake"]
 [ext_resource type="Resource" path="res://world/planets/terra/regions/polar_trail/question_bank.tres" id="15_eqy1a"]
 [ext_resource type="Script" path="res://systems/world/region_info.gd" id="16_g7501"]
 [ext_resource type="Resource" path="res://world/planets/terra/regions/polar_trail/trail_map.tres" id="17_mfkft"]
@@ -31,6 +33,6 @@ lon = 2.321287905152458
 lat = 1.361356816555577
 scene_path = "res://world/planets/terra/regions/polar_trail/trail_world_3d.tscn"
 trail_map = ExtResource("17_mfkft")
-landmark_templates = Array[ExtResource("2_34mts")]([ExtResource("3_tykjn"), ExtResource("4_hxdc2"), ExtResource("5_6k8dn"), ExtResource("6_8jvpm"), ExtResource("7_7yldj"), ExtResource("8_rfsmx"), ExtResource("9_soxdm"), ExtResource("10_31yjj"), ExtResource("11_f5p1p"), ExtResource("12_aanmi"), ExtResource("13_l3lu0"), ExtResource("14_ibx3i"), ExtResource("n0_narr"), ExtResource("n1_narr"), ExtResource("n2_narr")])
+landmark_templates = Array[ExtResource("2_34mts")]([ExtResource("3_tykjn"), ExtResource("4_hxdc2"), ExtResource("5_6k8dn"), ExtResource("6_8jvpm"), ExtResource("7_7yldj"), ExtResource("8_rfsmx"), ExtResource("9_soxdm"), ExtResource("10_31yjj"), ExtResource("11_f5p1p"), ExtResource("12_aanmi"), ExtResource("13_l3lu0"), ExtResource("14_ibx3i"), ExtResource("n0_narr"), ExtResource("n1_narr"), ExtResource("n2_narr"), ExtResource("m1_dome"), ExtResource("m2_lake")])
 event_deck = ExtResource("1_pfjsx")
 question_bank = ExtResource("15_eqy1a")

@@ -51,4 +51,11 @@ func make_trail_map(planet: PlanetInfo, seed_value: int) -> TrailMap:
 	generator.templates = landmark_templates
 	generator.crash_sites = crash_sites
 	generator.points_of_interest = points_of_interest
-	return generator.generate(seed_value, PolarTerrain.region_biome_sampler(planet, self), goal_position)
+	# roads follow the ground: stops go only where a dry road can reach the goal, then each
+	# trail gets a path around water and steep rock (and its km measured along it)
+	var planner := RoutePlanner.new()
+	planner.build_costs(PolarTerrain.region_sampler(planet, self), seed_value)
+	generator.reachable = planner.dry_reach(goal_position)
+	var map := generator.generate(seed_value, PolarTerrain.region_biome_sampler(planet, self), goal_position)
+	planner.plan(map)
+	return map
