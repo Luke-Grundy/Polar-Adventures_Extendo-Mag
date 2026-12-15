@@ -182,6 +182,7 @@ func _set_up_trail(trail: Node) -> void:
 	var mode := config.camera
 	if config.target == DebugLaunchConfig.Target.ROVER_CABIN:
 		mode = CameraRig.Mode.CABIN
+	trail.use_player_settings = false   # the launcher's camera wins over Settings
 	trail.travel_camera = mode
 	trail.stop_camera = mode
 	trail.km_per_second = config.km_per_second
