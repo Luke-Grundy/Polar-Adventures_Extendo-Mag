@@ -3,6 +3,7 @@
 [ext_resource type="Theme" path="res://ui/theme/pixel_text_theme.tres" id="1_omy8q"]
 [ext_resource type="Script" path="res://ui/main_menu/main_menu.gd" id="2_i5wg5"]
 [ext_resource type="Script" path="res://ui/main_menu/menu_backdrop.gd" id="3_3c04x"]
+[ext_resource type="Script" path="res://world/solar_system/starfield/starfield.gd" id="4_stars"]
 
 [node name="MainMenu" type="Control" unique_id=2132152178]
 layout_mode = 3
@@ -18,6 +19,18 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("3_3c04x")
+
+[node name="Starfield" type="ColorRect" parent="Backdrop" unique_id=1590112240]
+offset_right = 640.0
+offset_bottom = 360.0
+mouse_filter = 2
+script = ExtResource("4_stars")
+
+[node name="Foreground" type="Control" parent="Backdrop" unique_id=1590112241]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
 
 [node name="TitleBlock" type="VBoxContainer" parent="." unique_id=1469964667]
 layout_mode = 0

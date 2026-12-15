@@ -32,6 +32,8 @@ var _lon := 0.0
 var _spinning := true
 ## The Deep-Fold planet (a Control) for non-Earth looks; null for Earth-like planets.
 var deep_fold: Control
+## Rim light / eclipse corona drawn over the planet (child "RimLight").
+var rim_light: PlanetRimLight
 
 
 func setup(p_planet: PlanetInfo, p_diameter: int) -> void:
@@ -57,6 +59,10 @@ func setup(p_planet: PlanetInfo, p_diameter: int) -> void:
 		_mat.set_shader_parameter("light_dir", Vector2(-0.6, -0.4))
 	else:
 		_add_deep_fold()
+	if planet.look != PlanetInfo.Look.ASTEROID:     # a rock is not round: no ring of light
+		rim_light = PlanetRimLight.new()
+		add_child(rim_light)            # added last: draws over the planet
+		rim_light.set_diameter(diameter)
 
 
 ## Redraw at a new on-screen size, keeping one texel per screen pixel (used when a planet's
@@ -67,6 +73,8 @@ func set_diameter(p_diameter: int) -> void:
 	if p_diameter == diameter:
 		return
 	diameter = p_diameter
+	if rim_light:
+		rim_light.set_diameter(diameter)
 	if deep_fold:
 		deep_fold.set_pixels(diameter)
 		deep_fold.position = -Vector2(diameter, diameter) * 0.5
@@ -89,6 +97,19 @@ func _add_deep_fold() -> void:
 	deep_fold.name = "DeepFold"
 	deep_fold.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	deep_fold.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	# The scenes are saved full-rect anchored to a 512 px editor window; under a Sprite2D that
+	# layout would move them off the planet, so pin them top-left and place them by hand.
+	deep_fold.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	deep_fold.custom_minimum_size = Vector2.ZERO
+	for layer in deep_fold.get_children():
+		if layer is Control:
+			(layer as Control).set_anchors_preset(Control.PRESET_TOP_LEFT)
+			(layer as Control).position = Vector2.ZERO
+	# Deep-Fold scenes share one material per layer across instances: give this planet its own,
+	# or every planet of the same look would show the last one's light, colours and seed.
+	for layer in deep_fold.get_children():
+		if layer is CanvasItem and (layer as CanvasItem).material:
+			(layer as CanvasItem).material = (layer as CanvasItem).material.duplicate()
 	add_child(deep_fold)
 	deep_fold.set_pixels(diameter)
 	deep_fold.position = -Vector2(diameter, diameter) * 0.5
@@ -112,12 +133,28 @@ static func planet_rng(p: PlanetInfo) -> RandomNumberGenerator:
 	return rng
 
 
-## Light from this screen direction (towards the star). Works for both kinds of planet.
+## Light from this screen direction (towards the star), side-on. Kept for callers with no 3D
+## positions; OrbitView uses set_sun().
 func set_light_dir(dir: Vector2) -> void:
+	var d := dir.normalized()
+	set_sun(Vector3(d.x, -d.y, 0.25), 0.0)
+
+
+## Light from the star in 3D: [param light] is the sun direction in this planet's view frame
+## (PlanetLighting.view_light: x right, y up, z towards the camera), so the planet shows
+## phases, from a full disc (z = 1) to a backlit rim (z = -1). [param eclipse] = share of the
+## star this planet covers on screen (adds the corona round its silhouette).
+## [param rim_on] = false skips the rim light and corona (Settings > Visuals > Eclipse rim).
+func set_sun(light: Vector3, eclipse := 0.0, rim_on := true) -> void:
+	var l := PlanetLighting.shared()
 	if deep_fold:
-		deep_fold.set_light(Vector2(0.5, 0.5) + dir.normalized() * 0.35)  # Deep-Fold wants a point in UV space
+		deep_fold.set_light(l.deep_fold_point(light))  # Deep-Fold wants a point in UV space
 	else:
-		_mat.set_shader_parameter("light_dir", dir)
+		var f := l._floored(light)
+		_mat.set_shader_parameter("light_dir", Vector2(f.x, -f.y))
+		_mat.set_shader_parameter("light_depth", f.z)
+	if rim_light:
+		rim_light.set_sun(light, eclipse, l.rim_color_for(planet), deep_fold != null, rim_on)
 
 
 ## Earth-like surface map (equirectangular), cached per planet.

@@ -21,6 +21,22 @@
 - Sun lens flare: `LensFlareDraw` draws a `LensFlareShape` (rays, ring, dashes, sparkles; nine
   presets from Luke's reference in `world/solar_system/flare_shapes/`, preview `flare_preview.tscn`).
   Settings > Sun flare: seed driven (stream `"sun_flare"`) or a picked shape. Rays align to screen centre.
+- Star sky: `Starfield` (`world/solar_system/starfield/`, ColorRect + `starfield.gdshader`) sits behind
+  MapScreen's space stages; stars live on a cube sky turned by `OrbitView.camera_basis()` (rotate,
+  never zoom). Four `StarfieldStyle` presets (nebula, dust, spiked stars, twinkle), preview
+  `starfield_preview.tscn`. Settings > Stars: seed driven (stream `"starfield"`) or a picked style.
+  The main menu backdrop (`menu_backdrop.gd`) uses it too: fixed camera, seeded from its own `star_seed`.
+- Planet lighting (`lighting/`, #69): OrbitView gives every body its sun direction in its own
+  view frame (`PlanetLighting.view_light`: x right, y up, z to camera = cos phase), so planets
+  show phases and backlit night sides. `PlanetRimLight` (child "RimLight") draws the rim light
+  and, when a body covers the star on screen (`PlanetLighting.coverage`), the corona; the lens
+  flare dims by the covered share. Tune everything in `planet_lighting.tres`; bench =
+  `lighting_preview.tscn`. Settings > Visuals > Planets: Real sun / Classic, Eclipse rim.
+  Deep-Fold scenes now get their own materials per instance and top-left anchors (they shared
+  materials and drifted off-planet before). Not built yet: planet-to-planet shadows. Hook: pass
+  a caster list (screen centre, radius) to `PlanetRimLight` like `eclipse`, and darken the disc
+  inside each caster's shadow cone in `planet_rim.gdshader` (OrbitView already has every body's
+  world position and screen disc).
 - `RegionInfo.polar_anchor` is the pole = the fuel depot, at the map centre (320, 200).
 
 Reports: `docs/reports/planets.md`, `docs/reports/terrain.md`.

@@ -100,6 +100,7 @@ var _surface: MeshInstance3D
 var _atmosphere: MeshInstance3D
 var _grid: MeshInstance3D
 var _display: Sprite2D
+var _rim: PlanetRimLight       # rim light / eclipse corona over the display
 
 var _lon := 0.0
 var _lat := 0.0
@@ -148,6 +149,9 @@ func setup(p_planet: PlanetInfo, p_diameter: int) -> void:
 	premul.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
 	_display.material = premul
 	add_child(_display)
+	_rim = PlanetRimLight.new()
+	add_child(_rim)
+	_rim.set_diameter(diameter)
 
 	set_light_dir(light_dir, light_depth)
 	_apply_rotation()
@@ -161,6 +165,7 @@ func set_diameter(p_diameter: int) -> void:
 	if p_diameter == diameter or _viewport == null:
 		return
 	diameter = p_diameter
+	_rim.set_diameter(diameter)
 	@warning_ignore("integer_division")
 	var render_diameter := maxi(8, diameter / pixel_size)
 	var vp_px := _even(ceili(render_diameter * maxf(atmosphere_scale, view_scale)) + 2)
@@ -464,6 +469,27 @@ func set_light_dir(dir: Vector2, depth := light_depth) -> void:
 	_sun.basis = Basis.looking_at(-to_sun, up)
 	# The camera is not rotated, so view space = world space for the unshaded atmosphere.
 	(_atmosphere.material_override as ShaderMaterial).set_shader_parameter("sun_dir", to_sun)
+
+
+## Light from the star in 3D (OrbitView): [param light] is the sun direction in the globe's
+## view frame (PlanetLighting.view_light: x right, y up, z towards the camera). The globe is
+## truly 3D-lit, so phases come straight from it; this adds the rim light / eclipse corona.
+## [param min_z] keeps some front light (the PLANET stage uses it so the surface stays readable).
+## [param rim_on] = false skips the rim light and corona.
+func set_sun(light: Vector3, eclipse := 0.0, min_z := -1.0, rim_on := true) -> void:
+	var l := PlanetLighting.shared()
+	var f := l._floored(light)
+	if f.z < min_z:
+		var xy := Vector2(f.x, f.y)
+		xy = xy.normalized() * sqrt(1.0 - min_z * min_z) if xy.length() > 0.001 else Vector2(-0.6, 0.4)
+		f = Vector3(xy.x, xy.y, min_z)
+	set_light_dir(Vector2(f.x, -f.y), f.z)
+	_rim.set_sun(f, eclipse, l.rim_color_for(planet), false, rim_on)
+	_atmosphere_backlight(l.atmosphere_backlight if rim_on else 0.0)
+
+
+func _atmosphere_backlight(amount: float) -> void:
+	(_atmosphere.material_override as ShaderMaterial).set_shader_parameter("backlight", amount)
 
 
 ## Integer rounding helper: keeps the viewport an even size so it centres on a whole pixel.

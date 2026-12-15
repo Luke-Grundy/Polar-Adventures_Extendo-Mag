@@ -12,6 +12,7 @@ uniform vec4 atmosphere_color : source_color = vec4(0.45, 0.7, 1.0, 0.65);
 uniform float shell_radius = 1.08; // this mesh's radius / surface radius (glow fades out here)
 uniform int rim_steps = 3;         // alpha steps in the glow
 uniform vec3 sun_dir = vec3(-0.5, 0.35, 0.8); // view space, pointing TO the sun
+uniform float backlight = 0.9;     // rim glow when the sun is behind the planet (0 = none)
 
 // --- Clouds -------------------------------------------------------------------
 uniform float cloud_cover : hint_range(0.0, 1.0) = 0.35;
@@ -48,6 +49,8 @@ void fragment() {
 		// 1. Rim glow: strongest right at the surface edge, fading outwards.
 		float rim = 1.0 - (d - 1.0) / (shell_radius - 1.0);
 		float lit = clamp(dot(NORMAL, sun) * 0.8 + 0.45, 0.0, 1.0);
+		// sun behind the planet: light scatters forward through the air, the whole rim glows
+		lit = max(lit, clamp(-sun.z, 0.0, 1.0) * backlight);
 		float a = floor(rim * rim * lit * float(rim_steps) + th) / float(rim_steps);
 		col = atmosphere_color.rgb;
 		alpha = atmosphere_color.a * a;
