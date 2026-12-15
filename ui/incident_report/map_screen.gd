@@ -121,6 +121,7 @@ var _hover_region: RegionInfo
 var _busy := false
 var _grid_tween: Tween
 var _pressing := false         # left button held on the PLANET stage
+var _turning := false          # right button held on the PLANET stage (3D view turn)
 var _press_moved := 0.0
 
 # --- nodes (saved in map_screen.tscn; built in code only without the scene) --------------------
@@ -184,17 +185,28 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 ## PLANET stage: press and drag sideways to spin the planet; a press that barely moves is a
-## click (REFINE when on the planet). Returns true when it used the event.
+## click (REFINE when on the planet). Right-drag turns the planet in 3D on top of its spin.
+## Returns true when it used the event.
 func _planet_drag(event: InputEvent) -> bool:
 	var globe := _orbit_view.home_globe() if _orbit_view else null
 	if globe == null:
 		return false
+	# right-drag: turn the whole planet in 3D (its spin keeps running underneath)
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
+		_turning = event.pressed
+		if not event.pressed:
+			globe.end_turn_view()
+		return true
+	if event is InputEventMouseMotion and _turning:
+		globe.turn_view(event.relative)
+		return true
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			_pressing = true
 			_press_moved = 0.0
 		elif _pressing:
 			_pressing = false
+			_turning = false
 			globe.end_drag()
 			if _press_moved < drag_click_slop:
 				_click(event.position)
@@ -280,6 +292,7 @@ func refine() -> void:
 			# the camera keeps closing in (globe redrawn bigger, never scaled), then the map
 			_busy = true
 			_pressing = false
+			_turning = false
 			var tween := create_tween().set_parallel()
 			tween.tween_property(_orbit_view, "approach_zoom", pole_close_in, refine_seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 			tween.tween_property(_content, "modulate:a", 0.0, refine_seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
@@ -319,8 +332,11 @@ func back() -> void:
 			# grid and rocket off, then back out to the orbit lock as everything fades back in
 			_busy = true
 			_pressing = false
+			_turning = false
 			var globe := _orbit_view.home_globe()
 			globe.end_drag()
+			globe.end_turn_view()
+			globe.reset_view()
 			globe.set_flight_path(false)
 			if _grid_tween:
 				_grid_tween.kill()
@@ -369,6 +385,7 @@ func _show_stage(next: Stage) -> void:
 	_hover = null
 	_hover_region = null
 	_pressing = false
+	_turning = false
 	match stage:
 		Stage.SYSTEM:
 			focus = planet
