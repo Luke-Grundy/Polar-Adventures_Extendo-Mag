@@ -6,7 +6,7 @@ It started as COMP 1405 Assignment 6 (Polar Adventures), a text adventure about 
 
 ![Incident report with the wall screen on the system scan](docs/media/01_system.png)
 
-**Status:** `prototype-v2` plus the Dec 15 updates (main menu, settings with live previews, debug launcher, in-game systems codex, sun flares, starfield, planet lighting, asteroid belt, terrain-aware roads, a second region). Playable from the main menu to the fuel depot at the pole.
+**Status (Dec 15, 2026):** `prototype-v2` plus a main menu, Settings with live previews, a debug launcher, an in-game systems codex, a lit solar system (sun flares, starfield, asteroid belt, planet phases), terrain-aware roads and a second landing region. Playable from the main menu to the fuel depot at the pole. Day-to-day work lands on `claude/godot-base` and is tracked in [GitHub issues](https://github.com/luke-grundy/polar-adventures_extendo-mag/issues).
 
 **New here? Read the [full game walkthrough](docs/WALKTHROUGH.md)**: every file and system, with diagrams, the design decisions behind them and where to add features.
 
@@ -29,9 +29,9 @@ It started as COMP 1405 Assignment 6 (Polar Adventures), a text adventure about 
 
 0. **Main menu.** PLAY, SETTINGS, DEBUG (start any part of the game on its own), SYSTEMS (an in-game codex of every system as charts and tables).
 1. **Control room.** You are the reporting officer for a research vessel that went down near Terra's north pole. On the right is the incident report: your name, role (Scientist, Historian or Ship Engineer), season, crew and the **World seed**.
-2. **Wall screen.** On the left, the screen narrows down where the crew landed in five stages. Press **REFINE** (or click the planet with the beacon) to go from the solar system, to Terra's orbit, to the planet, to the north pole, to the survey map, then pick one of the crash sites.
+2. **Wall screen.** On the left, the screen narrows down where the crew landed in five stages. Press **REFINE** (or click the planet with the beacon) to go from the solar system, to Terra's orbit, to the planet, to a region (the North Pole or the Fjord Peninsula), to the survey map, then pick one of the crash sites.
 3. **Submit the report.** The screen zooms in and hands over to the trail.
-4. **The trail.** The rover starts at the crash site in a 3D isometric world. At each stop you choose the next trail, the rover drives there (travel events can hit your supplies), and the crew climbs out while the field journal describes the place.
+4. **The trail.** The rover starts at the crash site in a 3D isometric world. At each stop you choose the next trail, the rover drives there along a road that follows the terrain (travel events can hit your supplies), and the crew climbs out while the field journal describes the place.
 5. **Reach the fuel depot** at the pole to finish. Along the way you can take a field quiz at each stop, check the rover in the diagnostics screen, and save.
 
 ## Features
@@ -54,12 +54,13 @@ The opening scene is a 640x480 pixel-art control room. The wall screen is a holo
 | Orbit lock | Planet |
 |---|---|
 | ![Orbit lock stage](docs/media/02_orbit.png) | ![Planet stage](docs/media/03_planet.png) |
-| **North pole** | **Crash site survey** |
+| **Region (North Pole or Fjord Peninsula)** | **Crash site survey** |
 | ![North pole stage](docs/media/04_region.png) | ![Crash site survey stage](docs/media/05_site.png) |
 
 - **System / Orbit:** a seeded solar system (a star and five planets, each a different [Pixel Planets](https://github.com/Deep-Fold/PixelPlanets) type) with orbit paths, a seeded asteroid belt, a sun lens flare, a starfield planted in space and phase-correct planet lighting (rim light and eclipse corona). REFINE flies the same camera in to lock onto Terra's orbit.
 - **Planet:** a 3D layered globe of Terra with a lat/lon grid and the beacon's flight path.
-- **Region and Site:** top-down maps of the north pole and the survey area, drawn from the same terrain generator the 3D world uses. The site map shows the crash sites and points of interest on a lettered grid; the trails between them stay hidden until you drive them.
+- **Region:** a top-down map of Terra's north with two landable regions, the North Pole and the Fjord Peninsula. Click one to switch, then REFINE to land there.
+- **Site:** a top-down map of the survey area, drawn from the same terrain generator the 3D world uses. The site map shows the crash sites and points of interest on a lettered grid; the trails between them stay hidden until you drive them.
 - **Pixel density rule:** nothing is scaled. Every body is redrawn at its true apparent size, and all text uses native 8 px pixel fonts (Press Start 2P for headings, Silkscreen for body).
 - Type a number or a word in **World seed** (or press RESCAN) and the whole system, map and report number regenerate.
 
@@ -69,11 +70,13 @@ The opening scene is a 640x480 pixel-art control room. The wall screen is a holo
 
 The trail is a real 3D world drawn to look like pixel art: low-poly models with a toon shader and depth outlines, rendered at 640x360 with no filtering and scaled up by whole pixels.
 
-| At a stop: choosing the next trail | Driving (zoomed out) |
+| At the crash site: choosing the next trail | Driving (zoomed out) |
 |---|---|
-| ![Route choice on the trail](docs/media/07_trail.png) | ![Rover on the trail](docs/media/08_driving.png) |
+| ![Route choice at the crash site](docs/media/07_trail.png) | ![Rover on the trail](docs/media/08_driving.png) |
+| **Roads that follow the terrain** | **Fjord Peninsula** |
+| ![Rover on a graded road](docs/media/walkthrough/trail3d_road_1.png) | ![Rover in the Fjord Peninsula](docs/media/walkthrough/fjord_trail_3d.png) |
 
-- **Terrain at people scale:** a 2.56 x 1.6 km region built with the [Terrain3D](https://github.com/TokisanGames/Terrain3D) plugin. Sea ice, tundra, glaciers and mountains with an Arctic palette, graded roads between stops, level pads at each stop, and streamed scatter (snow tufts, rocks, boulders).
+- **Terrain at people scale:** a 2.56 x 1.6 km region built with the [Terrain3D](https://github.com/TokisanGames/Terrain3D) plugin. Sea ice, tundra, glaciers and mountains with an Arctic palette, roads between stops that a route planner lays along the easiest ground (around steep slopes and water), level pads at each stop, and streamed scatter (snow tufts, rocks, boulders).
 - **Generated trail map:** the fuel depot sits on the pole, crash sites on a seeded ring near the edge, and points of interest on cells whose biome fits. Trails are one-way toward the depot, so every route can reach the goal.
 - **Cameras:** a close orthographic **Micro** view, a wide perspective **Macro** travel shot that orbits the rover and looks toward the next objective, and a **Cabin** view inside the rover at each stop. The camera snaps to whole texels so the pixels never shimmer while moving.
 - **Travel events:** rolled per km from a seeded deck, filtered by biome, and they change your supplies.
@@ -155,7 +158,7 @@ core/            Autoloads: WorldSeed, GameState, EventBus, DataRegistry, SaveSy
 systems/         Game logic and resource types: travel, inventory, rover, crew, events, quiz, narrative, world
 data/            Game-wide data (.tres): supplies, crew roles, rovers, landmark templates, narrative text
 world/
-  planets/       One folder per planet; terra/regions/polar_trail/ is the playable region
+  planets/       One folder per planet; terra/regions/ holds the two playable regions (polar_trail, fjord_peninsula)
   solar_system/  Wall-screen space view, pixel planets, globe, region maps, terrain generator
   render/        PixelWorldView (640x360 pixel render), CameraRig, PixelMaterials
   props/         PropFactory (places landmark props) and the palette prop script
