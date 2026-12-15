@@ -79,3 +79,4 @@ One page per animal and fossil. Each page lists its sources in short form; full 
 | Woolly mammoth | Vartanyan, S.L. et al. (1993), Holocene dwarf mammoths from Wrangel Island, Nature 362:337-340 |
 | Woolly mammoth | Government of Yukon (2022), Nun cho ga, mummified baby mammoth |
 | Tiktaalik | Daeschler, E.B., Shubin, N.H. & Jenkins, F.A. (2006), A Devonian tetrapod-like fish, Nature 440:757-763 |
+| Tiktaalik | Daeschler, E.B., Shubin, N.H. & Jenkins, F.A. (2006), A Devonian tetrapod-like fish and the evolution of the tetrapod body plan, Nature 440:757-763 |

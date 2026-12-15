@@ -23,6 +23,11 @@ columns = PackedStringArray("Stop", "Look for")
 rows = PackedStringArray("Ice shelf edge | in the cracks under the floe")
 heading = "Where the crew finds it"
 
+[sub_resource type="Resource" id="Resource_sources"]
+script = ExtResource("3_txt")
+text = "- NOAA Arctic Report Card\n- Chen, L., DeVries, A.L. & Cheng, C.-H.C. (1997), Convergent evolution of antifreeze glycoproteins in Antarctic notothenioid fish and Arctic cod, PNAS 94:3817-3822"
+heading = "Sources"
+
 [resource]
 script = ExtResource("5_pag")
 id = &"fg_arctic_cod"

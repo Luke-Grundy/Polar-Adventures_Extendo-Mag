@@ -23,6 +23,11 @@ columns = PackedStringArray("Stop", "Look for")
 rows = PackedStringArray("Ice shelf edge | diving along the open water")
 heading = "Where the crew finds it"
 
+[sub_resource type="Resource" id="Resource_sources"]
+script = ExtResource("3_txt")
+text = "- Egevang, C. et al. (2010), Tracking of Arctic terns illuminates world's longest migration, PNAS 107(5):2078-2081"
+heading = "Sources"
+
 [resource]
 script = ExtResource("5_pag")
 id = &"fg_arctic_tern"

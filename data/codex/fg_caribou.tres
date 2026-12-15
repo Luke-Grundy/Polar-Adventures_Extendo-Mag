@@ -23,6 +23,11 @@ columns = PackedStringArray("Stop", "Look for")
 rows = PackedStringArray("Caribou herd | antlers bobbing over the snow", "Valley | lichen craters in the snow")
 heading = "Where the crew finds it"
 
+[sub_resource type="Resource" id="Resource_sources"]
+script = ExtResource("3_txt")
+text = "- Alaska Dept. of Fish and Game, Caribou"
+heading = "Sources"
+
 [resource]
 script = ExtResource("5_pag")
 id = &"fg_caribou"

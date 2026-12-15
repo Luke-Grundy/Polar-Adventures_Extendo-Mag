@@ -48,6 +48,9 @@ func _initialize() -> void:
 	root.add_child(codex)
 	await process_frame
 	_check(codex.pages.size() >= 10, "codex has its system pages (%d)" % codex.pages.size())
+	# A page that fails to parse is skipped silently by the screen, so count the files too.
+	var page_files := Array(ResourceLoader.list_directory("res://data/codex")).filter(func(f): return f.ends_with(".tres"))
+	_check(codex.pages.size() == page_files.size(), "codex loads every page file (%d of %d)" % [codex.pages.size(), page_files.size()])
 	for page in codex.pages:
 		var page_problems: PackedStringArray = page.validate()
 		_check(page_problems.is_empty(), "codex page %s draws: %s" % [page.id, page_problems])

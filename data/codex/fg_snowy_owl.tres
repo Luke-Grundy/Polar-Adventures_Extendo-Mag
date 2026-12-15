@@ -23,6 +23,11 @@ columns = PackedStringArray("Stop", "Look for")
 rows = PackedStringArray("Valley | a white shape on a high rock")
 heading = "Where the crew finds it"
 
+[sub_resource type="Resource" id="Resource_sources"]
+script = ExtResource("3_txt")
+text = "- Cornell Lab of Ornithology, All About Birds: Snowy Owl"
+heading = "Sources"
+
 [resource]
 script = ExtResource("5_pag")
 id = &"fg_snowy_owl"
