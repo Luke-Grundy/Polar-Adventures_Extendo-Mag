@@ -51,11 +51,13 @@ const TARGETS := [
 var config: DebugLaunchConfig
 var _map: TrailMap   # this seed's trail map, for the start stop list
 var _map_seed := 0
+var _map_region: StringName = &""
 
 # --- nodes (saved in debug_launcher.tscn) --------------------------------------------------------
 
 @onready var _seed: LineEdit = %Seed
 @onready var _reroll: Button = %Reroll
+@onready var _region: OptionButton = %Region
 @onready var _role: OptionButton = %Role
 @onready var _season: OptionButton = %Season
 @onready var _cargo: OptionButton = %Cargo
@@ -80,6 +82,7 @@ func _ready() -> void:
 	_show_config()
 	_seed.text_submitted.connect(func(_t): _use_typed_seed())
 	_seed.focus_exited.connect(_use_typed_seed)
+	_region.item_selected.connect(func(_i): _refresh_stops())
 	_reroll.pressed.connect(func():
 		WorldSeed.reroll()
 		_seed.text = WorldSeed.label()
@@ -111,6 +114,11 @@ func _on_back() -> void:
 # --- controls <-> config ------------------------------------------------------------------------
 
 func _fill_options() -> void:
+	_region.clear()
+	var planet := DebugSession.home_planet()
+	for region in (planet.regions if planet else []):
+		_region.add_item(region.short_name if region.short_name != "" else String(region.id))
+		_region.set_item_metadata(_region.item_count - 1, region.id)
 	_role.clear()
 	for role in DataRegistry.crew_roles:
 		_role.add_item(role.display_name)
@@ -124,6 +132,7 @@ func _fill_options() -> void:
 
 func _show_config() -> void:
 	_seed.text = config.seed_text if config.seed_text != "" else WorldSeed.label()
+	_region.select(maxi(0, _index_of_meta(_region, config.region_id)))
 	_use_typed_seed()
 	_role.select(maxi(0, _index_of_meta(_role, config.crew_role_id)))
 	_season.select(maxi(0, SEASONS.find(config.season)))
@@ -140,6 +149,7 @@ func _show_config() -> void:
 func _read_controls() -> void:
 	_use_typed_seed()
 	config.seed_text = WorldSeed.label()
+	config.region_id = _region_id()
 	config.crew_role_id = _role.get_item_metadata(_role.selected) if _role.selected >= 0 else &""
 	config.season = SEASONS[_season.selected]
 	config.cargo = _cargo.selected as DebugLaunchConfig.Cargo
@@ -163,9 +173,10 @@ func _use_typed_seed() -> void:
 
 ## Lists this seed's stops (landing sites first, then points of interest, then the depot).
 func _refresh_stops() -> void:
-	if _map == null or _map_seed != WorldSeed.world_seed:
-		_map = DebugSession.trail_map_for_seed()
+	if _map == null or _map_seed != WorldSeed.world_seed or _map_region != _region_id():
+		_map = DebugSession.trail_map_for_seed(_region_id())
 		_map_seed = WorldSeed.world_seed
+		_map_region = _region_id()
 	var keep: StringName = _start_stop.get_item_metadata(_start_stop.selected) \
 		if _start_stop.selected >= 0 else (config.start_landmark_id if config else &"")
 	_start_stop.clear()
@@ -183,6 +194,10 @@ func _refresh_stops() -> void:
 
 
 # --- helpers ------------------------------------------------------------------------------------
+
+func _region_id() -> StringName:
+	return _region.get_item_metadata(_region.selected) if _region and _region.selected >= 0 else &""
+
 
 static func _fill(option: OptionButton, items: Array) -> void:
 	option.clear()
@@ -203,7 +218,7 @@ static func _target_key(target: int) -> String:
 
 func _bind_after_build() -> void:
 	# @onready ran before the nodes existed (scene-less run): look them up again
-	for prop in ["_seed:Seed", "_reroll:Reroll", "_role:Role", "_season:Season", "_cargo:Cargo",
+	for prop in ["_seed:Seed", "_reroll:Reroll", "_region:Region", "_role:Role", "_season:Season", "_cargo:Cargo",
 			"_start_stop:StartStop", "_camera:Camera", "_speed:Speed", "_events:Events",
 			"_time_scale:TimeScale", "_hold:HoldAtStart", "_skip_walk:SkipWalkOut",
 			"_overlay:DebugOverlay", "_status:Status", "_back:Back"]:
@@ -248,6 +263,9 @@ func build_default_nodes() -> void:
 	seed_row.add_child(reroll)
 	setup.add_child(seed_row)
 	setup.add_child(_section("STUB RUN"))
+	var region: OptionButton = _unique(OptionButton.new(), "Region")
+	region.tooltip_text = "Which region of the planet to play (the wall screen's REGION stage)"
+	setup.add_child(_row("Region", region))
 	setup.add_child(_row("Crew role", _unique(OptionButton.new(), "Role")))
 	setup.add_child(_row("Season", _unique(OptionButton.new(), "Season")))
 	setup.add_child(_row("Cargo", _unique(OptionButton.new(), "Cargo")))

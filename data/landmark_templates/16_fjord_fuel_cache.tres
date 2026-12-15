@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="LandmarkTemplate" format=3]
+
+[ext_resource type="Script" path="res://systems/travel/landmark_template.gd" id="1_fcach"]
+
+[resource]
+script = ExtResource("1_fcach")
+id = &"fjord_fuel_cache"
+display_name = "Fjord Fuel Cache"
+kind = 2
+icon = &"depot"
+biomes = PackedStringArray()
+max_count = 1
+description = "The Fjord Fuel Cache sits in a saddle between two ridges, out of the worst of the wind. Its tanks are smaller than the big depot at the pole, but they are full. Fjords are old valleys that glaciers carved deep, then the sea flooded once the ice pulled back. Fill the tanks, log what you found on the way, and get ready to head back to the ship."
+role_notes = {
+"fossils": "Shells are frozen into the gravel under the tanks, far above the water. {leader} notes that this ground was once the sea floor.",
+"repairs": "{leader} checks the fuel lines before anything else. One coupling is cracked, so {crew} swaps in the spare from the rover.",
+"wildlife": "A raven watches from the top tank. {crew} adds it to the field journal as the last sighting of the trip."
+}

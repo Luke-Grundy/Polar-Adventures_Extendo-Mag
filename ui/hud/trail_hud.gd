@@ -260,6 +260,9 @@ func show_landmark(title: String, description: String, is_goal: bool) -> void:
 func show_finish(reached_goal: bool) -> void:
 	var copy := NarrativeFill.copy()
 	var tokens := NarrativeFill.tokens_for(GameState.crew_names, GameState.crew_role, null, GameState.narrative_rng)
+	# {goal}: the region's goal (North Pole Fuel Depot on the polar trail)
+	var goal: Landmark = GameState.trail_map.goal() if GameState.trail_map else null
+	tokens["goal"] = goal.display_name if goal else "fuel depot"
 	var title := NarrativeFill.fill(copy.finish_goal_title if reached_goal else copy.finish_quit_title, tokens)
 	var body := NarrativeFill.fill(copy.finish_goal_body if reached_goal else copy.finish_quit_body, tokens)
 	mode = &"finish"

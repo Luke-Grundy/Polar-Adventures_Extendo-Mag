@@ -20,7 +20,7 @@ One universal world seed (`WorldSeed` autoload) builds everything deterministica
 | Autoloads | `core/` | `WorldSeed`, `Seeds` (stream list), `GameState`, `EventBus`, `DataRegistry`, `SaveSystem`, `Debug`, `Settings` (user://settings.cfg) |
 | Data types | `systems/` | `PlanetInfo` (`Look` enum), `RegionInfo`, `Landmark`, `TrailMap`, `TrailGenerator`, `Inventory`, `SupplyType`, `CrewRole`, `EventDeck`, `QuestionBank`, `NarrativeFill` |
 | Rover | `systems/rover/`, `data/rovers/`, `ui/rover_diagnostics/` | `RoverCargo`, `RoverSpec`, `CargoBay`, `RoverCondition` |
-| Game data | `data/`, `world/planets/<id>/planet.tres`, `.../regions/<id>/region.tres` | `.tres` only; `DataRegistry` loads them |
+| Game data | `data/`, `world/planets/<id>/planet.tres`, `.../regions/<id>/region.tres` | `.tres` only; `DataRegistry` loads them. Terra regions: `polar_trail` (North Pole), `fjord_peninsula`; all share `trail_world_3d.tscn` |
 | Main menu | `ui/main_menu/` | `MainMenu` (entry scene; screens open in `%ScreenHolder` and close on `back_requested`/`closed`: `settings/`, `debug/`, `codex/`), `SettingsScreen`, `PauseMenu` (Esc; `open_settings`, `go_to_main_menu`) |
 | Incident report | `ui/incident_report/` | `incident_report.tscn` (room, console, form), `map_screen.tscn` (`MapScreen`), `control_room_backdrop.gd`, `hologram_texture.gdshader` |
 | Wall-screen space | `world/solar_system/` | `OrbitView`, `OrbitPathDraw`, `OrbitTrailDraw`, `AsteroidDrift`, `LensFlareDraw`, `StarSprite`, `PlanetSprite` (Deep-Fold `pixel_planets/`), `PlanetGlobe`, `SolarSystemGen`, `RegionMap` |
@@ -61,7 +61,7 @@ owner moves it to `done/`. Message the thread too if urgent; the note is the rec
 `MapScreen` (400x300 SubViewport) shows five stages. SYSTEM and ORBIT are the same `OrbitView`:
 SYSTEM holds its perspective camera at the *overview* pose, REFINE flies it to the *lock* pose
 (no rebuild), then *approach* hands over to PLANET (`PlanetGlobe`, a 3D layered sphere). REGION
-and SITE are 2D maps from `RegionMap`. Pixel density rule: nothing is ever scaled; every body is
+(every region outlined; click to pick, again or REFINE to land) and SITE are 2D maps from `RegionMap`. Pixel density rule: nothing is ever scaled; every body is
 redrawn with `set_diameter(px)` where px = focal * true_diameter / camera distance. Depth order =
 z_index from distance (all > 0, above the screen backing). Text uses `MapScreen.heading_font` (Press Start 2P 8:
 headers, BEACON, FUEL DEPOT) and `screen_font` (Silkscreen 8: body) at native size. The map grid is a uniform on the screen material (no overlay nodes, no static between stages).
