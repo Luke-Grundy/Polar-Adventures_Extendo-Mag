@@ -8,7 +8,8 @@ export; bpy build scripts in `tools/character-pipeline/`.
 `assets/models/props/rover.tscn` (about 14 x 8 x 7.5 m, faces +Z, origin ground centre; markers
 `Cam_Interior`, `Cam_Interior_Target`, `Door_Exit`, `Seat_*`, `Screen_*`); depot `depot.tscn`
 (about 394 m tall, `Rover_Stop` on +Z, `LandingPad_0..3`); landmark props `<icon>.tscn`, picked up
-by `PropFactory` with no code change.
+by `PropFactory` with no code change; the five Arctic locations (`build_locations.py`: station,
+dome_habitat, depot_outbuilding, frozen_lake, landing_site) with map icons in `assets/sprites/icons/`.
 
 **Rules:** props use `palette_prop.gd` / `PixelMaterials`; keep marker names stable (others read
 them); tell Integration when a footprint changes (stop set-back and scatter clearing use it). Luke

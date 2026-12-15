@@ -26,7 +26,7 @@ One universal world seed (`WorldSeed` autoload) builds everything deterministica
 | Wall-screen space | `world/solar_system/` | `OrbitView`, `OrbitPathDraw`, `OrbitTrailDraw`, `AsteroidDrift`, `LensFlareDraw`, `StarSprite`, `PlanetSprite` (Deep-Fold `pixel_planets/`), `PlanetGlobe`, `SolarSystemGen`, `RegionMap` |
 | Terrain | `world/solar_system/world/`, `.../terrain/`, `addons/terrain_3d/` (1.1.0) | `PlanetTerrain3D`, `TerrainScatter`, `TerrainGenerator.sample(lon, lat)`, `PolarTerrain` |
 | 3D trail | `world/planets/terra/regions/polar_trail/trail_world_3d.tscn`, `world/render/` | `PixelWorldView` (640x360 SubViewport), `CameraRig` (Micro/Macro/Cabin), `PixelMaterials` |
-| Props/models | `assets/models/`, `world/props/` | `PropFactory` (drop `assets/models/props/<icon>.tscn`), `CrewModel`, rover.tscn, depot.tscn |
+| Props/models | `assets/models/`, `world/props/`, `assets/sprites/icons/` | `PropFactory` (drop `assets/models/props/<icon>.tscn`), `CrewModel`, rover.tscn, depot.tscn, locations (`build_locations.py`, icons via `render_locations.gd`) |
 | HUD | `ui/hud/trail_hud.tscn` | `TrailHud`: all text and popups live in the 640x120 band under the world view (at most `panel_max_rise` px over it) |
 | Systems codex | `ui/main_menu/codex/`, `data/codex/*.tres` | `CodexScreen` (main menu's Systems page, emits `closed`), `CodexPage` with blocks `CodexText` / `CodexTable` (`a \| b` rows) / `CodexBars` / `CodexFlow` (`Title: detail` steps) / `CodexStats`; look in `codex_look.tres` |
 | Shaders | `assets/shaders/` (Luke's toon/outline/water), `world/solar_system/shaders/` | only via `PixelMaterials` |
