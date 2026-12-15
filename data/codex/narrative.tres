@@ -8,7 +8,7 @@
 [sub_resource type="Resource" id="Resource_v6qxg"]
 script = ExtResource("2_66etp")
 columns = PackedStringArray("Piece", "Where", "Count")
-rows = PackedStringArray("Fixed copy | data/narrative/narrative.tres | 4 groups", "Landmark text | data/landmark_templates/ | 15 templates", "Travel events | polar_trail/event_deck.tres | 24 events", "Quiz | polar_trail/question_bank.tres | 32 questions")
+rows = PackedStringArray("Fixed copy | data/narrative/narrative.tres | 4 groups", "Landmark text | data/landmark_templates/ | 15 templates", "Travel events | polar_trail/event_deck.tres | 24 events", "Quiz | polar_trail/question_bank.tres | 32 questions", "Field guide | data/codex/fg_*.tres | 15 pages")
 heading = "Where words live"
 
 [sub_resource type="Resource" id="Resource_3kubj"]

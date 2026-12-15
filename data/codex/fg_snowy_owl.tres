@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="CodexPage" format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_block.gd" id="1_blk"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_stats.gd" id="2_sta"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_text.gd" id="3_txt"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_table.gd" id="4_tab"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/codex_page.gd" id="5_pag"]
+
+[sub_resource type="Resource" id="Resource_stats"]
+script = ExtResource("2_sta")
+values = PackedStringArray("Lemmings", "24 h", "Ground")
+labels = PackedStringArray("main food", "summer daylight", "nest site")
+heading = "At a glance"
+
+[sub_resource type="Resource" id="Resource_notes"]
+script = ExtResource("3_txt")
+text = "- Hunts lemmings, ptarmigan and other prey in 24-hour daylight.\n- In good lemming years lemmings can be nearly all it eats, and pairs lay more eggs.\n- Nests in a scrape on a raised bit of open tundra."
+heading = "Field notes"
+
+[sub_resource type="Resource" id="Resource_seen"]
+script = ExtResource("4_tab")
+columns = PackedStringArray("Stop", "Look for")
+rows = PackedStringArray("Valley | a white shape on a high rock")
+heading = "Where the crew finds it"
+
+[sub_resource type="Resource" id="Resource_sources"]
+script = ExtResource("3_txt")
+text = "- Cornell Lab of Ornithology, All About Birds: Snowy Owl"
+heading = "Sources"
+
+[resource]
+script = ExtResource("5_pag")
+id = &"fg_snowy_owl"
+title = "Snowy owl"
+category = "Field guide"
+order = 19
+team = "Narrative & Science"
+updated = "2026-12-15"
+summary = "A big white owl that hunts by day. In summer up here there is no night to hunt in."
+blocks = Array[ExtResource("1_blk")]([SubResource("Resource_stats"), SubResource("Resource_notes"), SubResource("Resource_seen"), SubResource("Resource_sources")])
+files = PackedStringArray("docs/departments/narrative_science/sources.md")

@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="CodexPage" format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_block.gd" id="1_blk"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_stats.gd" id="2_sta"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_text.gd" id="3_txt"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_table.gd" id="4_tab"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/codex_page.gd" id="5_pag"]
+
+[sub_resource type="Resource" id="Resource_stats"]
+script = ExtResource("2_sta")
+values = PackedStringArray("Ice age", "~4,000 yrs", "Permafrost")
+labels = PackedStringArray("when it lived", "last ones, Wrangel Is.", "keeps soft tissue")
+heading = "At a glance"
+
+[sub_resource type="Resource" id="Resource_notes"]
+script = ExtResource("3_txt")
+text = "- Thick fur, small ears and a fat hump for winter.\n- The last small population lived on Wrangel Island until about 4,000 years ago.\n- Frozen ground can hold whole animals: a mummified baby mammoth was found in the Yukon in 2022."
+heading = "Field notes"
+
+[sub_resource type="Resource" id="Resource_seen"]
+script = ExtResource("4_tab")
+columns = PackedStringArray("Stop", "Look for")
+rows = PackedStringArray("Fossil bed | bones in the meltwater bank")
+heading = "Where the crew finds it"
+
+[sub_resource type="Resource" id="Resource_sources"]
+script = ExtResource("3_txt")
+text = "- Yukon Beringia Interpretive Centre\n- Vartanyan, S.L. et al. (1993), Holocene dwarf mammoths from Wrangel Island, Nature 362:337-340\n- Government of Yukon (2022), Nun cho ga, mummified baby mammoth"
+heading = "Sources"
+
+[resource]
+script = ExtResource("5_pag")
+id = &"fg_woolly_mammoth"
+title = "Woolly mammoth"
+category = "Field guide"
+order = 42
+team = "Narrative & Science"
+updated = "2026-12-15"
+summary = "Ice-age elephant of the cold steppe. Permafrost has kept some so well that skin and hair survive."
+blocks = Array[ExtResource("1_blk")]([SubResource("Resource_stats"), SubResource("Resource_notes"), SubResource("Resource_seen"), SubResource("Resource_sources")])
+files = PackedStringArray("docs/departments/narrative_science/sources.md")

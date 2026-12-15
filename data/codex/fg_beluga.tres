@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="CodexPage" format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_block.gd" id="1_blk"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_stats.gd" id="2_sta"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_text.gd" id="3_txt"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_table.gd" id="4_tab"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/codex_page.gd" id="5_pag"]
+
+[sub_resource type="Resource" id="Resource_stats"]
+script = ExtResource("2_sta")
+values = PackedStringArray("3.4-4.6 m", "450-900 kg", "8-10 yrs")
+labels = PackedStringArray("adult male", "adult male", "to turn white")
+heading = "At a glance"
+
+[sub_resource type="Resource" id="Resource_notes"]
+script = ExtResource("3_txt")
+text = "- Born dark blue-grey and fades to white by about age 8 to 10.\n- Has a low ridge instead of a back fin: handy when surfacing between floes.\n- The only whale that can bend its neck.\n- Clicks, chirps and whistles to navigate, find prey and talk. Clicks that bounce back = echolocation."
+heading = "Field notes"
+
+[sub_resource type="Resource" id="Resource_seen"]
+script = ExtResource("4_tab")
+columns = PackedStringArray("Stop", "Look for")
+rows = PackedStringArray("Ice shelf edge | a white back in open water")
+heading = "Where the crew finds it"
+
+[sub_resource type="Resource" id="Resource_sources"]
+script = ExtResource("3_txt")
+text = "- Alaska Dept. of Fish and Game, Wildlife Notebook: Beluga whale\n- NOAA Fisheries, Beluga whale"
+heading = "Sources"
+
+[resource]
+script = ExtResource("5_pag")
+id = &"fg_beluga"
+title = "Beluga"
+category = "Field guide"
+order = 13
+team = "Narrative & Science"
+updated = "2026-12-15"
+summary = "The white whale of ice cracks and shallow bays. No back fin to catch on the ice, and a lot to say."
+blocks = Array[ExtResource("1_blk")]([SubResource("Resource_stats"), SubResource("Resource_notes"), SubResource("Resource_seen"), SubResource("Resource_sources")])
+files = PackedStringArray("docs/departments/narrative_science/sources.md")

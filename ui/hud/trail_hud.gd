@@ -265,6 +265,7 @@ func show_finish(reached_goal: bool) -> void:
 	tokens["goal"] = goal.display_name if goal else "fuel depot"
 	var title := NarrativeFill.fill(copy.finish_goal_title if reached_goal else copy.finish_quit_title, tokens)
 	var body := NarrativeFill.fill(copy.finish_goal_body if reached_goal else copy.finish_quit_body, tokens)
+	body += "\n\n" + NarrativeFill.journal_summary(GameState.journal, tokens)
 	mode = &"finish"
 	_open_panel(title, body, true)
 	_add_button("File a new report", func(): get_tree().change_scene_to_file("res://ui/incident_report/incident_report.tscn"))

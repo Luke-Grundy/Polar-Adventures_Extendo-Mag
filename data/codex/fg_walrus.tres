@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="CodexPage" format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_block.gd" id="1_blk"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_stats.gd" id="2_sta"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_text.gd" id="3_txt"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_table.gd" id="4_tab"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/codex_page.gd" id="5_pag"]
+
+[sub_resource type="Resource" id="Resource_stats"]
+script = ExtResource("2_sta")
+values = PackedStringArray("400-700", "Tusks", "Clams")
+labels = PackedStringArray("whiskers", "haul-out tools", "main food")
+heading = "At a glance"
+
+[sub_resource type="Resource" id="Resource_notes"]
+script = ExtResource("3_txt")
+text = "- Finds clams in dark, muddy water by touch, sweeping its stiff whiskers over the bottom.\n- Uses its tusks to heave itself out onto the ice. The genus name Odobenus means tooth walker.\n- Herds pack tight on shore and ice. A spooked herd stampedes for the water, so keep the rover back."
+heading = "Field notes"
+
+[sub_resource type="Resource" id="Resource_seen"]
+script = ExtResource("4_tab")
+columns = PackedStringArray("Stop", "Look for")
+rows = PackedStringArray("Walrus herd | bellows before you see them")
+heading = "Where the crew finds it"
+
+[sub_resource type="Resource" id="Resource_sources"]
+script = ExtResource("3_txt")
+text = "- NOAA Fisheries, Pacific walrus"
+heading = "Sources"
+
+[resource]
+script = ExtResource("5_pag")
+id = &"fg_walrus"
+title = "Walrus"
+category = "Field guide"
+order = 12
+team = "Narrative & Science"
+updated = "2026-12-15"
+summary = "Huge, loud and crowded. Walruses haul out in herds and feed on clams on the shallow sea floor."
+blocks = Array[ExtResource("1_blk")]([SubResource("Resource_stats"), SubResource("Resource_notes"), SubResource("Resource_seen"), SubResource("Resource_sources")])
+files = PackedStringArray("docs/departments/narrative_science/sources.md")
