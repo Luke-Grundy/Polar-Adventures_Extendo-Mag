@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="CodexPage" format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_block.gd" id="1_blk"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_stats.gd" id="2_sta"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_text.gd" id="3_txt"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_table.gd" id="4_tab"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/codex_page.gd" id="5_pag"]
+
+[sub_resource type="Resource" id="Resource_stats"]
+script = ExtResource("2_sta")
+values = PackedStringArray("3-4.5 kg", "~109 cm", "Lemmings")
+labels = PackedStringArray("adult weight", "nose to tail tip", "summer food")
+heading = "At a glance"
+
+[sub_resource type="Resource" id="Resource_notes"]
+script = ExtResource("3_txt")
+text = "- Short ears, short snout, round body: less skin for heat to escape through.\n- Coat goes from long white winter fur to short brown summer fur by late June.\n- Listens for lemmings under the snow, then pounces nose first.\n- In winter some follow polar bears onto the sea ice to scavenge seal kills."
+heading = "Field notes"
+
+[sub_resource type="Resource" id="Resource_seen"]
+script = ExtResource("4_tab")
+columns = PackedStringArray("Stop", "Look for")
+rows = PackedStringArray("Valley | tracks around a snowbank", "Ice shelf edge | trailing a bear")
+heading = "Where the crew finds it"
+
+[resource]
+script = ExtResource("5_pag")
+id = &"fg_arctic_fox"
+title = "Arctic fox"
+category = "Field guide"
+order = 17
+team = "Narrative & Science"
+updated = "2026-12-15"
+summary = "Small, round and always busy. White in winter, brown in summer, and never far from a lemming."
+blocks = Array[ExtResource("1_blk")]([SubResource("Resource_stats"), SubResource("Resource_notes"), SubResource("Resource_seen"), SubResource("Resource_sources")])
+files = PackedStringArray("docs/departments/narrative_science/sources.md")

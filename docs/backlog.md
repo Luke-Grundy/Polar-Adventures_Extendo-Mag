@@ -21,4 +21,5 @@ Micro zoom vs 48 px/m #43, perf re-probe #44. Modelling handoff: Arctic location
 ## Done
 
 - #9 Planet view lists a planet's regions and enters one: Fjord Peninsula is the second playable region (Planets + Systems, issue #40).
+- #8 Quiz voice pass and field guide codex pages with sources (Narrative & Science, closes #39: 32 questions rewritten, 15 `fg_*` pages, refs in `narrative_science/sources.md`).
 - #2 Consistent pixel density on the wall screen (Planets & Terrain, PR 17: bodies redrawn at apparent diameter, no scaling).

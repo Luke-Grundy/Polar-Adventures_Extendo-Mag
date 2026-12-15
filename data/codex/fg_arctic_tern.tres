@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="CodexPage" format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_block.gd" id="1_blk"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_stats.gd" id="2_sta"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_text.gd" id="3_txt"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_table.gd" id="4_tab"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/codex_page.gd" id="5_pag"]
+
+[sub_resource type="Resource" id="Resource_stats"]
+script = ExtResource("2_sta")
+values = PackedStringArray("~70,900 km", "2", "Fish")
+labels = PackedStringArray("yearly round trip", "summers a year", "main food")
+heading = "At a glance"
+
+[sub_resource type="Resource" id="Resource_notes"]
+script = ExtResource("3_txt")
+text = "- Tracked terns from Greenland flew to the Weddell Sea and back in a year, about 70,900 km on average.\n- Sees more daylight than any other animal, chasing summer at both ends of the planet.\n- Dives for small fish near the surface."
+heading = "Field notes"
+
+[sub_resource type="Resource" id="Resource_seen"]
+script = ExtResource("4_tab")
+columns = PackedStringArray("Stop", "Look for")
+rows = PackedStringArray("Ice shelf edge | diving along the open water")
+heading = "Where the crew finds it"
+
+[resource]
+script = ExtResource("5_pag")
+id = &"fg_arctic_tern"
+title = "Arctic tern"
+category = "Field guide"
+order = 20
+team = "Narrative & Science"
+updated = "2026-12-15"
+summary = "A small grey-and-white seabird with the longest migration of any animal: Arctic summer, then Antarctic summer."
+blocks = Array[ExtResource("1_blk")]([SubResource("Resource_stats"), SubResource("Resource_notes"), SubResource("Resource_seen"), SubResource("Resource_sources")])
+files = PackedStringArray("docs/departments/narrative_science/sources.md")
