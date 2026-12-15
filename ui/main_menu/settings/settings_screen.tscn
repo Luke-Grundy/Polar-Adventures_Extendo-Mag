@@ -1,221 +1,507 @@
 [gd_scene format=3]
 
-[ext_resource type="Theme" path="res://ui/theme/pixel_text_theme.tres" id="1_wsqcl"]
-[ext_resource type="Script" path="res://ui/main_menu/settings/settings_screen.gd" id="2_wp2yx"]
+[ext_resource type="Theme" path="res://ui/theme/pixel_text_theme.tres" id="1_wp2yx"]
+[ext_resource type="Script" path="res://ui/main_menu/settings/settings_screen.gd" id="2_y1u7q"]
+[ext_resource type="Script" path="res://ui/main_menu/settings/settings_preview.gd" id="3_1wmgl"]
 
-[node name="SettingsScreen" type="Control" unique_id=800872296]
+[node name="SettingsScreen" type="Control" unique_id=1440798856]
 layout_mode = 3
 anchors_preset = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
-theme = ExtResource("1_wsqcl")
-script = ExtResource("2_wp2yx")
+theme = ExtResource("1_wp2yx")
+script = ExtResource("2_y1u7q")
 
-[node name="Shade" type="ColorRect" parent="." unique_id=1124426550]
+[node name="Shade" type="ColorRect" parent="." unique_id=1202759682]
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 color = Color(0.02, 0.03, 0.08, 0.85)
 
-[node name="Panel" type="PanelContainer" parent="." unique_id=685780456]
+[node name="Panel" type="PanelContainer" parent="." unique_id=760490230]
 layout_mode = 0
-offset_left = 150.0
-offset_top = 64.0
-offset_right = 490.0
-offset_bottom = 416.0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 320.0
+offset_bottom = 472.0
 
-[node name="Rows" type="VBoxContainer" parent="Panel" unique_id=1202896768]
+[node name="Rows" type="VBoxContainer" parent="Panel" unique_id=1742174814]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="Title" type="Label" parent="Panel/Rows" unique_id=983085500]
+[node name="Title" type="Label" parent="Panel/Rows" unique_id=1402574264]
 layout_mode = 2
 theme_type_variation = &"Heading"
 theme_override_colors/font_color = Color(0.55, 0.9, 1, 1)
 text = "SETTINGS"
 
-[node name="TitleGap" type="Control" parent="Panel/Rows" unique_id=1618763282]
+[node name="TitleGap" type="Control" parent="Panel/Rows" unique_id=832011383]
 custom_minimum_size = Vector2(0, 4)
 layout_mode = 2
 
-[node name="DisplayHeading" type="Label" parent="Panel/Rows" unique_id=825547025]
+[node name="Tabs" type="TabContainer" parent="Panel/Rows" unique_id=536716451]
+layout_mode = 2
+size_flags_vertical = 3
+current_tab = 0
+
+[node name="General" type="VBoxContainer" parent="Panel/Rows/Tabs" unique_id=2045362714]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+metadata/_tab_index = 0
+
+[node name="DisplayHeading" type="Label" parent="Panel/Rows/Tabs/General" unique_id=2017219240]
 layout_mode = 2
 theme_type_variation = &"Heading"
 text = "DISPLAY"
 
-[node name="Display" type="GridContainer" parent="Panel/Rows" unique_id=1972603072]
+[node name="Display" type="GridContainer" parent="Panel/Rows/Tabs/General" unique_id=98794472]
 layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 2
 columns = 2
 
-[node name="WindowModeLabel" type="Label" parent="Panel/Rows/Display" unique_id=286738610]
-custom_minimum_size = Vector2(110, 0)
+[node name="WindowModeLabel" type="Label" parent="Panel/Rows/Tabs/General/Display" unique_id=1596907576]
+custom_minimum_size = Vector2(92, 0)
 layout_mode = 2
 text = "Window"
 
-[node name="WindowMode" type="OptionButton" parent="Panel/Rows/Display" unique_id=262402037]
+[node name="WindowMode" type="OptionButton" parent="Panel/Rows/Tabs/General/Display" unique_id=1131029588]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="WindowScaleLabel" type="Label" parent="Panel/Rows/Display" unique_id=928046011]
-custom_minimum_size = Vector2(110, 0)
+[node name="WindowScaleLabel" type="Label" parent="Panel/Rows/Tabs/General/Display" unique_id=1898537886]
+custom_minimum_size = Vector2(92, 0)
 layout_mode = 2
 text = "Window size"
 
-[node name="WindowScale" type="OptionButton" parent="Panel/Rows/Display" unique_id=273079441]
+[node name="WindowScale" type="OptionButton" parent="Panel/Rows/Tabs/General/Display" unique_id=792825091]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="VSyncLabel" type="Label" parent="Panel/Rows/Display" unique_id=2084497793]
-custom_minimum_size = Vector2(110, 0)
+[node name="VSyncLabel" type="Label" parent="Panel/Rows/Tabs/General/Display" unique_id=183940908]
+custom_minimum_size = Vector2(92, 0)
 layout_mode = 2
 text = "VSync"
 
-[node name="VSync" type="CheckBox" parent="Panel/Rows/Display" unique_id=1478118901]
+[node name="VSync" type="CheckBox" parent="Panel/Rows/Tabs/General/Display" unique_id=778281244]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 0
 
-[node name="MaxFpsLabel" type="Label" parent="Panel/Rows/Display" unique_id=831349263]
-custom_minimum_size = Vector2(110, 0)
+[node name="MaxFpsLabel" type="Label" parent="Panel/Rows/Tabs/General/Display" unique_id=1130935356]
+custom_minimum_size = Vector2(92, 0)
 layout_mode = 2
 text = "Frame cap"
 
-[node name="MaxFps" type="OptionButton" parent="Panel/Rows/Display" unique_id=1597857378]
+[node name="MaxFps" type="OptionButton" parent="Panel/Rows/Tabs/General/Display" unique_id=612504487]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="GameplayHeading" type="Label" parent="Panel/Rows" unique_id=1047607168]
+[node name="GameplayHeading" type="Label" parent="Panel/Rows/Tabs/General" unique_id=793537232]
 layout_mode = 2
 theme_type_variation = &"Heading"
 text = "GAMEPLAY"
 
-[node name="Gameplay" type="GridContainer" parent="Panel/Rows" unique_id=142646455]
+[node name="Gameplay" type="GridContainer" parent="Panel/Rows/Tabs/General" unique_id=983311798]
 layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 2
 columns = 2
 
-[node name="TravelCameraLabel" type="Label" parent="Panel/Rows/Gameplay" unique_id=1607383552]
-custom_minimum_size = Vector2(110, 0)
+[node name="TravelCameraLabel" type="Label" parent="Panel/Rows/Tabs/General/Gameplay" unique_id=1851168616]
+custom_minimum_size = Vector2(92, 0)
 layout_mode = 2
 text = "Driving camera"
 
-[node name="TravelCamera" type="OptionButton" parent="Panel/Rows/Gameplay" unique_id=2036768296]
+[node name="TravelCamera" type="OptionButton" parent="Panel/Rows/Tabs/General/Gameplay" unique_id=1460959668]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="MicroZoomLabel" type="Label" parent="Panel/Rows/Gameplay" unique_id=1516314379]
-custom_minimum_size = Vector2(110, 0)
+[node name="MicroZoomLabel" type="Label" parent="Panel/Rows/Tabs/General/Gameplay" unique_id=1364163665]
+custom_minimum_size = Vector2(92, 0)
 layout_mode = 2
 text = "Driving zoom"
 
-[node name="MicroZoom" type="OptionButton" parent="Panel/Rows/Gameplay" unique_id=792261357]
+[node name="MicroZoom" type="OptionButton" parent="Panel/Rows/Tabs/General/Gameplay" unique_id=1788814234]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="TextSpeedLabel" type="Label" parent="Panel/Rows/Gameplay" unique_id=974887566]
-custom_minimum_size = Vector2(110, 0)
+[node name="TextSpeedLabel" type="Label" parent="Panel/Rows/Tabs/General/Gameplay" unique_id=1123428089]
+custom_minimum_size = Vector2(92, 0)
 layout_mode = 2
 text = "Text speed"
 
-[node name="TextSpeed" type="OptionButton" parent="Panel/Rows/Gameplay" unique_id=1954788567]
+[node name="TextSpeed" type="OptionButton" parent="Panel/Rows/Tabs/General/Gameplay" unique_id=250669474]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="SeedHeading" type="Label" parent="Panel/Rows" unique_id=536683254]
+[node name="SeedHeading" type="Label" parent="Panel/Rows/Tabs/General" unique_id=1255728548]
 layout_mode = 2
 theme_type_variation = &"Heading"
 text = "WORLD SEED"
 
-[node name="Seed" type="GridContainer" parent="Panel/Rows" unique_id=126342945]
+[node name="Seed" type="GridContainer" parent="Panel/Rows/Tabs/General" unique_id=636405570]
 layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 2
 columns = 2
 
-[node name="LockSeedLabel" type="Label" parent="Panel/Rows/Seed" unique_id=1406229567]
-custom_minimum_size = Vector2(110, 0)
+[node name="LockSeedLabel" type="Label" parent="Panel/Rows/Tabs/General/Seed" unique_id=792344446]
+custom_minimum_size = Vector2(92, 0)
 layout_mode = 2
 text = "Lock seed"
 
-[node name="LockSeed" type="CheckBox" parent="Panel/Rows/Seed" unique_id=983980607]
+[node name="LockSeed" type="CheckBox" parent="Panel/Rows/Tabs/General/Seed" unique_id=1366884521]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 0
 
-[node name="LockedSeedLabel" type="Label" parent="Panel/Rows/Seed" unique_id=1436884507]
-custom_minimum_size = Vector2(110, 0)
+[node name="LockedSeedLabel" type="Label" parent="Panel/Rows/Tabs/General/Seed" unique_id=1571168856]
+custom_minimum_size = Vector2(92, 0)
 layout_mode = 2
 text = "Locked seed"
 
-[node name="LockedSeed" type="LineEdit" parent="Panel/Rows/Seed" unique_id=956913988]
+[node name="LockedSeed" type="LineEdit" parent="Panel/Rows/Tabs/General/Seed" unique_id=20206686]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 placeholder_text = "number or word"
 
-[node name="UseLastSeedLabel" type="Label" parent="Panel/Rows/Seed" unique_id=1153986159]
-custom_minimum_size = Vector2(110, 0)
+[node name="UseLastSeedLabel" type="Label" parent="Panel/Rows/Tabs/General/Seed" unique_id=141678001]
+custom_minimum_size = Vector2(92, 0)
 layout_mode = 2
 
-[node name="UseLastSeed" type="Button" parent="Panel/Rows/Seed" unique_id=733499227]
+[node name="UseLastSeed" type="Button" parent="Panel/Rows/Tabs/General/Seed" unique_id=738350417]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 tooltip_text = "Replay the world you played last (or the one on screen now)"
 text = "Lock last world"
 
-[node name="SeedHint" type="Label" parent="Panel/Rows" unique_id=1009462674]
+[node name="SeedHint" type="Label" parent="Panel/Rows/Tabs/General" unique_id=1095549349]
 unique_name_in_owner = true
 modulate = Color(1, 1, 1, 0.7)
 layout_mode = 2
 
-[node name="DebugHeading" type="Label" parent="Panel/Rows" unique_id=553450092]
+[node name="DebugHeading" type="Label" parent="Panel/Rows/Tabs/General" unique_id=807453024]
 layout_mode = 2
 theme_type_variation = &"Heading"
 text = "DEBUG"
 
-[node name="Debug" type="GridContainer" parent="Panel/Rows" unique_id=20394412]
+[node name="Debug" type="GridContainer" parent="Panel/Rows/Tabs/General" unique_id=1807797639]
 layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 2
 columns = 2
 
-[node name="DebugOverlayLabel" type="Label" parent="Panel/Rows/Debug" unique_id=639685117]
-custom_minimum_size = Vector2(110, 0)
+[node name="DebugOverlayLabel" type="Label" parent="Panel/Rows/Tabs/General/Debug" unique_id=40618160]
+custom_minimum_size = Vector2(92, 0)
 layout_mode = 2
 text = "Debug overlay"
 
-[node name="DebugOverlay" type="CheckBox" parent="Panel/Rows/Debug" unique_id=1692837166]
+[node name="DebugOverlay" type="CheckBox" parent="Panel/Rows/Tabs/General/Debug" unique_id=1661681990]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 0
 tooltip_text = "FPS, location and supplies in the corner (F3 toggles it in game)"
 
-[node name="Spacer" type="Control" parent="Panel/Rows" unique_id=972134213]
+[node name="Visuals" type="VBoxContainer" parent="Panel/Rows/Tabs" unique_id=329455080]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+metadata/_tab_index = 1
+
+[node name="SubTabs" type="HBoxContainer" parent="Panel/Rows/Tabs/Visuals" unique_id=835369541]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="SubTabSun" type="Button" parent="Panel/Rows/Tabs/Visuals/SubTabs" unique_id=997568642]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "SUN"
+
+[node name="SubTabStars" type="Button" parent="Panel/Rows/Tabs/Visuals/SubTabs" unique_id=119881912]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "STARS"
+
+[node name="SubTabLight" type="Button" parent="Panel/Rows/Tabs/Visuals/SubTabs" unique_id=552401881]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "LIGHT"
+
+[node name="SubTabOrbits" type="Button" parent="Panel/Rows/Tabs/Visuals/SubTabs" unique_id=2007476426]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "ORBITS"
+
+[node name="SubTabCamera" type="Button" parent="Panel/Rows/Tabs/Visuals/SubTabs" unique_id=805138755]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "CAMERA"
+
+[node name="SubTabPlanet" type="Button" parent="Panel/Rows/Tabs/Visuals/SubTabs" unique_id=1770978655]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "PLANET"
+
+[node name="PageScroll" type="ScrollContainer" parent="Panel/Rows/Tabs/Visuals" unique_id=1992517498]
 layout_mode = 2
 size_flags_vertical = 3
+horizontal_scroll_mode = 0
 
-[node name="Buttons" type="HBoxContainer" parent="Panel/Rows" unique_id=966437279]
+[node name="Pages" type="VBoxContainer" parent="Panel/Rows/Tabs/Visuals/PageScroll" unique_id=2013018714]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Sun" type="VBoxContainer" parent="Panel/Rows/Tabs/Visuals/PageScroll/Pages" unique_id=1978574944]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="SunOptionsHeading" type="Label" parent="Panel/Rows/Tabs/Visuals/PageScroll/Pages/Sun" unique_id=508901103]
+layout_mode = 2
+theme_type_variation = &"Heading"
+text = "SHAPE & EFFECTS"
+
+[node name="SunOptions" type="GridContainer" parent="Panel/Rows/Tabs/Visuals/PageScroll/Pages/Sun" unique_id=575534532]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 2
+columns = 2
+
+[node name="SunFlareModeLabel" type="Label" parent="Panel/Rows/Tabs/Visuals/PageScroll/Pages/Sun/SunOptions" unique_id=1473368092]
+custom_minimum_size = Vector2(92, 0)
+layout_mode = 2
+text = "Sun flare"
+
+[node name="SunFlareMode" type="OptionButton" parent="Panel/Rows/Tabs/Visuals/PageScroll/Pages/Sun/SunOptions" unique_id=930606544]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Seed driven: each solar system rolls its own sun flare shape"
+
+[node name="SunFlareShapeLabel" type="Label" parent="Panel/Rows/Tabs/Visuals/PageScroll/Pages/Sun/SunOptions" unique_id=31553693]
+custom_minimum_size = Vector2(92, 0)
+layout_mode = 2
+text = "Flare shape"
+
+[node name="SunFlareShape" type="OptionButton" parent="Panel/Rows/Tabs/Visuals/PageScroll/Pages/Sun/SunOptions" unique_id=713131289]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="SunEffectsLabel" type="Label" parent="Panel/Rows/Tabs/Visuals/PageScroll/Pages/Sun/SunOptions" unique_id=1457163454]
+custom_minimum_size = Vector2(92, 0)
+layout_mode = 2
+text = "Sun effects"
+
+[node name="SunEffects" type="HBoxContainer" parent="Panel/Rows/Tabs/Visuals/PageScroll/Pages/Sun/SunOptions" unique_id=453360331]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="SunSpots" type="CheckBox" parent="Panel/Rows/Tabs/Visuals/PageScroll/Pages/Sun/SunOptions/SunEffects" unique_id=13246029]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Sunspots drifting across the surface"
+text = "Spots"
+
+[node name="SunBlobs" type="CheckBox" parent="Panel/Rows/Tabs/Visuals/PageScroll/Pages/Sun/SunOptions/SunEffects" unique_id=2090973503]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Soft glow blobs round the sun"
+text = "Glow"
+
+[node name="SunStorms" type="CheckBox" parent="Panel/Rows/Tabs/Visuals/PageScroll/Pages/Sun/SunOptions/SunEffects" unique_id=55280528]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Storm flares curling off the rim"
+text = "Storms"
+
+[node name="SunTuners" type="VBoxContainer" parent="Panel/Rows/Tabs/Visuals/PageScroll/Pages/Sun" unique_id=1519829411]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Stars" type="VBoxContainer" parent="Panel/Rows/Tabs/Visuals/PageScroll/Pages" unique_id=448234011]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="StarOptionsHeading" type="Label" parent="Panel/Rows/Tabs/Visuals/PageScroll/Pages/Stars" unique_id=541901740]
+layout_mode = 2
+theme_type_variation = &"Heading"
+text = "SKY STYLE"
+
+[node name="StarOptions" type="GridContainer" parent="Panel/Rows/Tabs/Visuals/PageScroll/Pages/Stars" unique_id=1185136340]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 2
+columns = 2
+
+[node name="StarfieldModeLabel" type="Label" parent="Panel/Rows/Tabs/Visuals/PageScroll/Pages/Stars/StarOptions" unique_id=1114140095]
+custom_minimum_size = Vector2(92, 0)
+layout_mode = 2
+text = "Stars"
+
+[node name="StarfieldMode" type="OptionButton" parent="Panel/Rows/Tabs/Visuals/PageScroll/Pages/Stars/StarOptions" unique_id=1791017235]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Seed driven: each solar system rolls its own star sky"
+
+[node name="StarfieldStyleLabel" type="Label" parent="Panel/Rows/Tabs/Visuals/PageScroll/Pages/Stars/StarOptions" unique_id=1830480033]
+custom_minimum_size = Vector2(92, 0)
+layout_mode = 2
+text = "Star style"
+
+[node name="StarfieldStyle" type="OptionButton" parent="Panel/Rows/Tabs/Visuals/PageScroll/Pages/Stars/StarOptions" unique_id=886566143]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="StarsTuners" type="VBoxContainer" parent="Panel/Rows/Tabs/Visuals/PageScroll/Pages/Stars" unique_id=1129349916]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Light" type="VBoxContainer" parent="Panel/Rows/Tabs/Visuals/PageScroll/Pages" unique_id=19396955]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="LightOptionsHeading" type="Label" parent="Panel/Rows/Tabs/Visuals/PageScroll/Pages/Light" unique_id=1649857114]
+layout_mode = 2
+theme_type_variation = &"Heading"
+text = "LIGHT MODE"
+
+[node name="LightOptions" type="GridContainer" parent="Panel/Rows/Tabs/Visuals/PageScroll/Pages/Light" unique_id=1317054885]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 2
+columns = 2
+
+[node name="PlanetLightModeLabel" type="Label" parent="Panel/Rows/Tabs/Visuals/PageScroll/Pages/Light/LightOptions" unique_id=1720016030]
+custom_minimum_size = Vector2(92, 0)
+layout_mode = 2
+text = "Planet light"
+
+[node name="PlanetLightMode" type="OptionButton" parent="Panel/Rows/Tabs/Visuals/PageScroll/Pages/Light/LightOptions" unique_id=1207404700]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Real sun: lit from where the sun really is (phases, night sides)"
+
+[node name="PlanetRimLightLabel" type="Label" parent="Panel/Rows/Tabs/Visuals/PageScroll/Pages/Light/LightOptions" unique_id=160922975]
+custom_minimum_size = Vector2(92, 0)
+layout_mode = 2
+text = "Eclipse rim"
+
+[node name="PlanetRimLight" type="CheckBox" parent="Panel/Rows/Tabs/Visuals/PageScroll/Pages/Light/LightOptions" unique_id=126217481]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+tooltip_text = "Glowing edge when the sun is behind a planet, corona in an eclipse"
+
+[node name="LightTuners" type="VBoxContainer" parent="Panel/Rows/Tabs/Visuals/PageScroll/Pages/Light" unique_id=1166415037]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Orbits" type="VBoxContainer" parent="Panel/Rows/Tabs/Visuals/PageScroll/Pages" unique_id=1516882817]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="OrbitsTuners" type="VBoxContainer" parent="Panel/Rows/Tabs/Visuals/PageScroll/Pages/Orbits" unique_id=397690562]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Camera" type="VBoxContainer" parent="Panel/Rows/Tabs/Visuals/PageScroll/Pages" unique_id=321536156]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="CameraTuners" type="VBoxContainer" parent="Panel/Rows/Tabs/Visuals/PageScroll/Pages/Camera" unique_id=1263941372]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Planet" type="VBoxContainer" parent="Panel/Rows/Tabs/Visuals/PageScroll/Pages" unique_id=868642698]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="PlanetTuners" type="VBoxContainer" parent="Panel/Rows/Tabs/Visuals/PageScroll/Pages/Planet" unique_id=1208923653]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="ResetVisuals" type="Button" parent="Panel/Rows/Tabs/Visuals" unique_id=348444540]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 8
+tooltip_text = "Put every slider above back to the game's own values"
+text = "Reset sliders"
+
+[node name="Buttons" type="HBoxContainer" parent="Panel/Rows" unique_id=713171285]
 layout_mode = 2
 theme_override_constants/separation = 6
 alignment = 2
 
-[node name="ResetButton" type="Button" parent="Panel/Rows/Buttons" unique_id=2117317644]
+[node name="ResetButton" type="Button" parent="Panel/Rows/Buttons" unique_id=1029624355]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Reset defaults"
 
-[node name="BackButton" type="Button" parent="Panel/Rows/Buttons" unique_id=1669775118]
+[node name="BackButton" type="Button" parent="Panel/Rows/Buttons" unique_id=660242401]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HeadingButton"
 text = "BACK"
+
+[node name="PreviewPanel" type="PanelContainer" parent="." unique_id=1709368343]
+layout_mode = 0
+offset_left = 328.0
+offset_top = 8.0
+offset_right = 632.0
+offset_bottom = 20.0
+script = ExtResource("3_1wmgl")
+bench_phases = PackedFloat32Array(0, 90, 150, 180)
+
+[node name="Column" type="VBoxContainer" parent="PreviewPanel" unique_id=1781387240]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="PreviewTitle" type="Label" parent="PreviewPanel/Column" unique_id=735529507]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_colors/font_color = Color(0.55, 0.9, 1, 1)
+
+[node name="PreviewText" type="Label" parent="PreviewPanel/Column" unique_id=453967687]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="PreviewFrame" type="CenterContainer" parent="PreviewPanel/Column" unique_id=1323549607]
+unique_name_in_owner = true
+layout_mode = 2

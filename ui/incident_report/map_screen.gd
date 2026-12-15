@@ -4,9 +4,14 @@ extends Node2D
 ## It narrows down where the crew lands in five steps:
 ##   SYSTEM (star and planets) -> ORBIT (locked onto Terra's orbit, star behind) -> PLANET (Terra, turned to the beacon) -> REGION (north pole,
 ##   square grid, every region of the planet outlined: pick one) -> SITE (that region, pick a landing site).
-## SYSTEM and ORBIT are one renderer (OrbitView): the SYSTEM stage holds its space camera at
-## the overview, and REFINE flies that same camera down to the orbit lock, so both stages
-## always look the same and nothing is swapped mid-flight.
+## SYSTEM, ORBIT and PLANET are one renderer (OrbitView): the SYSTEM stage holds its space
+## camera at the overview, REFINE flies that same camera down to the orbit lock, and REFINE again
+## flies on at the planet while the star, the other planets and the lines fade away, leaving
+## the same planet globe as the PLANET stage (Luke, Dec 15: no cut to a second planet). There
+## the planet keeps turning at its own speed, a sideways mouse drag spins it faster, slower or
+## backwards, and the rocket's flight path rides on the crash site as it turns (it may go round
+## the back). Clicking any other planet on the SYSTEM stage flies to that planet's orbit to look
+## at it; only the beacon planet goes on to the PLANET stage.
 ## Lives inside a 400x300 SubViewport. Talks to the report through signals only.
 ## Saved in map_screen.tscn: Content (planets and maps, rebuilt per stage) and Labels (drawn
 ## markers and text). Screen effects (map grid) are not an overlay:
@@ -38,6 +43,10 @@ const SITE_ORIGIN := Vector2(0, 25)
 ## Solid backing for the space stages (system, orbit, planet), so the room does not show
 ## through behind the planets.
 @export var space_backing_color := Color(0.012, 0.018, 0.035, 1.0)
+## Space stages draw the Starfield node (stars planted in space, seeded presets; pick one in
+## Settings > Visuals > Stars). Off = the old flat dots below.
+@export var use_starfield := true
+## Old flat star dots (only when use_starfield is off).
 @export var star_color := Color(1, 1, 1, 0.5)
 @export var star_count := 90
 @export var star_seed := 1405
@@ -78,8 +87,13 @@ const SITE_ORIGIN := Vector2(0, 25)
 @export var pole_close_in := 1.8
 ## Length (s) of the PLANET -> REGION close-in; the map stages fade over half of it.
 @export var refine_seconds := 0.6
-## Seconds the planet takes to turn to face the beacon.
-@export var planet_turn_seconds := 2.2
+## Seconds the lon/lat grid takes to fade in once the PLANET stage is reached.
+@export var grid_fade_seconds := 0.8
+## Seconds to fly back out (PLANET -> ORBIT and ORBIT -> SYSTEM on BACK).
+@export var back_fly_seconds := 1.4
+## A press that moves less than this (px) before release is a click (REFINE on the PLANET
+## stage); more is a drag that spins the planet.
+@export var drag_click_slop := 3.0
 
 # --- state --------------------------------------------------------------------------------------
 
@@ -96,17 +110,23 @@ var map_seed: int = 0
 var system_seed: int = 0
 ## The planets in this system, inner to outer (generated from system_seed).
 var system_planets: Array[PlanetInfo] = []
-var _orbit_view: OrbitView     # SYSTEM and ORBIT stages (one space camera)
-var _big_planet: PlanetGlobe   # 3D layered planet: surface, atmosphere, lon/lat grid
+var _orbit_view: OrbitView     # SYSTEM, ORBIT and PLANET stages (one space camera)
+## The planet the ORBIT stage is looking at: the beacon planet, or any other one picked on
+## the SYSTEM stage (those can be viewed but not landed on).
+var focus: PlanetInfo
 var _stars := PackedVector2Array()
 var _time := 0.0
 var _hover: PlanetInfo
 var _hover_region: RegionInfo
 var _busy := false
-var _turn_tween: Tween
+var _grid_tween: Tween
+var _pressing := false         # left button held on the PLANET stage
+var _turning := false          # right button held on the PLANET stage (3D view turn)
+var _press_moved := 0.0
 
 # --- nodes (saved in map_screen.tscn; built in code only without the scene) --------------------
 
+var _starfield: Starfield     # sky behind the space stages (SYSTEM, ORBIT, PLANET)
 var _content: Node2D
 var _labels: Node2D
 ## The wall screen's material (hologram_texture.gdshader); the incident report sets it.
@@ -131,6 +151,12 @@ func _ready() -> void:
 	region = planet.regions[0] if planet else null
 	if not has_node("Content"):
 		build_default_nodes()
+	VisualTuning.attach(self, &"map_screen")   # Settings > Visuals sliders
+	_starfield = get_node_or_null(^"Starfield")
+	if _starfield:
+		_starfield.size = SIZE
+		_starfield.screen_center = CENTER
+		_starfield.set_sky_seed(system_seed)
 	_content = $Content
 	_labels = $Labels
 	reroll()
@@ -141,10 +167,14 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	_labels.queue_redraw()
+	if _starfield and _orbit_view:
+		_starfield.set_camera(_orbit_view.camera_basis())
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _busy:
+		return
+	if stage == Stage.PLANET and _planet_drag(event):
 		return
 	if event is InputEventMouseMotion and stage == Stage.SYSTEM:
 		_hover = _planet_at(event.position)
@@ -154,11 +184,47 @@ func _unhandled_input(event: InputEvent) -> void:
 		_click(event.position)
 
 
+## PLANET stage: press and drag sideways to spin the planet; a press that barely moves is a
+## click (REFINE when on the planet). Right-drag turns the planet in 3D on top of its spin.
+## Returns true when it used the event.
+func _planet_drag(event: InputEvent) -> bool:
+	var globe := _orbit_view.home_globe() if _orbit_view else null
+	if globe == null:
+		return false
+	# right-drag: turn the whole planet in 3D (its spin keeps running underneath)
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
+		_turning = event.pressed
+		if not event.pressed:
+			globe.end_turn_view()
+		return true
+	if event is InputEventMouseMotion and _turning:
+		globe.turn_view(event.relative)
+		return true
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_pressing = true
+			_press_moved = 0.0
+		elif _pressing:
+			_pressing = false
+			_turning = false
+			globe.end_drag()
+			if _press_moved < drag_click_slop:
+				_click(event.position)
+		return true
+	if event is InputEventMouseMotion and _pressing:
+		_press_moved += absf(event.relative.x) + absf(event.relative.y)
+		if _press_moved >= drag_click_slop:
+			globe.drag(event.relative.x)
+		return true
+	return false
+
+
 func _draw() -> void:
 	# faint backing so the hologram reads as a surface; the room shows through
 	draw_rect(Rect2(Vector2.ZERO, SIZE), space_backing_color if stage <= Stage.PLANET else backing_color)
-	for s in _stars:
-		draw_rect(Rect2(s, Vector2.ONE), star_color)
+	if not _starfield_shown():
+		for s in _stars:
+			draw_rect(Rect2(s, Vector2.ONE), star_color)
 	# orbit rings, planets and star are drawn by OrbitView (SYSTEM and ORBIT stages)
 
 ## Which planets are in the system: SolarSystemGen from the world seed's "solar_system" stream.
@@ -166,6 +232,8 @@ func _pick_system() -> void:
 	var world_seed := get_node_or_null("/root/WorldSeed")
 	system_seed = world_seed.sub_seed("solar_system") if world_seed else GameState.world_seed
 	system_planets = SolarSystemGen.planets_for(system_seed, planet)
+	if _starfield:
+		_starfield.set_sky_seed(system_seed)
 
 
 func _on_seed_changed(_new_seed: int) -> void:
@@ -205,31 +273,28 @@ func refine() -> void:
 		Stage.SYSTEM:
 			# the same space camera flies from the system view down to the orbit lock: no
 			# rebuild, so the view never changes renderer
-			_busy = true
-			stage = Stage.ORBIT
-			queue_redraw()
-			stage_changed.emit(stage)
-			_emit_orbit_status()
-			_orbit_view.flight_finished.connect(func(): _busy = false, CONNECT_ONE_SHOT)
-			_orbit_view.fly_in(orbit_fly_in_seconds)
+			_fly_to_orbit(planet)
 		Stage.ORBIT:
-			# keep flying straight at the planet until it is the PLANET stage's size, then hand over
+			if focus != planet:
+				status.emit("%s. %s No beacon here: press BACK to return to the system." % [focus.display_name, focus.scan_note])
+				return
+			# keep flying straight at the planet while everything else fades: the same globe
+			# becomes the PLANET stage, then its grid and the rocket come in
 			_busy = true
 			_orbit_view.flight_finished.connect(func():
-				var light := _orbit_view.home_light
-				_show_stage(Stage.PLANET)
-				_big_planet.set_light_dir(light, 0.9)
+				stage = Stage.PLANET
+				_enter_planet_stage(true)
+				queue_redraw()
+				stage_changed.emit(stage)
 				_busy = false, CONNECT_ONE_SHOT)
 			_orbit_view.fly_to_planet(planet_approach_seconds)
 		Stage.PLANET:
-			# the camera keeps closing in on the pole (globe redrawn bigger, never scaled), then the map
+			# the camera keeps closing in (globe redrawn bigger, never scaled), then the map
 			_busy = true
-			if _turn_tween:
-				_turn_tween.kill()
-			var start := _big_planet.diameter
+			_pressing = false
+			_turning = false
 			var tween := create_tween().set_parallel()
-			tween.tween_method(func(d: float): _big_planet.set_diameter(roundi(d)), float(start),
-					start * pole_close_in, refine_seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+			tween.tween_property(_orbit_view, "approach_zoom", pole_close_in, refine_seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 			tween.tween_property(_content, "modulate:a", 0.0, refine_seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 			tween.chain().tween_callback(func(): _fade_to(Stage.REGION))
 		Stage.REGION:
@@ -251,42 +316,101 @@ func _fade_to(next: Stage) -> void:
 func back() -> void:
 	if _busy or stage == Stage.SYSTEM:
 		return
-	_show_stage(stage - 1)
+	match stage:
+		Stage.ORBIT:
+			# fly the same camera back up to the system view
+			_busy = true
+			_orbit_view.flight_finished.connect(func():
+				stage = Stage.SYSTEM
+				_set_grid(space_grid_cell, Vector2.ZERO, space_grid_opacity)
+				status.emit(NarrativeFill.copy().scan_system)
+				queue_redraw()
+				stage_changed.emit(stage)
+				_busy = false, CONNECT_ONE_SHOT)
+			_orbit_view.fly_out(back_fly_seconds)
+		Stage.PLANET:
+			# grid and rocket off, then back out to the orbit lock as everything fades back in
+			_busy = true
+			_pressing = false
+			_turning = false
+			var globe := _orbit_view.home_globe()
+			globe.end_drag()
+			globe.end_turn_view()
+			globe.reset_view()
+			globe.set_flight_path(false)
+			if _grid_tween:
+				_grid_tween.kill()
+			globe.set_grid_opacity(0.0)
+			_orbit_view.flight_finished.connect(func():
+				stage = Stage.ORBIT
+				_emit_orbit_status()
+				queue_redraw()
+				stage_changed.emit(stage)
+				_busy = false, CONNECT_ONE_SHOT)
+			_orbit_view.fly_back_to_lock(back_fly_seconds)
+		_:
+			_show_stage(stage - 1)
 
 
 func can_refine() -> bool:
+	if stage == Stage.ORBIT and focus != planet:
+		return false
 	return stage != Stage.SITE
+
+
+## SYSTEM -> ORBIT: the space camera flies down to [param p]'s orbit (any planet).
+func _fly_to_orbit(p: PlanetInfo) -> void:
+	_busy = true
+	focus = p
+	stage = Stage.ORBIT
+	_set_grid(space_grid_cell, Vector2.ZERO, 0.0)
+	queue_redraw()
+	stage_changed.emit(stage)
+	_emit_orbit_status()
+	_orbit_view.flight_finished.connect(func(): _busy = false, CONNECT_ONE_SHOT)
+	_orbit_view.fly_to_orbit(p.id, orbit_fly_in_seconds)
 
 # --- stages -------------------------------------------------------------------------------------
 
 func _show_stage(next: Stage) -> void:
 	stage = next
-	if _turn_tween:
-		_turn_tween.kill()
-		_turn_tween = null
+	if _grid_tween:
+		_grid_tween.kill()
+		_grid_tween = null
 	_content.modulate.a = 1.0
 	for child in _content.get_children():
 		_content.remove_child(child)
 		child.queue_free()
-	_big_planet = null
 	_orbit_view = null
 	_hover = null
 	_hover_region = null
+	_pressing = false
+	_turning = false
 	match stage:
 		Stage.SYSTEM:
+			focus = planet
 			_build_space(&"overview")
 			status.emit(NarrativeFill.copy().scan_system)
 		Stage.ORBIT:
 			_build_space(&"lock")
 			_emit_orbit_status()
 		Stage.PLANET:
-			_build_planet()
+			focus = planet
+			_build_space(&"approach")
+			_enter_planet_stage(false)
 		Stage.REGION:
 			_build_region()
 		Stage.SITE:
 			_build_site()
+	if _starfield:
+		_starfield.visible = _starfield_shown()
 	queue_redraw()
 	stage_changed.emit(stage)
+
+
+## The Starfield shows on the space stages (the PLANET stage keeps the orbit lock's sky).
+func _starfield_shown() -> bool:
+	return use_starfield and _starfield != null and stage <= Stage.PLANET
 
 
 ## The space view (SYSTEM and ORBIT): star, planets, orbits, trail. [param pose] is where its
@@ -299,30 +423,37 @@ func _build_space(pose: StringName) -> void:
 	_orbit_view.orbit_squash = orbit_squash
 	_orbit_view.star_world_diameter = star_diameter
 	_orbit_view.approach_diameter = planet_diameter
+	if focus == null:
+		focus = planet
 	_orbit_view.setup(system_planets, planet.id, system_seed, _time, pose)
+	if focus != planet:
+		_orbit_view.set_focus(focus.id)
 	_content.add_child(_orbit_view)
 
 
 func _emit_orbit_status() -> void:
+	if focus != planet:
+		status.emit("Orbiting %s. %s No beacon here: press BACK to return to the system." % [focus.display_name, focus.scan_note])
+		return
 	status.emit("Locked onto %s's orbit. %s Press REFINE to approach." % [planet.display_name, planet.scan_note])
 
 
-func _build_planet() -> void:
+## The PLANET stage on the orbit view's own globe (no second planet): it keeps spinning at its
+## own speed and keeps the orbit lighting; the lon/lat grid fades in ([param fade]) and the
+## rocket's flight path locks onto the beacon, riding round with it as the planet turns.
+func _enter_planet_stage(fade: bool) -> void:
 	_set_grid(space_grid_cell, Vector2.ZERO, space_grid_opacity)
-	_big_planet = PlanetGlobe.new()
-	_big_planet.setup(planet, planet_diameter)
-	_big_planet.position = CENTER
-	_big_planet.set_light_dir(Vector2(-0.6, -0.4), 0.9)
-	_big_planet.set_grid(true)
+	var globe := _orbit_view.home_globe()
 	var beacon := _beacon_region()
-	_big_planet.set_flight_path(true, beacon.lon, beacon.lat)   # dotted path + rocket to the beacon
-	_content.add_child(_big_planet)
-	# turn the planet so the beacon (near the north pole) faces the screen
-	var start_lon := _big_planet.current_lon()
-	_turn_tween = create_tween()
-	_turn_tween.tween_method(func(t: float):
-		_big_planet.face(lerp_angle(start_lon, beacon.lon, t), lerpf(0.0, beacon.lat - 0.25, t)),
-		0.0, 1.0, planet_turn_seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	globe.set_flight_path(true, beacon.lon, beacon.lat)   # dotted path + rocket to the beacon
+	if _grid_tween:
+		_grid_tween.kill()
+	if fade:
+		globe.set_grid_opacity(0.0)
+		_grid_tween = create_tween()
+		_grid_tween.tween_method(globe.set_grid_opacity, 0.0, 1.0, grid_fade_seconds)
+	else:
+		globe.set_grid_opacity(1.0)
 	status.emit(NarrativeFill.fill(NarrativeFill.copy().scan_planet, {
 		"planet": planet.display_name, "scan_note": planet.scan_note, "coords": _lonlat_text(beacon.lon, beacon.lat)}))
 
@@ -387,12 +518,12 @@ func _click(pos: Vector2) -> void:
 			if p.is_landable():
 				refine()
 			else:
-				status.emit("%s. %s" % [p.display_name, p.scan_note])
+				_fly_to_orbit(p)       # look at any planet from its orbit (no landing)
 		Stage.ORBIT:
-			if pos.distance_to(_orbit_view.home_position()) < _orbit_view.home_radius() + 4:
+			if focus == planet and pos.distance_to(_orbit_view.home_position()) < _orbit_view.home_radius() + 4:
 				refine()
 		Stage.PLANET:
-			if pos.distance_to(CENTER) < 105:
+			if pos.distance_to(CENTER) < planet_diameter * 0.5:
 				refine()
 		Stage.REGION:
 			# click a region to pick it; click the picked one again (or REFINE) to go in
@@ -424,7 +555,11 @@ func _draw_labels() -> void:
 	var font := _font()
 	match stage:
 		Stage.SYSTEM:
-			for p in system_planets:
+			# planets, plus the large belt asteroids (hover label only, no orbit path)
+			var bodies: Array[PlanetInfo] = system_planets.duplicate()
+			if _orbit_view:
+				bodies.append_array(_orbit_view.minor_bodies())
+			for p in bodies:
 				var b := _orbit_view.body_screen(p) if _orbit_view else Vector3(0, 0, -1)
 				if b.z < 0.0:
 					continue
@@ -438,8 +573,9 @@ func _draw_labels() -> void:
 					_side_label(font, screen_font_size, pos, r, 4, p.display_name, AMBER)
 			_header("SYSTEM SCAN")
 		Stage.ORBIT:
-			var range_km := roundi(_orbit_view.home_range_km() / 100.0) * 100 if _orbit_view else 0
-			_header("%s  //  ORBIT LOCK  //  RANGE %s KM" % [planet.display_name.to_upper(), _thousands(range_km)])
+			var range_km := roundi(_orbit_view.focus_range_km() / 100.0) * 100 if _orbit_view else 0
+			var who := focus if focus else planet
+			_header("%s  //  ORBIT LOCK  //  RANGE %s KM" % [who.display_name.to_upper(), _thousands(range_km)])
 		Stage.PLANET:
 			_header("%s  //  BEACON %s" % [planet.display_name.to_upper(), _lonlat_text(region.lon, region.lat)])
 		Stage.REGION:
@@ -599,6 +735,10 @@ func _lonlat_text(lon: float, lat: float) -> String:
 
 ## Builds the default node tree (tools/bake_scenes.gd saves it as map_screen.tscn).
 func build_default_nodes() -> void:
+	var sky := Starfield.new()
+	sky.name = "Starfield"
+	sky.size = SIZE
+	add_child(sky)
 	for holder in ["Content", "Labels"]:
 		var n := Node2D.new()
 		n.name = holder

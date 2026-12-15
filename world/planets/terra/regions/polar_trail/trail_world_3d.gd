@@ -37,6 +37,9 @@ const PREVIEW_PLANET := "res://world/planets/terra/planet.tres"
 @export_group("Camera")
 ## Camera while driving: Macro (wide shot of the land ahead) or Micro (close iso).
 @export var travel_camera := CameraRig.Mode.MACRO
+## Take the driving camera and zoom from the player's Settings (main menu). Off when a tool
+## sets travel_camera / drive_zoom itself (the debug launcher), so its choice isn't overwritten.
+@export var use_player_settings := true
 ## Open the wide Macro shot automatically when the crew must pick the next route.
 @export var macro_at_route_choice := true
 ## Camera at stops: CABIN (inside the rover, Luke's choice), MICRO (close iso) or MACRO.
@@ -157,10 +160,18 @@ func _ready() -> void:
 ## Player settings (main menu > Settings) override the camera tunables above for this run.
 func _apply_settings() -> void:
 	var settings := get_node_or_null("/root/Settings")
-	if settings == null:
+	if settings == null or not use_player_settings:
 		return
 	travel_camera = settings.get_value(&"travel_camera")
 	drive_zoom = settings.get_value(&"micro_zoom")
+	# changed mid-run (pause menu > Settings): the next leg of the drive uses the new values
+	if not settings.changed.is_connected(_on_setting_changed):
+		settings.changed.connect(_on_setting_changed)
+
+
+func _on_setting_changed(key: StringName) -> void:
+	if key == &"travel_camera" or key == &"micro_zoom":
+		_apply_settings()
 
 
 ## Lights the world for the run's season (data/seasons/<id>.tres): polar night in winter,

@@ -41,7 +41,7 @@ see-through hologram.
 - Trail is `OrbitTrailDraw`: rasterised per screen pixel, 4 Bayer-dithered brightness levels,
   lanes with travelling gusts and a swaying tail (Trail group on OrbitView).
 - All Deep-Fold types are planet kinds (adds OCEAN, ISLANDS, ASTEROID); orbits 46-190 with
-  golden-angle starting phases; `AsteroidDrift` rocks cross the screen edges (seed stream
+  golden-angle starting phases; a seeded 3D `AsteroidBelt` orbits the star, sized by distance (seed stream
   `asteroids`). Wall-screen text uses a pixel font (`MapScreen.screen_font`).
 
 ## Systems
@@ -112,3 +112,13 @@ Run `godot --headless --path . --import` first after pulling, so new class names
 - New region = new folder under `world/planets/<planet>/regions/`, add it to `planet.tres`
   `regions`, keep its area off the others (run_checks checks overlaps, goals and a full 3D run).
 - Open: the fuel cache reuses the depot model; the event deck and quiz are the polar trail's.
+
+## Planet lighting (Dec 15, issue #69)
+- Planets are lit from where the sun really is in 3D: full disc with the sun behind the camera,
+  half, crescent, then a backlit night side with a rim of light. In front of the sun: dark disc,
+  rim, and the sun's corona round the silhouette; the lens flare fades by the share covered.
+- Rim colour = the planet's atmosphere colour (sun tint for airless bodies). Asteroids get no rim
+  (not round). The PLANET stage close-up eases to at least `planet_stage_min_z` front light so the
+  surface stays readable.
+- Settings > Visuals > Planets: Planet light (Real sun / Classic) and Eclipse rim.
+- Planet-to-planet shadows: not built, hook in the team README.

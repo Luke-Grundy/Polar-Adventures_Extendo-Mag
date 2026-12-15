@@ -1,11 +1,17 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/incident_report/map_screen.gd" id="1_cusbc"]
+[ext_resource type="Script" path="res://world/solar_system/starfield/starfield.gd" id="2_stars"]
 
 [node name="MapScreen" type="Node2D" unique_id=2037844144]
 script = ExtResource("1_cusbc")
 
+[node name="Starfield" type="ColorRect" parent="." unique_id=1460231877]
+offset_right = 400.0
+offset_bottom = 300.0
+mouse_filter = 2
+script = ExtResource("2_stars")
+
 [node name="Content" type="Node2D" parent="." unique_id=1896390326]
 
 [node name="Labels" type="Node2D" parent="." unique_id=1911141354]
-

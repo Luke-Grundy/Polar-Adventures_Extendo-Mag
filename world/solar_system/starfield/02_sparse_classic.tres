@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="StarfieldStyle" format=3]
+
+[ext_resource type="Script" path="res://world/solar_system/starfield/starfield_style.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Sparse classic"
+nebula_strength = 0.0
+dust_density = 0.3
+dust_square_share = 0.0
+dust_color = Color(0.75, 0.8, 0.85, 1)
+dust_brightness = 0.45
+star_density = 0.4
+star_colors = PackedColorArray(0.92, 0.94, 1, 1, 0.85, 0.9, 1, 1, 1, 0.95, 0.85, 1, 0.8, 0.85, 0.95, 1)
+star_color_weights = Vector4(5, 2, 1, 1)
+spike_length = 2
+spike_share = 0.3
+spike_brightness = 0.55
+glow = 0.0
+core_white = 0.9
+twinkle_share = 0.06
+twinkle_speed = 0.5

@@ -10,10 +10,55 @@ signal back_requested
 const HOLO := Color(0.55, 0.9, 1.0)
 
 @export_group("Layout")
-## The settings panel's rectangle on the 640x480 screen.
-@export var panel_rect := Rect2(150, 64, 340, 352)
+## The settings panel's rectangle on the 640x480 screen (left half).
+@export var panel_rect := Rect2(8, 8, 312, 464)
+## The hover preview panel's rectangle (right half; SettingsPreview).
+@export var preview_rect := Rect2(328, 8, 304, 464)
+
+## What hovering each option control shows in the preview panel: [title, description, preview
+## kind] (kinds in settings_preview.gd). Sliders take theirs from VisualTuning.TUNERS.
+const OPTION_INFO := {
+	"WindowMode": ["Window", "Play in a window or fill the screen (fullscreen keeps whole pixels with black bars).", &""],
+	"WindowScale": ["Window size", "Whole-number scale of the 640x480 game, so every pixel stays square.", &""],
+	"VSync": ["VSync", "Wait for the monitor's refresh: no tearing, slightly more input delay.", &""],
+	"MaxFps": ["Frame cap", "Highest frame rate the game will draw. Lower saves power.", &""],
+	"SunFlareMode": ["Sun flare", "Seed driven: every solar system rolls its own lens flare shape. Pick shape: always the one below.", &"orbit"],
+	"SunFlareShape": ["Flare shape", "The lens flare shape used when Sun flare is set to Pick shape.", &"orbit"],
+	"SunSpots": ["Sun spots", "Dark spots drifting across the sun's surface (original Pixel Planets effect).", &"system"],
+	"SunBlobs": ["Sun glow", "Soft glowing blobs round the sun (original Pixel Planets effect).", &"system"],
+	"SunStorms": ["Sun storms", "Storm flares curling off the sun's rim (original Pixel Planets effect).", &"system"],
+	"StarfieldMode": ["Stars", "Seed driven: every solar system rolls its own star sky. Pick style: always the style below.", &"stars"],
+	"StarfieldStyle": ["Star style", "The star sky used when Stars is set to Pick style.", &"stars"],
+	"PlanetLightMode": ["Planet light", "Real sun: planets are lit from where the sun really is, with phases and night sides.", &"lighting"],
+	"PlanetRimLight": ["Eclipse rim", "A glowing edge when the sun is behind a planet, and the sun's corona round it in an eclipse.", &"lighting"],
+	"TravelCamera": ["Driving camera", "Camera while the rover drives: Micro is close, Macro is wide.", &""],
+	"MicroZoom": ["Driving zoom", "How far the Micro camera zooms out while driving. Stops always show at zoom 1.", &""],
+	"TextSpeed": ["Text speed", "How fast panel text types out.", &""],
+	"LockSeed": ["Lock seed", "Off: a new world every Play. On: replay the locked seed below.", &""],
+	"LockedSeed": ["Locked seed", "The world every Play uses while Lock seed is on: a number or any word.", &""],
+	"UseLastSeed": ["Lock last world", "Lock the world you played last (or the one on screen now) to replay it.", &""],
+	"DebugOverlay": ["Debug overlay", "FPS, location and supplies in the corner. F3 toggles it in game.", &""],
+	"ResetVisuals": ["Reset sliders", "Put every Visuals slider back to the game's own value.", &""],
+}
+## Visuals sub-tabs, in button order, and the slider groups each one holds.
+const VISUAL_PAGES := {
+	"Sun": ["Sun & flare"],
+	"Stars": ["Stars"],
+	"Light": ["Lighting cheats", "Rim light & eclipse"],
+	"Orbits": ["Orbits & trail", "Asteroid belt"],
+	"Camera": ["Camera"],
+	"Planet": ["Planet view"],
+}
+## Preview for each slider group (VisualTuning tuner "group"); a tuner's own "preview" wins.
+const GROUP_PREVIEW := {
+	"Lighting cheats": &"lighting", "Rim light & eclipse": &"lighting", "Sun & flare": &"orbit",
+	"Stars": &"stars", "Orbits & trail": &"system", "Asteroid belt": &"system", "Camera": &"orbit",
+	"Planet view": &"planet",
+}
 
 var _settings: Node
+## VisualTuning tuner id -> its HSlider on the Visuals tab.
+var _sliders := {}
 ## True while the controls are being filled from Settings (so they don't write back).
 var _filling := false
 
@@ -26,11 +71,23 @@ func _ready() -> void:
 		push_warning("SettingsScreen: no Settings autoload")
 		return
 	_fill_options()
+	_build_tuner_rows()
 	_refresh()
+	_hook_option_hovers()
+	_hook_visual_pages()
 	%WindowMode.item_selected.connect(func(i): _write(&"window_mode", i))
 	%WindowScale.item_selected.connect(func(i): _write(&"window_scale", _settings.WINDOW_SCALES[i]))
 	%VSync.toggled.connect(func(on): _write(&"vsync", on))
 	%MaxFps.item_selected.connect(func(i): _write(&"max_fps", _settings.FPS_CAPS[i]))
+	%SunFlareMode.item_selected.connect(func(i): _write(&"sun_flare_mode", i))
+	%SunFlareShape.item_selected.connect(func(i): _write(&"sun_flare_shape", i))
+	%SunSpots.toggled.connect(func(on): _write(&"sun_sunspots", on))
+	%SunBlobs.toggled.connect(func(on): _write(&"sun_blobs", on))
+	%SunStorms.toggled.connect(func(on): _write(&"sun_storms", on))
+	%StarfieldMode.item_selected.connect(func(i): _write(&"starfield_mode", i))
+	%StarfieldStyle.item_selected.connect(func(i): _write(&"starfield_style", i))
+	%PlanetLightMode.item_selected.connect(func(i): _write(&"planet_light_mode", i))
+	%PlanetRimLight.toggled.connect(func(on): _write(&"planet_rim_light", on))
 	%TravelCamera.item_selected.connect(func(i): _write(&"travel_camera", i))
 	%MicroZoom.item_selected.connect(func(i): _write(&"micro_zoom", i + 1))
 	%TextSpeed.item_selected.connect(func(i): _write(&"text_speed", _settings.TEXT_SPEEDS.values()[i]))
@@ -39,6 +96,7 @@ func _ready() -> void:
 	%UseLastSeed.pressed.connect(_lock_last_seed)
 	%DebugOverlay.toggled.connect(func(on): _write(&"debug_overlay", on))
 	%ResetButton.pressed.connect(func(): _settings.reset_to_defaults(); _refresh())
+	%ResetVisuals.pressed.connect(func(): _settings.set_value(&"visual_tuning", {}); _refresh())
 	%BackButton.pressed.connect(func(): back_requested.emit())
 	%BackButton.grab_focus.call_deferred()
 
@@ -55,6 +113,12 @@ func _write(key: StringName, value: Variant) -> void:
 	_settings.set_value(key, value)
 	if key == &"window_mode":
 		%WindowScale.disabled = value != 0
+	if key == &"sun_flare_mode":
+		%SunFlareShape.disabled = value != 1   # the shape list only matters when picking
+	if key == &"starfield_mode":
+		%StarfieldStyle.disabled = value != 1
+	if key == &"planet_light_mode":
+		%PlanetRimLight.disabled = value != 0   # the rim only exists with real sun light
 	if key == &"seed_mode" or key == &"locked_seed":
 		_refresh_seed_hint()
 
@@ -63,6 +127,11 @@ func _fill_options() -> void:
 	_items(%WindowMode, ["Windowed", "Fullscreen"])
 	_items(%WindowScale, _settings.WINDOW_SCALES.map(func(s): return "%dx  (%d x %d)" % [s, 640 * s, 480 * s]))
 	_items(%MaxFps, _settings.FPS_CAPS.map(func(f): return "No cap" if f == 0 else str(f)))
+	_items(%SunFlareMode, ["Seed driven", "Pick shape"])
+	_items(%SunFlareShape, OrbitView.FlareShape.keys().map(func(k: String) -> String: return k.capitalize()))
+	_items(%StarfieldMode, ["Seed driven", "Pick style"])
+	_items(%StarfieldStyle, Array(Starfield.style_names()))
+	_items(%PlanetLightMode, ["Real sun", "Classic"])
 	_items(%TravelCamera, ["Micro (close)", "Macro (wide)"])
 	_items(%MicroZoom, ["1  (48 px/m)", "2  (24 px/m)", "3  (16 px/m)", "4  (12 px/m)"])
 	_items(%TextSpeed, _settings.TEXT_SPEEDS.keys())
@@ -76,12 +145,25 @@ func _refresh() -> void:
 	%WindowScale.disabled = _settings.get_value(&"window_mode") != 0
 	%VSync.button_pressed = _settings.get_value(&"vsync")
 	%MaxFps.selected = maxi(0, _settings.FPS_CAPS.find(_settings.get_value(&"max_fps")))
+	%SunFlareMode.selected = _settings.get_value(&"sun_flare_mode")
+	%SunFlareShape.selected = _settings.get_value(&"sun_flare_shape")
+	%SunFlareShape.disabled = _settings.get_value(&"sun_flare_mode") != 1
+	%SunSpots.button_pressed = _settings.get_value(&"sun_sunspots")
+	%SunBlobs.button_pressed = _settings.get_value(&"sun_blobs")
+	%SunStorms.button_pressed = _settings.get_value(&"sun_storms")
+	%StarfieldMode.selected = _settings.get_value(&"starfield_mode")
+	%StarfieldStyle.selected = _settings.get_value(&"starfield_style")
+	%StarfieldStyle.disabled = _settings.get_value(&"starfield_mode") != 1
+	%PlanetLightMode.selected = _settings.get_value(&"planet_light_mode")
+	%PlanetRimLight.button_pressed = _settings.get_value(&"planet_rim_light")
+	%PlanetRimLight.disabled = _settings.get_value(&"planet_light_mode") != 0
 	%TravelCamera.selected = _settings.get_value(&"travel_camera")
 	%MicroZoom.selected = clampi(_settings.get_value(&"micro_zoom") - 1, 0, 3)
 	%TextSpeed.selected = maxi(0, _settings.TEXT_SPEEDS.values().find(_settings.get_value(&"text_speed")))
 	%LockSeed.button_pressed = _settings.get_value(&"seed_mode") == 1
 	%LockedSeed.text = _settings.get_value(&"locked_seed")
 	%DebugOverlay.button_pressed = _settings.get_value(&"debug_overlay")
+	_refresh_tuners()
 	_filling = false
 	_refresh_seed_hint()
 
@@ -130,6 +212,7 @@ func build_default_nodes() -> void:
 	panel.position = panel_rect.position
 	panel.size = panel_rect.size
 	add_child(panel)
+	_build_preview_panel()
 	var box := VBoxContainer.new()
 	box.name = "Rows"
 	box.add_theme_constant_override("separation", 4)
@@ -146,18 +229,97 @@ func build_default_nodes() -> void:
 	gap.custom_minimum_size = Vector2(0, 4)
 	box.add_child(gap)
 
-	var display := _section(box, "Display", "DISPLAY")
+	# two tabs (Luke, Dec 15): General, and Visuals for the look-only space options
+	var tabs := TabContainer.new()
+	tabs.name = "Tabs"
+	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.add_child(tabs)
+	var general := _tab(tabs, "General")
+	var visuals := _tab(tabs, "Visuals")
+	# Visuals sub-tabs (Luke, Dec 15): a row of selector buttons; each page holds that
+	# element's options and its sliders (built from VisualTuning.TUNERS at runtime)
+	var selector := HBoxContainer.new()
+	selector.name = "SubTabs"
+	selector.add_theme_constant_override("separation", 2)
+	visuals.add_child(selector)
+	var scroller := ScrollContainer.new()
+	scroller.name = "PageScroll"
+	scroller.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroller.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	visuals.add_child(scroller)
+	var pages := VBoxContainer.new()
+	pages.name = "Pages"
+	pages.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroller.add_child(pages)
+	var page_of := {}
+	for sub in VISUAL_PAGES:
+		var button: Button = _unique(Button.new(), "SubTab" + sub)
+		button.text = sub.to_upper()
+		button.toggle_mode = true
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		selector.add_child(button)
+		var page := VBoxContainer.new()
+		page.name = sub
+		page.add_theme_constant_override("separation", 4)
+		pages.add_child(page)
+		page_of[sub] = page
+		var tuner_box: VBoxContainer = _unique(VBoxContainer.new(), sub + "Tuners")
+		tuner_box.add_theme_constant_override("separation", 4)
+		page.add_child(tuner_box)
+
+	var display := _section(general, "Display", "DISPLAY")
 	_row(display, "Window", _unique(OptionButton.new(), "WindowMode"))
 	_row(display, "Window size", _unique(OptionButton.new(), "WindowScale"))
 	_row(display, "VSync", _unique(CheckBox.new(), "VSync"))
 	_row(display, "Frame cap", _unique(OptionButton.new(), "MaxFps"))
 
-	var gameplay := _section(box, "Gameplay", "GAMEPLAY")
+	var sun := _section(page_of["Sun"], "SunOptions", "SHAPE & EFFECTS")
+	var flare_mode: OptionButton = _unique(OptionButton.new(), "SunFlareMode")
+	flare_mode.tooltip_text = "Seed driven: each solar system rolls its own sun flare shape"
+	_row(sun, "Sun flare", flare_mode)
+	_row(sun, "Flare shape", _unique(OptionButton.new(), "SunFlareShape"))
+	# the original Pixel Planets sun effects: three tick boxes on one row
+	var effects := HBoxContainer.new()
+	effects.name = "SunEffects"
+	effects.add_theme_constant_override("separation", 2)
+	for tick in [["SunSpots", "Spots", "Sunspots drifting across the surface"],
+			["SunBlobs", "Glow", "Soft glow blobs round the sun"],
+			["SunStorms", "Storms", "Storm flares curling off the rim"]]:
+		var tick_box: CheckBox = _unique(CheckBox.new(), tick[0])
+		tick_box.text = tick[1]
+		tick_box.tooltip_text = tick[2]
+		effects.add_child(tick_box)
+	_row(sun, "Sun effects", effects)
+
+	var stars := _section(page_of["Stars"], "StarOptions", "SKY STYLE")
+	var stars_mode: OptionButton = _unique(OptionButton.new(), "StarfieldMode")
+	stars_mode.tooltip_text = "Seed driven: each solar system rolls its own star sky"
+	_row(stars, "Stars", stars_mode)
+	_row(stars, "Star style", _unique(OptionButton.new(), "StarfieldStyle"))
+
+	var planets := _section(page_of["Light"], "LightOptions", "LIGHT MODE")
+	var light_mode: OptionButton = _unique(OptionButton.new(), "PlanetLightMode")
+	light_mode.tooltip_text = "Real sun: lit from where the sun really is (phases, night sides)"
+	_row(planets, "Planet light", light_mode)
+	var rim: CheckBox = _unique(CheckBox.new(), "PlanetRimLight")
+	rim.tooltip_text = "Glowing edge when the sun is behind a planet, corona in an eclipse"
+	_row(planets, "Eclipse rim", rim)
+	# options sit above their page's sliders
+	for sub in VISUAL_PAGES:
+		var page: VBoxContainer = page_of[sub]
+		page.move_child(page.get_node(sub + "Tuners"), page.get_child_count() - 1)
+	var reset_visuals: Button = _unique(Button.new(), "ResetVisuals")
+	reset_visuals.text = "Reset sliders"
+	reset_visuals.tooltip_text = "Put every slider above back to the game's own values"
+	reset_visuals.size_flags_horizontal = Control.SIZE_SHRINK_END
+	visuals.add_child(reset_visuals)
+
+	var gameplay := _section(general, "Gameplay", "GAMEPLAY")
 	_row(gameplay, "Driving camera", _unique(OptionButton.new(), "TravelCamera"))
 	_row(gameplay, "Driving zoom", _unique(OptionButton.new(), "MicroZoom"))
 	_row(gameplay, "Text speed", _unique(OptionButton.new(), "TextSpeed"))
 
-	var seed_grid := _section(box, "Seed", "WORLD SEED")
+	var seed_grid := _section(general, "Seed", "WORLD SEED")
 	_row(seed_grid, "Lock seed", _unique(CheckBox.new(), "LockSeed"))
 	var locked: LineEdit = _unique(LineEdit.new(), "LockedSeed")
 	locked.placeholder_text = "number or word"
@@ -168,17 +330,13 @@ func build_default_nodes() -> void:
 	_row(seed_grid, "", use_last)
 	var hint: Label = _unique(Label.new(), "SeedHint")
 	hint.modulate = Color(1, 1, 1, 0.7)
-	box.add_child(hint)
+	general.add_child(hint)
 
-	var debug := _section(box, "Debug", "DEBUG")
+	var debug := _section(general, "Debug", "DEBUG")
 	var overlay: CheckBox = _unique(CheckBox.new(), "DebugOverlay")
 	overlay.tooltip_text = "FPS, location and supplies in the corner (F3 toggles it in game)"
 	_row(debug, "Debug overlay", overlay)
 
-	var spacer := Control.new()
-	spacer.name = "Spacer"
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	box.add_child(spacer)
 	var buttons := HBoxContainer.new()
 	buttons.name = "Buttons"
 	buttons.alignment = BoxContainer.ALIGNMENT_END
@@ -191,6 +349,163 @@ func build_default_nodes() -> void:
 	back.theme_type_variation = &"HeadingButton"
 	buttons.add_child(back)
 	box.add_child(buttons)
+
+
+## The right-hand preview panel: title, description and a preview frame (SettingsPreview).
+func _build_preview_panel() -> void:
+	var preview := PanelContainer.new()
+	preview.name = "PreviewPanel"
+	preview.set_script(load("res://ui/main_menu/settings/settings_preview.gd"))
+	preview.position = preview_rect.position
+	preview.size = Vector2(preview_rect.size.x, 0)   # height wraps its content (equal bezels)
+	add_child(preview)
+	var col := VBoxContainer.new()
+	col.name = "Column"
+	col.add_theme_constant_override("separation", 6)
+	preview.add_child(col)
+	var title: Label = _unique(Label.new(), "PreviewTitle")
+	title.theme_type_variation = &"Heading"
+	title.add_theme_color_override("font_color", HOLO)
+	col.add_child(title)
+	var text: Label = _unique(Label.new(), "PreviewText")
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.custom_minimum_size = Vector2(0, 52)
+	col.add_child(text)
+	var frame: CenterContainer = _unique(CenterContainer.new(), "PreviewFrame")
+	col.add_child(frame)
+
+
+## Hovering (or focusing) [param control] shows its info in the preview panel.
+func _on_hover(control: Control, title: String, text: String, kind: StringName) -> void:
+	if control is Label:
+		control.mouse_filter = Control.MOUSE_FILTER_PASS
+	var show := func() -> void:
+		var preview := get_node_or_null(^"PreviewPanel") as SettingsPreview
+		if preview:
+			preview.show_info(title, text, kind)
+	control.mouse_entered.connect(show)
+	control.focus_entered.connect(show)
+
+
+func _hook_option_hovers() -> void:
+	for id: String in OPTION_INFO:
+		var control := get_node_or_null("%" + id) as Control
+		if control == null:
+			continue
+		var info: Array = OPTION_INFO[id]
+		_on_hover(control, info[0], info[1], info[2])
+		var label := control.get_parent().get_node_or_null(id + "Label") as Control
+		if label:
+			_on_hover(label, info[0], info[1], info[2])
+
+
+## One settings tab (its node name is the tab's title); returns the column to fill.
+## [param scroll]: the tab scrolls (a ScrollContainer named after the tab holding "Rows").
+func _tab(tabs: TabContainer, title: String, scroll := false) -> VBoxContainer:
+	var page := VBoxContainer.new()
+	page.add_theme_constant_override("separation", 4)
+	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if not scroll:
+		page.name = title
+		tabs.add_child(page)
+		return page
+	var scroller := ScrollContainer.new()
+	scroller.name = title
+	scroller.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	tabs.add_child(scroller)
+	page.name = "Rows"
+	scroller.add_child(page)
+	return page
+
+
+# --- Visuals sliders (VisualTuning.TUNERS) ------------------------------------------------------
+
+## The Visuals sub-tab a slider group lives on (a group not listed goes on the last page).
+func _page_for(group: String) -> String:
+	for sub in VISUAL_PAGES:
+		if group in VISUAL_PAGES[sub]:
+			return sub
+	return VISUAL_PAGES.keys()[-1]
+
+
+## Shows one Visuals sub-tab page and presses its button.
+func _show_visual_page(sub: String) -> void:
+	for key in VISUAL_PAGES:
+		get_node("%SubTab" + key).set_pressed_no_signal(key == sub)
+		var page: Control = get_node("%SubTab" + key).get_parent().get_parent().get_node("PageScroll/Pages/" + key)
+		page.visible = key == sub
+
+
+## Hooks the sub-tab buttons and the debug overlay (hidden while settings are open: it sat
+## over the panel's top-left corner).
+func _hook_visual_pages() -> void:
+	for key in VISUAL_PAGES:
+		var sub: String = key
+		get_node("%SubTab" + sub).pressed.connect(func() -> void: _show_visual_page(sub))
+	_show_visual_page(VISUAL_PAGES.keys()[0])
+	var debug := get_node_or_null(^"/root/Debug") as CanvasLayer
+	if debug and debug.visible:
+		debug.visible = false
+		tree_exiting.connect(func() -> void: debug.visible = true)
+
+## Builds one slider row per tuner under a heading per group, in list order.
+func _build_tuner_rows() -> void:
+	for sub in VISUAL_PAGES:
+		for child in get_node("%" + sub + "Tuners").get_children():
+			child.queue_free()
+	_sliders.clear()
+	var grids := {}
+	for t: Dictionary in VisualTuning.TUNERS:
+		var holder: VBoxContainer = get_node("%" + _page_for(t.group) + "Tuners")
+		if not grids.has(t.group):
+			var label := Label.new()
+			label.text = String(t.group).to_upper()
+			label.theme_type_variation = &"Heading"
+			holder.add_child(label)
+			var grid := GridContainer.new()
+			grid.columns = 2
+			grid.add_theme_constant_override("h_separation", 8)
+			grid.add_theme_constant_override("v_separation", 2)
+			holder.add_child(grid)
+			grids[t.group] = grid
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 4)
+		var slider := HSlider.new()
+		slider.min_value = t.min
+		slider.max_value = t.max
+		slider.step = t.step
+		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		slider.tooltip_text = t.tip
+		var value_label := Label.new()
+		value_label.custom_minimum_size = Vector2(34, 0)
+		value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		row.add_child(slider)
+		row.add_child(value_label)
+		var row_label := _row(grids[t.group], t.label, row)
+		var kind: StringName = t.get("preview", GROUP_PREVIEW.get(t.group, &""))
+		var info: String = "%s\nRange %s to %s." % [t.tip, _tuner_text(t, t.min), _tuner_text(t, t.max)]
+		for c: Control in [row_label, slider]:
+			_on_hover(c, t.label, info, kind)
+		slider.value_changed.connect(func(v: float) -> void:
+			value_label.text = _tuner_text(t, v)
+			if not _filling:
+				_settings.set_tuning(t.id, v))
+		_sliders[t.id] = slider
+
+
+func _refresh_tuners() -> void:
+	for t: Dictionary in VisualTuning.TUNERS:
+		var slider: HSlider = _sliders.get(t.id)
+		if slider:
+			slider.value = VisualTuning.current_value(t)
+			slider.value_changed.emit(slider.value)   # label text (writes nothing while filling)
+
+
+func _tuner_text(t: Dictionary, v: float) -> String:
+	if float(t.step) >= 1.0:
+		return str(roundi(v))
+	return ("%.2f" % v) if float(t.step) < 0.1 else ("%.1f" % v)
 
 
 ## A heading label and a two-column grid (label, control) under it; returns the grid.
@@ -209,15 +524,16 @@ func _section(box: VBoxContainer, node_name: String, heading: String) -> GridCon
 	return grid
 
 
-func _row(grid: GridContainer, text: String, control: Control) -> void:
+func _row(grid: GridContainer, text: String, control: Control) -> Label:
 	var label := Label.new()
 	label.name = (control.name as String) + "Label"
 	label.text = text
-	label.custom_minimum_size = Vector2(110, 0)
+	label.custom_minimum_size = Vector2(92, 0)
 	grid.add_child(label)
 	# tick boxes stay small; lists and text fields fill the column
 	control.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if control is CheckBox else Control.SIZE_EXPAND_FILL
 	grid.add_child(control)
+	return label
 
 
 func _unique(node: Node, node_name: String) -> Node:

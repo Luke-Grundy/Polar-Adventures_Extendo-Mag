@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="LensFlareShape" format=3]
+
+[ext_resource type="Script" path="res://world/solar_system/flare_shapes/lens_flare_shape.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Long eight"
+ray_count = 8
+ray_length = 3.2
+alt_ray_length = 0.45
+ray_width = 1
+dash_count = 2
+dash_distance = 1.4
+dash_length = 0.5
+align_to_centre = true

@@ -11,6 +11,9 @@ const SEASONS := ["spring", "summer", "fall", "winter"]
 const LOCATION_FIELDS := ["System", "Planet", "Region", "Crash site", "Grid ref"]
 const SCREEN_RECT := Rect2(12, 12, 400, 300)
 const FORM_RECT := Rect2(424, 12, 204, 456)
+## Where the DEBUG overlay (F3) sits in this scene: the empty strip under the console, so it
+## never covers the wall-screen header.
+const DEBUG_OVERLAY_AT := Vector2(14, 384)
 ## Colours used when building the default nodes (to restyle, edit the saved nodes or the theme).
 const AMBER := Color("f2d16b")
 const HOLO := Color(0.55, 0.9, 1.0)
@@ -49,7 +52,10 @@ const PIXEL_TEXT_THEME := preload("res://ui/theme/pixel_text_theme.tres")
 var _site: Landmark
 ## The screen currently zoomed to fill the view (null = normal room view), and where it came from.
 var _focused: Control
-var _focus_home := {}   # Control -> [position, scale, z_index]
+var _focus_home := {}   # Control -> [position, scale, z_index], kept until it is back home
+## The one focus / unfocus zoom running. A new zoom kills it first, so spamming the wheel or F
+## never leaves two zooms fighting or saves a half-zoomed spot as the screen's home.
+var _focus_tween: Tween
 var _holo_tween: Tween
 var _focus_shade: ColorRect   # dims the room behind a focused screen
 
@@ -82,6 +88,10 @@ func _ready() -> void:
 	_map = %MapScreen
 	_map.screen_material = _screen_box.material as ShaderMaterial   # grid + static live in the screen material
 	_prompt = %Prompt
+	var debug := get_node_or_null("/root/Debug")
+	if debug:
+		debug.place_at(DEBUG_OVERLAY_AT)
+		tree_exiting.connect(debug.reset_position)
 	_back = %Back
 	_refine = %Refine
 	_rescan = %Rescan
@@ -252,13 +262,18 @@ func focus_screen(screen: Control) -> void:
 	if _focused:
 		unfocus_screen()
 	_focused = screen
-	_focus_home[screen] = [screen.position, screen.scale, screen.z_index]
+	# only remember home when the screen is really there: if it is still flying back from
+	# the last zoom, its home is already saved (and where it is now is not home)
+	if not _focus_home.has(screen):
+		_focus_home[screen] = [screen.position, screen.scale, screen.z_index]
+	_kill_focus_tween()
 	var view := get_viewport_rect().size
 	var fit := minf(view.x / screen.size.x, view.y / screen.size.y)
 	screen.pivot_offset = Vector2.ZERO
 	screen.z_index = 10
 	_shade().z_index = 9
 	var tween := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_focus_tween = tween
 	tween.tween_property(_focus_shade, "color:a", focus_shade.a, focus_seconds)
 	tween.tween_property(screen, "scale", Vector2.ONE * fit, focus_seconds)
 	tween.tween_property(screen, "position", (view - screen.size * fit) * 0.5, focus_seconds)
@@ -271,11 +286,21 @@ func unfocus_screen() -> void:
 	var screen := _focused
 	var home: Array = _focus_home[screen]
 	_focused = null
+	_kill_focus_tween()
 	var tween := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_focus_tween = tween
 	tween.tween_property(screen, "position", home[0], focus_seconds)
 	tween.tween_property(screen, "scale", home[1], focus_seconds)
-	tween.tween_property(_focus_shade, "color:a", 0.0, focus_seconds)
-	tween.chain().tween_callback(func(): screen.z_index = home[2])
+	tween.tween_property(_shade(), "color:a", 0.0, focus_seconds)
+	tween.chain().tween_callback(func():
+		screen.z_index = home[2]
+		_focus_home.erase(screen))   # back home: the next focus saves it afresh
+
+
+func _kill_focus_tween() -> void:
+	if _focus_tween and _focus_tween.is_valid():
+		_focus_tween.kill()
+	_focus_tween = null
 
 
 ## The full-view shade behind a focused screen (made on first use, ignores the mouse).
