@@ -108,6 +108,9 @@ func _ready() -> void:
 	_map.stage_changed.connect(_on_stage_changed)
 	_map.status.connect(func(text: String): _prompt.text = "> " + text)
 	_map.site_selected.connect(_on_site_selected)
+	_map.region_selected.connect(func(_r: RegionInfo):
+		_loc["Region"].text = _region_text()
+		_set_site(null))
 	_on_stage_changed(_map.stage)
 
 
@@ -152,11 +155,16 @@ func _on_stage_changed(stage: MapScreen.Stage) -> void:
 	_rescan.visible = stage == MapScreen.Stage.SITE
 	_loc["System"].text = "Home system" if stage >= MapScreen.Stage.SYSTEM else "-"
 	_loc["Planet"].text = _map.planet.display_name if stage >= MapScreen.Stage.ORBIT else "-"
-	_loc["Region"].text = "North pole" if stage >= MapScreen.Stage.REGION else "-"
+	_loc["Region"].text = _region_text() if stage >= MapScreen.Stage.REGION else "-"
 	if stage < MapScreen.Stage.SITE:
 		_set_site(null)
 	elif _map.selected_site:
 		_set_site(_map.selected_site)
+
+
+func _region_text() -> String:
+	var r := _map.region
+	return (r.short_name if r.short_name != "" else String(r.id).capitalize()) if r else "-"
 
 
 func _on_seed_changed(_new_seed: int) -> void:

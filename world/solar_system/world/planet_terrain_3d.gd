@@ -543,9 +543,10 @@ func _shape_trails() -> void:
 	if trail_map == null:
 		return
 	for edge in trail_map.edges:
-		var a := trail_map.get_landmark(edge.from_id).map_position * metres_per_px
-		var b := trail_map.get_landmark(edge.to_id).map_position * metres_per_px
-		grade_trail(a, b, road_half_width_m, valley_width_m)
+		var road := PackedVector2Array()
+		for p in trail_map.path_of(edge):   # the planned road (RoutePlanner), map px -> metres
+			road.append(p * metres_per_px)
+		grade_path(road, road_half_width_m, valley_width_m)
 	for landmark in trail_map.landmarks:
 		level_pad(landmark.map_position * metres_per_px, pad_radius_m, true)
 
@@ -569,19 +570,33 @@ func level_pad(xz: Vector2, radius_m: float, lock := false) -> void:
 				_locked[i] = true)
 
 
-## Grades a road from a to b: the ground's own profile along the line, smoothed over
-## grade_smoothing_m, with both ends pinned to the ground at the stops.
+## Grades a straight road from a to b. See grade_path.
+func grade_trail(a: Vector2, b: Vector2, half_width_m: float, valley_m := 0.0) -> void:
+	grade_path(PackedVector2Array([a, b]), half_width_m, valley_m)
+
+
+## Grades a road along [param road] (points in metres): the ground's own profile along the
+## road, smoothed over grade_smoothing_m, with both ends pinned to the ground at the stops.
 ## With [param valley_m] > 0, the ground within that distance may rise no steeper than
 ## valley_slope from the road, so the trail sits in a valley the camera can see into.
-func grade_trail(a: Vector2, b: Vector2, half_width_m: float, valley_m := 0.0) -> void:
-	var length := a.distance_to(b)
+func grade_path(road: PackedVector2Array, half_width_m: float, valley_m := 0.0) -> void:
+	# cut the road into short straight pieces: [start, end, distance along the road at start]
+	var piece_m := 16.0
+	var pts := RoutePlanner.resample(road, piece_m)
+	var length := RoutePlanner.path_length(pts)
 	if length < vertex_spacing:
 		return
+	var starts := PackedFloat32Array()
+	var along := 0.0
+	for i in pts.size() - 1:
+		starts.append(along)
+		along += pts[i].distance_to(pts[i + 1])
+	# height profile every vertex_spacing along the road
 	var n := maxi(2, int(length / vertex_spacing))
 	var profile := PackedFloat32Array()
 	profile.resize(n + 1)
 	for i in n + 1:
-		var p := a.lerp(b, float(i) / n)
+		var p := RoutePlanner.point_along(pts, float(i) / n)
 		profile[i] = height_at_world(p.x, p.y)
 	var ends := Vector2(profile[0], profile[n])
 	var r := maxi(1, int(grade_smoothing_m * 0.5 / vertex_spacing))
@@ -591,26 +606,36 @@ func grade_trail(a: Vector2, b: Vector2, half_width_m: float, valley_m := 0.0) -
 	for i in n + 1:
 		profile[i] = maxf(profile[i] - lerpf(drift.x, drift.y, float(i) / n), WATER_Y)
 	var reach := maxf(half_width_m + grade_falloff_m, half_width_m + valley_m)
-	var dir := (b - a) / length
-	var edit := func(p: Vector2, h: float) -> float:
-		var t := clampf((p - a).dot(dir), 0.0, length)
-		var d := p.distance_to(a + dir * t)
-		if d >= reach:
-			return h
-		var road := profile[clampi(int(round(t / vertex_spacing)), 0, n)]
-		var w := 1.0 - smoothstep(half_width_m, half_width_m + grade_falloff_m, d)
-		h = lerpf(h, road, w)
-		if valley_m > 0.0:
-			h = minf(h, road + maxf(d - half_width_m, 0.0) * valley_slope)
-		return h
-	# walk the line in short pieces so only the strip is visited, never the whole bounding box
+	var step := length / n
+	# a vertex near piece k may be closest to a neighbouring piece on a bend: check those too
+	var window := ceili(reach / piece_m) + 1
+	var count := pts.size() - 1
 	var done := {}
-	var piece := 16.0
-	var pieces := ceili(length / piece)
-	for k in pieces:
-		var p0 := a + dir * (k * piece)
-		var p1 := a + dir * minf((k + 1) * piece, length)
-		_edit_heights(Rect2(p0, Vector2.ZERO).expand(p1).grow(reach), edit, done)
+	for k in count:
+		var k0 := maxi(k - window, 0)
+		var k1 := mini(k + window, count - 1)
+		var edit := func(p: Vector2, h: float) -> float:
+			var best_d := INF
+			var best_t := 0.0
+			for j in range(k0, k1 + 1):
+				var a := pts[j]
+				var seg := pts[j + 1] - a
+				var seg_len := seg.length()
+				var u := clampf((p - a).dot(seg) / maxf(seg_len * seg_len, 0.0001), 0.0, 1.0)
+				var d := p.distance_to(a + seg * u)
+				if d < best_d:
+					best_d = d
+					best_t = starts[j] + u * seg_len
+			if best_d >= reach:
+				return h
+			var level := profile[clampi(int(round(best_t / step)), 0, n)]
+			var w := 1.0 - smoothstep(half_width_m, half_width_m + grade_falloff_m, best_d)
+			h = lerpf(h, level, w)
+			if valley_m > 0.0:
+				h = minf(h, level + maxf(best_d - half_width_m, 0.0) * valley_slope)
+			return h
+		# only the strip around this piece is visited, never the whole bounding box
+		_edit_heights(Rect2(pts[k], Vector2.ZERO).expand(pts[k + 1]).grow(reach), edit, done)
 
 
 static func _box_blur(v: PackedFloat32Array, r: int) -> PackedFloat32Array:

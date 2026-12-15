@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="LandmarkTemplate" format=3]
+
+[ext_resource type="Script" path="res://systems/travel/landmark_template.gd" id="1_dome"]
+
+[resource]
+script = ExtResource("1_dome")
+id = &"dome_habitat"
+display_name = "Dome habitat"
+icon = &"dome_habitat"
+biomes = PackedStringArray("Tundra", "Snow", "Ice cap", "Taiga")
+weight = 0.7
+description = "A glass dome sits dug into a snow bank, its lattice frosted white. Someone lived here once: a cylinder cabin stands on legs beside it and a row of red guide lights still blinks toward the airlock. Inside the dome it is a few degrees warmer, out of the wind. Snow is a good insulator because it traps air, which is why the dome was built half buried. A safe place to sit out a storm."
+role_notes = {
+"wildlife": "Arctic fox prints circle the dome twice. {crew} guesses it was drawn by the warmth leaking through the glass.",
+"fossils": "A shelf of labelled core samples lines the airlock. {leader} reads the layers like pages of a book.",
+"repairs": "The habitat's heater still has a working fan. {crew} strips it for spares before the cold gets to it."
+}

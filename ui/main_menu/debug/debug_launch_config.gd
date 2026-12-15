@@ -40,6 +40,8 @@ enum Events {
 @export var seed_text := ""
 
 @export_group("Stub run")
+## Region of the landable planet to play (RegionInfo.id). Empty or unknown = the first region.
+@export var region_id: StringName = &""
 ## Crew role id (data/crew_roles). Empty = the first role.
 @export var crew_role_id: StringName = &""
 @export_enum("spring", "summer", "fall", "winter") var season := "spring"

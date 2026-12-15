@@ -1,0 +1,17 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://assets/models/props/palette_prop.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/props/landing_site_mesh.glb" id="2"]
+[ext_resource type="PackedScene" path="res://assets/models/props/crash.tscn" id="3"]
+
+[node name="LandingSite" type="Node3D"]
+script = ExtResource("1")
+lamp_energy = 1.2
+lamp_range = 4.0
+
+[node name="Mesh" parent="." instance=ExtResource("2")]
+
+[node name="Wreck" parent="." instance=ExtResource("3")]
+transform = Transform3D(0.8660254, 0, 0.5, 0, 1, 0, -0.5, 0, 0.8660254, -17, 0, 6)
+
+[node name="Rover_Stop" type="Marker3D" parent="."]

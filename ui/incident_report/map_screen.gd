@@ -3,7 +3,7 @@ extends Node2D
 ## What the control-room wall screen shows while the incident report is filled in.
 ## It narrows down where the crew lands in five steps:
 ##   SYSTEM (star and planets) -> ORBIT (locked onto Terra's orbit, star behind) -> PLANET (Terra, turned to the beacon) -> REGION (north pole,
-##   square grid) -> SITE (the trail region, pick a landing site).
+##   square grid, every region of the planet outlined: pick one) -> SITE (that region, pick a landing site).
 ## SYSTEM and ORBIT are one renderer (OrbitView): the SYSTEM stage holds its space camera at
 ## the overview, and REFINE flies that same camera down to the orbit lock, so both stages
 ## always look the same and nothing is swapped mid-flight.
@@ -16,6 +16,8 @@ extends Node2D
 signal stage_changed(stage: Stage)
 signal status(text: String)
 signal site_selected(site: Landmark)
+## The player picked another region on the REGION stage (its trail map is already rebuilt).
+signal region_selected(region: RegionInfo)
 
 enum Stage { SYSTEM, ORBIT, PLANET, REGION, SITE }
 
@@ -83,6 +85,8 @@ const SITE_ORIGIN := Vector2(0, 25)
 
 var stage: Stage = Stage.SYSTEM
 var planet: PlanetInfo        # the landable planet with the beacon
+## The region the crew will land in: the planet's first (the beacon's) until the player picks
+## another on the REGION stage.
 var region: RegionInfo
 var selected_site: Landmark
 ## The generated map for this report, built from WorldSeed's "trail_map" stream.
@@ -97,6 +101,7 @@ var _big_planet: PlanetGlobe   # 3D layered planet: surface, atmosphere, lon/lat
 var _stars := PackedVector2Array()
 var _time := 0.0
 var _hover: PlanetInfo
+var _hover_region: RegionInfo
 var _busy := false
 var _turn_tween: Tween
 
@@ -143,6 +148,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion and stage == Stage.SYSTEM:
 		_hover = _planet_at(event.position)
+	elif event is InputEventMouseMotion and stage == Stage.REGION:
+		_hover_region = _region_at(event.position)
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_click(event.position)
 
@@ -177,6 +184,18 @@ func reroll() -> void:
 	_prewarm_maps()
 	if stage == Stage.SITE:
 		_show_stage(Stage.SITE)
+
+
+## Makes [param next] the landing region: rebuilds its survey from the same world seed (each
+## region's map comes from its own terrain, so the same seed gives a different map per region).
+func select_region(next: RegionInfo) -> void:
+	if next == null or next == region:
+		return
+	region = next
+	reroll()
+	region_selected.emit(region)
+	if stage == Stage.REGION:
+		_emit_region_status()
 
 
 func refine() -> void:
@@ -252,6 +271,7 @@ func _show_stage(next: Stage) -> void:
 	_big_planet = null
 	_orbit_view = null
 	_hover = null
+	_hover_region = null
 	match stage:
 		Stage.SYSTEM:
 			_build_space(&"overview")
@@ -294,23 +314,25 @@ func _build_planet() -> void:
 	_big_planet.position = CENTER
 	_big_planet.set_light_dir(Vector2(-0.6, -0.4), 0.9)
 	_big_planet.set_grid(true)
-	_big_planet.set_flight_path(true, region.lon, region.lat)   # dotted path + rocket to the beacon
+	var beacon := _beacon_region()
+	_big_planet.set_flight_path(true, beacon.lon, beacon.lat)   # dotted path + rocket to the beacon
 	_content.add_child(_big_planet)
 	# turn the planet so the beacon (near the north pole) faces the screen
 	var start_lon := _big_planet.current_lon()
 	_turn_tween = create_tween()
 	_turn_tween.tween_method(func(t: float):
-		_big_planet.face(lerp_angle(start_lon, region.lon, t), lerpf(0.0, region.lat - 0.25, t)),
+		_big_planet.face(lerp_angle(start_lon, beacon.lon, t), lerpf(0.0, beacon.lat - 0.25, t)),
 		0.0, 1.0, planet_turn_seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	status.emit(NarrativeFill.fill(NarrativeFill.copy().scan_planet, {
-		"planet": planet.display_name, "scan_note": planet.scan_note, "coords": _lonlat_text(region.lon, region.lat)}))
+		"planet": planet.display_name, "scan_note": planet.scan_note, "coords": _lonlat_text(beacon.lon, beacon.lat)}))
 
 
 ## Performance: start building the REGION and SITE map images on worker threads now, so the
 ## stage changes later don't stall the screen (see RegionMap.prewarm).
 func _prewarm_maps() -> void:
 	if planet and region:
-		RegionMap.prewarm(planet, region, int(PolarTerrain.IMAGE_SIZE * POLAR_SCALE), _site_px())
+		RegionMap.prewarm(planet, _beacon_region(), int(PolarTerrain.IMAGE_SIZE * POLAR_SCALE), _site_px())
+		RegionMap.prewarm_site(planet, region, _site_px())
 
 
 func _site_px() -> Vector2i:
@@ -321,11 +343,22 @@ func _build_region() -> void:
 	_set_grid(64.0 * POLAR_SCALE, POLAR_ORIGIN, map_grid_opacity)
 	var map := Sprite2D.new()
 	map.centered = false
-	# top-down pole from the terrain generator, coloured by the 3D ground textures (drawn 1:1)
-	map.texture = RegionMap.texture(RegionMap.polar_image(planet, region, int(PolarTerrain.IMAGE_SIZE * POLAR_SCALE)))
+	# top-down pole from the terrain generator, coloured by the 3D ground textures (drawn 1:1),
+	# turned to the beacon region's bearing with every region outlined
+	map.texture = RegionMap.texture(RegionMap.polar_image(planet, _beacon_region(), int(PolarTerrain.IMAGE_SIZE * POLAR_SCALE)))
 	map.position = POLAR_ORIGIN
 	_content.add_child(map)
-	status.emit(NarrativeFill.fill(NarrativeFill.copy().scan_region, {"planet": planet.display_name}))
+	_emit_region_status()
+
+
+func _emit_region_status() -> void:
+	if planet.regions.size() == 1:
+		status.emit(NarrativeFill.fill(NarrativeFill.copy().scan_region, {"planet": planet.display_name}))
+		return
+	# several regions: say which one is picked and how to switch
+	var where := "The beacon is here." if region == _beacon_region() else "Away from the beacon."
+	status.emit("%s. %s %s Click another area to switch, or press REFINE to land." % [
+		_region_name(region), region.summary, where])
 
 
 func _build_site() -> void:
@@ -362,8 +395,14 @@ func _click(pos: Vector2) -> void:
 			if pos.distance_to(CENTER) < 105:
 				refine()
 		Stage.REGION:
-			if _region_rect_on_screen().grow(6).has_point(pos):
+			# click a region to pick it; click the picked one again (or REFINE) to go in
+			var hit := _region_at(pos)
+			if hit == null:
+				return
+			if hit == region:
 				refine()
+			else:
+				select_region(hit)
 		Stage.SITE:
 			for site in trail_map.landing_sites():
 				if _site_to_screen(site.map_position).distance_to(pos) < 12:
@@ -404,15 +443,22 @@ func _draw_labels() -> void:
 		Stage.PLANET:
 			_header("%s  //  BEACON %s" % [planet.display_name.to_upper(), _lonlat_text(region.lon, region.lat)])
 		Stage.REGION:
-			var rect := _region_rect_on_screen()
-			if _blink():
-				_labels.draw_rect(rect, AMBER, false, 1.0)
-			_labels.draw_string(font, rect.position + Vector2(2, -3), region.id.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, screen_font_size, AMBER)
+			# outlines are baked into the map; the picked region blinks, the hovered one lights up
+			for r in planet.regions:
+				var outline := _region_outline_on_screen(r)
+				var chosen := r == region
+				if (chosen and _blink()) or r == _hover_region:
+					_labels.draw_polyline(_closed(outline), AMBER if chosen else LIGHT, 1.0)
+				# name inside the area's top-left corner, so it never sits on a neighbour's edge
+				var at := _top_left(outline) + Vector2(3, 10)
+				var label := _region_name(r).to_upper()
+				_labels.draw_string_outline(font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, screen_font_size, 3, Color.BLACK)
+				_labels.draw_string(font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, screen_font_size, AMBER if chosen else LIGHT)
 			var cell := 64.0 * POLAR_SCALE
 			for i in 8:
 				_labels.draw_string(font, POLAR_ORIGIN + Vector2(i * cell + 2, 10), GridRef.column_name(i), HORIZONTAL_ALIGNMENT_LEFT, -1, screen_font_size, Color(AMBER, 0.8))
 				_labels.draw_string(font, POLAR_ORIGIN + Vector2(-12, i * cell + 12), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, screen_font_size, Color(AMBER, 0.8))
-			_header("NORTH POLE  //  TOP-DOWN")
+			_header("NORTH POLE  //  TOP-DOWN  //  %d %s" % [planet.regions.size(), "REGION" if planet.regions.size() == 1 else "REGIONS"])
 		Stage.SITE:
 			_draw_site(font)
 
@@ -438,11 +484,11 @@ func _draw_site(font: Font) -> void:
 				_labels.draw_string(font, p + Vector2(-30, 17), text, HORIZONTAL_ALIGNMENT_CENTER, 60, screen_font_size, color)
 			Landmark.Kind.GOAL:
 				MapIcons.draw(_labels, landmark.icon, p, AMBER, 1.0)
-				_labels.draw_string_outline(_heading(), p + Vector2(-50, 14), "FUEL DEPOT", HORIZONTAL_ALIGNMENT_CENTER, 100, heading_font_size, 3, Color.BLACK)
-				_labels.draw_string(_heading(), p + Vector2(-50, 14), "FUEL DEPOT", HORIZONTAL_ALIGNMENT_CENTER, 100, heading_font_size, AMBER)
+				_labels.draw_string_outline(_heading(), p + Vector2(-60, 14), region.goal_label, HORIZONTAL_ALIGNMENT_CENTER, 120, heading_font_size, 3, Color.BLACK)
+				_labels.draw_string(_heading(), p + Vector2(-60, 14), region.goal_label, HORIZONTAL_ALIGNMENT_CENTER, 120, heading_font_size, AMBER)
 			_:
 				MapIcons.draw(_labels, landmark.icon, p, Color.WHITE, 0.8)
-	_header("%s  //  SURVEY %06X  //  SELECT CRASH SITE" % [region.id.to_upper(), map_seed & 0xFFFFFF])
+	_header("%s  //  SURVEY %06X  //  SELECT CRASH SITE" % [_region_name(region).to_upper(), map_seed & 0xFFFFFF])
 
 
 func _font() -> Font:
@@ -468,9 +514,53 @@ func _header(text: String) -> void:
 	_labels.draw_string(_heading(), Vector2(4, 11), text, HORIZONTAL_ALIGNMENT_LEFT, int(SIZE.x) - 8, heading_font_size, AMBER)
 
 
-func _region_rect_on_screen() -> Rect2:
-	var r := PolarTerrain.region_rect(region)
-	return Rect2(POLAR_ORIGIN + r.position * POLAR_SCALE, r.size * POLAR_SCALE)
+## The region that carries the distress beacon (the planet's first): the PLANET stage turns to
+## it and the REGION map is turned to its bearing.
+func _beacon_region() -> RegionInfo:
+	return planet.regions[0] if planet and not planet.regions.is_empty() else region
+
+
+## [param r]'s game area on the REGION map, in screen px (a turned rectangle).
+func _region_outline_on_screen(r: RegionInfo) -> PackedVector2Array:
+	var out := PolarTerrain.region_outline(r, _beacon_region().lon)
+	for i in out.size():
+		out[i] = POLAR_ORIGIN + out[i] * POLAR_SCALE
+	return out
+
+
+## The region under a screen point on the REGION map (a few px of slack), or null.
+func _region_at(pos: Vector2) -> RegionInfo:
+	if planet == null:
+		return null
+	for r in planet.regions:
+		var outline := _region_outline_on_screen(r)
+		if Geometry2D.is_point_in_polygon(pos, outline):
+			return r
+		for i in outline.size():
+			var a := outline[i]
+			var b := outline[(i + 1) % outline.size()]
+			if Geometry2D.get_closest_point_to_segment(pos, a, b).distance_to(pos) < 6.0:
+				return r
+	return null
+
+
+func _region_name(r: RegionInfo) -> String:
+	return r.short_name if r.short_name != "" else String(r.id).capitalize()
+
+
+func _closed(points: PackedVector2Array) -> PackedVector2Array:
+	var out := points.duplicate()
+	out.append(points[0])
+	return out
+
+
+## Top-left-most corner of an outline (where its label goes), on whole pixels.
+func _top_left(points: PackedVector2Array) -> Vector2:
+	var best := points[0]
+	for p in points:
+		if p.y + p.x * 0.01 < best.y + best.x * 0.01:
+			best = p
+	return best.round()
 
 
 func _site_to_screen(map_pos: Vector2) -> Vector2:
