@@ -63,6 +63,7 @@ const OUTLINE_SHADER := preload("res://world/solar_system/globe/globe_outline.gd
 
 @export_group("Spin axis")
 ## Axial tilt (Luke, Dec 15): how far the spin axis leans from straight up, in degrees.
+## setup() copies it from the planet (seeded per planet, see PlanetInfo.axial_tilt_deg).
 @export_range(0.0, 90.0) var axial_tilt_deg := 23.4
 ## Which way the axis leans: 0 = toward screen right, 90 = toward the camera, 180 = left.
 @export_range(-180.0, 180.0) var axial_tilt_toward_deg := 20.0
@@ -162,6 +163,8 @@ static var _detail_mutex := Mutex.new()
 func setup(p_planet: PlanetInfo, p_diameter: int) -> void:
 	planet = p_planet
 	diameter = p_diameter
+	axial_tilt_deg = planet.axial_tilt_deg
+	axial_tilt_toward_deg = planet.axial_tilt_toward_deg
 	for child in get_children():
 		child.free()
 	@warning_ignore("integer_division")

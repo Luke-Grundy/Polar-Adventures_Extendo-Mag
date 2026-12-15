@@ -91,6 +91,8 @@ static func planets_for(system_seed: int, landable: PlanetInfo = null) -> Array[
 		p.orbit_phase = fposmod(phase0 + slot * GOLDEN_ANGLE + rng.randf_range(-PHASE_JITTER, PHASE_JITTER), TAU)
 		p.system_seed = system_seed
 		p.planet_index = slot
+		if p != bodies.back() or landable == null:
+			_seed_axis(p, system_seed)
 		out.append(p)
 	return out
 
@@ -124,3 +126,12 @@ static func _name(rng: RandomNumberGenerator) -> String:
 	for i in rng.randi_range(2, 3):
 		n += SYLLABLES[rng.randi() % SYLLABLES.size()]
 	return n.capitalize()
+
+
+## Axial tilt from its own seed (system seed + planet id), so adding it never changed the
+## numbers the system rng hands out: same systems as before, now with tilted axes.
+static func _seed_axis(p: PlanetInfo, system_seed: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = Seeds.derive(system_seed, "axis:%s" % p.id)
+	p.axial_tilt_deg = rng.randf_range(5.0, 30.0)
+	p.axial_tilt_toward_deg = rng.randf_range(-180.0, 180.0)
