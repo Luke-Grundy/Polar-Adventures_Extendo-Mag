@@ -98,5 +98,5 @@ Run `godot --headless --path . --import` first after pulling, so new class names
 - The lens flare is a 2D overlay and is not hidden when Terra passes in front of the sun.
 - The OrbitView screen is not in an automated check yet (screenshots only).
 - BACK jumps straight to the previous stage. It doesn't fly the camera in reverse.
-- To-do (Luke, Dec 13): a route pathing system so routes on the top-down map follow the ground instead of straight lines. Handed to Systems in `docs/departments/systems/inbox/2026-12-13_route_pathing.md`.
+- Route pathing (Luke, Dec 13) shipped Dec 15 (#32): `PlanetTerrain3D.grade_path` grades each road along its planned polyline (`grade_trail` is the straight-line case). Cost weights live in `RoutePlanner`.
 - Non-Earth planets don't have landable regions; tapping them shows a scan note.

@@ -1,6 +1,7 @@
 class_name RoverTravel
 extends Node
-## Drives the rover along one trail at a time. Pure logic: a view listens to the signals and
+## Drives the rover along one trail at a time, following the trail's planned road
+## (TrailEdge.path; distance_km is measured along it). Pure logic: a view listens to the signals and
 ## moves a sprite. Rolls the region's EventDeck once per km, like the assignment's game loop.
 
 signal progressed(edge: TrailEdge, km_done: float)
@@ -31,6 +32,13 @@ func km_remaining() -> int:
 	if current_edge == null:
 		return 0
 	return ceili(current_edge.distance_km - km_done)
+
+
+## Where the rover is on the trail map (px), following the edge's planned road.
+func map_position() -> Vector2:
+	if current_edge == null or trail_map == null:
+		return Vector2.ZERO
+	return trail_map.point_along(current_edge, km_done / current_edge.distance_km)
 
 
 func _process(delta: float) -> void:

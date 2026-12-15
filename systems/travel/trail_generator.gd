@@ -20,6 +20,10 @@ var ring_radius := 0.8
 ## Random turn added to each crash site's angle on the ring, in radians.
 var ring_jitter := 0.35
 
+## Optional Callable(map_pos: Vector2) -> bool: false where a stop can't be reached by road
+## (RoutePlanner.dry_reach), e.g. an island. Empty = anywhere that isn't open water.
+var reachable: Callable
+
 var _rng := RandomNumberGenerator.new()
 
 
@@ -65,7 +69,7 @@ func generate(seed_value: int, biome_at: Callable, goal_pos: Vector2) -> TrailMa
 			continue
 		var pos := _cell_centre(cell) + Vector2(_rng.randf_range(-8, 8), _rng.randf_range(-8, 8))
 		var biome: String = biome_at.call(pos)
-		if not _walkable(biome):
+		if not _walkable(biome) or not _reachable(pos):
 			continue
 		var template := _pick_template(biome, _coastal(pos, biome_at), counts)
 		if template == null:
@@ -180,7 +184,7 @@ func _find_cell(preferred: Vector2i, area: Rect2i, biome_at: Callable, used: Dic
 			var cell := Vector2i(x, y)
 			if used.has(cell) or x < 0 or x > 15 or y < 0 or y > 9 or _near_used(cell, used):
 				continue
-			if not _walkable(biome_at.call(_cell_centre(cell))):
+			if not _walkable(biome_at.call(_cell_centre(cell))) or not _reachable(_cell_centre(cell)):
 				continue
 			var d := Vector2(cell - preferred).length() + _rng.randf() * 0.5
 			if d < best_d:
@@ -202,6 +206,10 @@ func _coastal(pos: Vector2, biome_at: Callable) -> bool:
 			return true
 	return false
 
+
+
+func _reachable(pos: Vector2) -> bool:
+	return not reachable.is_valid() or reachable.call(pos)
 
 
 static func _cell_centre(cell: Vector2i) -> Vector2:

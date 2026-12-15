@@ -307,11 +307,12 @@ func _drive(edge: TrailEdge) -> void:
 
 
 func _on_progressed(edge: TrailEdge, km_done: float) -> void:
-	var a := trail_map.get_landmark(edge.from_id).map_position
-	var b := trail_map.get_landmark(edge.to_id).map_position
-	var map_pos := a.lerp(b, km_done / edge.distance_km)
-	rover.position = terrain.map_to_world(map_pos)
-	var ahead: Vector3 = terrain.map_to_world(a.lerp(b, minf(km_done / edge.distance_km + 0.02, 1.0)))
+	# follow the planned road; face a point a few metres further along it
+	var path := trail_map.path_of(edge)
+	var fraction := km_done / edge.distance_km
+	rover.position = terrain.map_to_world(RoutePlanner.point_along(path, fraction))
+	var look_px := 3.0 / RoutePlanner.path_length(path)   # 3 map px = 12 m ahead
+	var ahead: Vector3 = terrain.map_to_world(RoutePlanner.point_along(path, minf(fraction + look_px, 1.0)))
 	if ahead.distance_to(rover.position) > 0.01:
 		rover.look_at(Vector3(ahead.x, rover.position.y, ahead.z), Vector3.UP, true)
 		_tilt_to_ground(rover)
@@ -369,14 +370,13 @@ func _rebuild_routes(show_all := false) -> void:
 	mesh.surface_begin(Mesh.PRIMITIVE_LINES)
 	for edge in shown:
 		var color := ROUTE_DRIVEN if edge in _driven else ROUTE_KNOWN
-		var a := trail_map.get_landmark(edge.from_id).map_position
-		var b := trail_map.get_landmark(edge.to_id).map_position
-		var steps := int(a.distance_to(b) / 6.0) + 1
-		for i in steps:
+		# the planned road in 6 px dashes (solid once driven)
+		var dashes := RoutePlanner.resample(trail_map.path_of(edge), 6.0)
+		for i in dashes.size() - 1:
 			if i % 2 == 1 and not edge in _driven:
 				continue  # dashed while untravelled
-			var p0: Vector3 = terrain.map_to_world(a.lerp(b, float(i) / steps)) + Vector3.UP * 0.25
-			var p1: Vector3 = terrain.map_to_world(a.lerp(b, float(i + 1) / steps)) + Vector3.UP * 0.25
+			var p0: Vector3 = terrain.map_to_world(dashes[i]) + Vector3.UP * 0.25
+			var p1: Vector3 = terrain.map_to_world(dashes[i + 1]) + Vector3.UP * 0.25
 			mesh.surface_set_color(color)
 			mesh.surface_add_vertex(p0)
 			mesh.surface_set_color(color)
@@ -458,9 +458,11 @@ func _clear_scatter() -> void:
 		var at: Vector3 = terrain.map_to_world(landmark.map_position + off * terrain.px_per_m)
 		terrain.keep_clear(Vector2(at.x, at.z), _prop_clear.get(landmark.id, clear_prop_m))
 	for edge in trail_map.edges:
-		var a: Vector3 = terrain.map_to_world(trail_map.get_landmark(edge.from_id).map_position)
-		var b: Vector3 = terrain.map_to_world(trail_map.get_landmark(edge.to_id).map_position)
-		terrain.keep_clear_line(Vector2(a.x, a.z), Vector2(b.x, b.z), clear_trail_m)
+		var path := trail_map.path_of(edge)
+		for i in path.size() - 1:
+			var a: Vector3 = terrain.map_to_world(path[i])
+			var b: Vector3 = terrain.map_to_world(path[i + 1])
+			terrain.keep_clear_line(Vector2(a.x, a.z), Vector2(b.x, b.z), clear_trail_m)
 
 
 ## Half the widest horizontal extent of a node's meshes (metres).
