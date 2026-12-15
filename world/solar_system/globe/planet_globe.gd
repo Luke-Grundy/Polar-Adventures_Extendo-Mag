@@ -45,6 +45,8 @@ const OUTLINE_SHADER := preload("res://world/solar_system/globe/globe_outline.gd
 ## Grid sphere radius, relative to the surface. Raised a little off the ground (Luke, Dec 15),
 ## and drawn after the atmosphere so the lines sit over the clouds.
 @export var grid_scale := 1.03
+## Grid line opacity when fully shown (0..1). Luke, Dec 15: more see-through than the old 0.6.
+@export_range(0.0, 1.0) var grid_alpha := 0.3
 ## Render at diameter / pixel_size and scale up by pixel_size: 2 = chunkier pixels.
 @export_range(1, 4) var pixel_size := 1
 ## Sphere smoothness. Higher = rounder edge at big sizes.
@@ -377,6 +379,7 @@ func _grid_material() -> ShaderMaterial:
 	mat.shader = GRID_SHADER
 	# drawn after the atmosphere (priority 0), so the lines show over the clouds
 	mat.render_priority = 1
+	mat.set_shader_parameter("line_color", Color(1.0, 0.9, 0.3, grid_alpha))
 	return mat
 
 
