@@ -1,0 +1,51 @@
+@startuml 5_godot_scene_architecture
+title Godot scenes vs the logical Body data
+skinparam shadowing false
+
+package "Scene tree (Nodes)" {
+  node "incident_report.tscn" {
+    node "MapScreen (map_screen.tscn)" as MS {
+      node "OrbitView\n(SYSTEM / ORBIT / PLANET)" as OV {
+        node "Star (StarSprite)"
+        node "Home (PlanetGlobe)"
+        node "Planet_<id> (PlanetSprite)"
+        node "OrbitPathBack/Front, Trail,\nAsteroids, LensFlare"
+      }
+    }
+  }
+  node "celestial_preview.tscn (bench)" {
+    node "Renderer (BodyRenderer)" as BR {
+      node "Bodies" as BH {
+        node "<id> (BodyVisual) x N" as BV
+      }
+    }
+  }
+}
+
+package "Logical data (Resources / RefCounted, no Nodes)" {
+  rectangle "CelestialBridge" as CB
+  rectangle "BodyGenerator + TypeGenerators" as BG
+  rectangle "Body tree\n(home_system: star, planets, moons)" as BT
+  rectangle "BodyType .tres\n(data/types/)" as TY
+  rectangle "ScaleManager + ScaleLevel .tres\n(data/scale/)" as SC
+  rectangle "PositionCalculator" as PC
+  rectangle "SolarSystemGen (existing)" as SSG
+  rectangle "PlanetInfo (existing)" as PI
+}
+
+MS --> CB : _pick_system():\nhome_system(seed, terra)
+CB --> BG
+BG --> SSG : home planets
+BG --> BT : builds
+BT --> TY : references (shared)
+BT --> PI : planet_info
+MS --> BT : system_body
+CB --> MS : planet_infos() -> system_planets
+MS --> OV : setup(system_planets, ...)
+OV ..> PI : reads (phase 1)
+OV ..> PC : phase 2 (planned)
+OV ..> SC : phase 2 (planned)
+BR --> SC
+SC --> PC
+BR --> BT : reads
+@enduml

@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="GalaxyType" format=3]
+
+[ext_resource type="Script" path="res://world/solar_system/celestial/generation/generation_rule.gd" id="1_a5lst"]
+[ext_resource type="Resource" path="res://world/solar_system/celestial/data/types/core_black_hole.tres" id="2_c1tos"]
+[ext_resource type="Resource" path="res://world/solar_system/celestial/data/types/star_system.tres" id="3_mftwy"]
+[ext_resource type="Script" path="res://world/solar_system/celestial/generation/galaxy_generator.gd" id="4_0ven1"]
+[ext_resource type="Script" path="res://world/solar_system/celestial/features/orbital_capabilities.gd" id="5_v1r0w"]
+[ext_resource type="Script" path="res://world/solar_system/celestial/types/galaxy_type.gd" id="6_gjjmb"]
+[ext_resource type="Script" path="res://world/solar_system/celestial/features/visual_settings.gd" id="7_oa7i6"]
+
+[sub_resource type="Resource" id="Resource_1j147"]
+script = ExtResource("1_a5lst")
+child_type = ExtResource("2_c1tos")
+probability = 0.6
+exclusive_group = &"core"
+
+[sub_resource type="Resource" id="Resource_iagnf"]
+script = ExtResource("1_a5lst")
+child_type = ExtResource("3_mftwy")
+min_count = 8
+max_count = 24
+
+[sub_resource type="Resource" id="Resource_hxus1"]
+script = ExtResource("4_0ven1")
+
+[sub_resource type="Resource" id="Resource_3t11b"]
+script = ExtResource("5_v1r0w")
+can_orbit = false
+
+[sub_resource type="Resource" id="Resource_d2m5k"]
+script = ExtResource("7_oa7i6")
+draw_as = 5
+color = Color(0.7, 0.6, 1, 1)
+min_px = 3
+
+[resource]
+script = ExtResource("6_gjjmb")
+shape_weights = PackedInt32Array(4, 2, 2, 1)
+type_id = &"galaxy"
+display_name = "Galaxy"
+category = 1
+can_be_root = true
+visual = SubResource("Resource_d2m5k")
+orbital = SubResource("Resource_3t11b")
+generation_rules = Array[ExtResource("1_a5lst")]([SubResource("Resource_1j147"), SubResource("Resource_iagnf")])
+generator = SubResource("Resource_hxus1")
+forbidden_child_types = Array[StringName]([&"planet", &"moon", &"star"])

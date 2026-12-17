@@ -1,0 +1,63 @@
+[gd_resource type="Resource" script_class="StarSystemType" format=3]
+
+[ext_resource type="Script" path="res://world/solar_system/celestial/generation/generation_rule.gd" id="1_01dnd"]
+[ext_resource type="Resource" path="res://world/solar_system/celestial/data/types/star.tres" id="2_wotdo"]
+[ext_resource type="Resource" path="res://world/solar_system/celestial/data/types/planet.tres" id="3_l75md"]
+[ext_resource type="Resource" path="res://world/solar_system/celestial/data/types/asteroid.tres" id="4_bjifq"]
+[ext_resource type="Script" path="res://world/solar_system/celestial/generation/star_system_generator.gd" id="5_8rekr"]
+[ext_resource type="Resource" path="res://world/solar_system/celestial/data/scale/system.tres" id="6_81jw7"]
+[ext_resource type="Script" path="res://world/solar_system/celestial/features/orbital_capabilities.gd" id="7_xq6f4"]
+[ext_resource type="Script" path="res://world/solar_system/celestial/types/star_system_type.gd" id="8_u526y"]
+[ext_resource type="Script" path="res://world/solar_system/celestial/features/visual_settings.gd" id="9_dnpbs"]
+
+[sub_resource type="Resource" id="Resource_2tqv8"]
+script = ExtResource("1_01dnd")
+child_type = ExtResource("2_wotdo")
+
+[sub_resource type="Resource" id="Resource_qxyu3"]
+script = ExtResource("1_01dnd")
+child_type = ExtResource("2_wotdo")
+probability = 0.3
+excludes_types = Array[StringName]([&"black_hole"])
+
+[sub_resource type="Resource" id="Resource_eehg2"]
+script = ExtResource("1_01dnd")
+child_type = ExtResource("3_l75md")
+min_count = 2
+max_count = 8
+
+[sub_resource type="Resource" id="Resource_xxyby"]
+script = ExtResource("1_01dnd")
+child_type = ExtResource("4_bjifq")
+max_count = 3
+probability = 0.4
+
+[sub_resource type="Resource" id="Resource_jpuqb"]
+script = ExtResource("5_8rekr")
+star_type = ExtResource("2_wotdo")
+planet_type = ExtResource("3_l75md")
+system_scale = ExtResource("6_81jw7")
+
+[sub_resource type="Resource" id="Resource_77gcf"]
+script = ExtResource("7_xq6f4")
+child_axis = Vector2(29919574, 4487936000)
+child_ref_axis = 149597870.7
+child_ref_period_s = 246.0
+
+[sub_resource type="Resource" id="Resource_hj7f7"]
+script = ExtResource("9_dnpbs")
+draw_as = 5
+color = Color(0.9, 0.9, 0.6, 1)
+min_px = 2
+
+[resource]
+script = ExtResource("8_u526y")
+type_id = &"star_system"
+display_name = "Star system"
+category = 1
+can_be_root = true
+visual = SubResource("Resource_hj7f7")
+orbital = SubResource("Resource_77gcf")
+generation_rules = Array[ExtResource("1_01dnd")]([SubResource("Resource_2tqv8"), SubResource("Resource_qxyu3"), SubResource("Resource_eehg2"), SubResource("Resource_xxyby")])
+generator = SubResource("Resource_jpuqb")
+forbidden_child_types = Array[StringName]([&"galaxy", &"star_system"])

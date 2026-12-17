@@ -1,0 +1,48 @@
+@startuml 2_logical_hierarchy
+title Example Body tree: containment (solid) vs orbits (dashed)
+skinparam shadowing false
+skinparam objectBorderColor #555555
+
+object "Corul Galaxy : GalaxyType\n(organizational, root)" as galaxy
+object "Core : core_black_hole\n(physical, no orbit: sits at centre)" as core
+object "Drakabri : StarSystemType\n(organizational, FIXED orbit in galaxy)" as home
+object "Drakabri : StarType" as sun
+object "Terra : PlanetType\n(planet_info = Terra .tres)" as terra
+object "Terra I : MoonType" as moon1
+object "Pelripel : PlanetType" as giant
+object "Pelripel I : MoonType" as moon2
+object "Pelos : StarSystemType\n(binary)" as binsys
+object "Pelos A : StarType" as starA
+object "Pelos B : StarType" as starB
+object "OrbitalGroup 'binary'\n(barycentre: a point, not a Body)" as group
+object "Pelos I : PlanetType\n(circumbinary)" as cplanet
+
+galaxy *-- core
+galaxy *-- home
+galaxy *-- binsys
+home *-- sun
+home *-- terra
+home *-- giant
+terra *-- moon1
+giant *-- moon2
+binsys *-- starA
+binsys *-- starB
+binsys *-- cplanet
+binsys o-- group : orbital_groups
+
+terra ..> sun : orbits parent centre
+giant ..> sun : orbits parent centre
+moon1 ..> terra : orbits
+moon2 ..> giant : orbits
+starA ..> group : around = binary
+starB ..> group : around = binary
+cplanet ..> group : around = binary
+home ..> galaxy : FIXED spot
+
+legend right
+  solid diamond = hierarchy (parent's children list; one parent each)
+  dashed arrow = orbital reference (Orbit.around / parent centre)
+  The game builds only the home system today (root = Drakabri).
+  Galaxies, black holes and binaries exist as types and are tested.
+endlegend
+@enduml

@@ -110,6 +110,8 @@ var map_seed: int = 0
 var system_seed: int = 0
 ## The planets in this system, inner to outer (generated from system_seed).
 var system_planets: Array[PlanetInfo] = []
+## The whole home star system as Body data (star, planets, moons). See world/solar_system/celestial/.
+var system_body: Body
 var _orbit_view: OrbitView     # SYSTEM, ORBIT and PLANET stages (one space camera)
 ## The planet the ORBIT stage is looking at: the beacon planet, or any other one picked on
 ## the SYSTEM stage (those can be viewed but not landed on).
@@ -227,11 +229,14 @@ func _draw() -> void:
 			draw_rect(Rect2(s, Vector2.ONE), star_color)
 	# orbit rings, planets and star are drawn by OrbitView (SYSTEM and ORBIT stages)
 
-## Which planets are in the system: SolarSystemGen from the world seed's "solar_system" stream.
+## Which planets are in the system: the home star system Body tree (CelestialBridge, built on
+## SolarSystemGen) from the world seed's "solar_system" stream. OrbitView still draws the
+## PlanetInfo list; system_body holds the full tree (star, planets, moons) for what comes next.
 func _pick_system() -> void:
 	var world_seed := get_node_or_null("/root/WorldSeed")
 	system_seed = world_seed.sub_seed("solar_system") if world_seed else GameState.world_seed
-	system_planets = SolarSystemGen.planets_for(system_seed, planet)
+	system_body = CelestialBridge.home_system(system_seed, planet)
+	system_planets = CelestialBridge.planet_infos(system_body)
 	if _starfield:
 		_starfield.set_sky_seed(system_seed)
 

@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="AsteroidType" format=3]
+
+[ext_resource type="Script" path="res://world/solar_system/celestial/generation/generation_rule.gd" id="1_f0nwf"]
+[ext_resource type="Script" path="res://world/solar_system/celestial/features/orbital_capabilities.gd" id="2_qeb3w"]
+[ext_resource type="Script" path="res://world/solar_system/celestial/features/physical_properties.gd" id="3_hl7p4"]
+[ext_resource type="Script" path="res://world/solar_system/celestial/types/asteroid_type.gd" id="4_1loby"]
+[ext_resource type="Script" path="res://world/solar_system/celestial/features/visual_settings.gd" id="5_xjchy"]
+
+[sub_resource type="Resource" id="Resource_rforp"]
+script = ExtResource("2_qeb3w")
+model = 1
+eccentricity = Vector2(0, 0.25)
+child_axis_unit = 1
+child_axis = Vector2(3, 20)
+child_ref_axis = 10.0
+child_ref_period_s = 6.0
+
+[sub_resource type="Resource" id="Resource_myqk5"]
+script = ExtResource("3_hl7p4")
+density_g_cm3 = Vector2(1.2, 5)
+surface_temp_k = Vector2(100, 300)
+
+[sub_resource type="Resource" id="Resource_ghb3q"]
+script = ExtResource("5_xjchy")
+color = Color(0.55, 0.5, 0.45, 1)
+
+[resource]
+script = ExtResource("4_1loby")
+type_id = &"asteroid"
+display_name = "Asteroid"
+diameter_km_min = 1.0
+diameter_km_max = 1000.0
+visual = SubResource("Resource_ghb3q")
+physical = SubResource("Resource_myqk5")
+orbital = SubResource("Resource_rforp")
+forbidden_child_types = Array[StringName]([&"galaxy", &"star_system", &"star", &"black_hole", &"planet"])

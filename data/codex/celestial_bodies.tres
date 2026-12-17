@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="CodexPage" format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_block.gd" id="1_blk"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_flow.gd" id="2_flow"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_table.gd" id="3_tab"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_stats.gd" id="4_stat"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_text.gd" id="5_txt"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/codex_page.gd" id="6_page"]
+
+[sub_resource type="Resource" id="Resource_flow"]
+script = ExtResource("2_flow")
+steps = PackedStringArray("Root: type may be a root", "Generate: TypeGenerator rolls size, orbit, name", "Children: own code or GenerationRules", "Check: allowed type, depth, count, budget", "Recurse: child seed from parent seed", "Tidy: binaries, galaxy spots", "Validate: BodyValidator")
+heading = "How a tree is generated"
+
+[sub_resource type="Resource" id="Resource_tab"]
+script = ExtResource("3_tab")
+columns = PackedStringArray("Type", "Kind")
+rows = PackedStringArray("Galaxy | organizational, root, optional central black hole", "Star system | organizational, root; two stars make a binary group", "Star | physical, spectral class M to A", "Planet | physical, Deep-Fold look, grows moons", "Moon | physical, at most 40% of its planet", "Black hole | physical, root, may grow a galaxy", "Asteroid | physical, small, elliptical orbits")
+heading = "Body types"
+
+[sub_resource type="Resource" id="Resource_stat"]
+script = ExtResource("4_stat")
+values = PackedStringArray("12,742", "22", "100")
+labels = PackedStringArray("Terra km", "Terra units", "units per AU")
+
+[sub_resource type="Resource" id="Resource_txt"]
+script = ExtResource("5_txt")
+text = "Bodies store real km. ScaleManager squeezes them per view level (data/scale/*.tres: distance_curve, satellite_curve, size_curve, type_size_curves). Type files in data/types/ hold ranges and rules; they are shared and never edited while generating. Today the wall screen gets its planets through CelestialBridge: same seed, same planets as before, now with moons in the data."
+heading = "Scale and data"
+
+[resource]
+script = ExtResource("6_page")
+id = &"celestial_bodies"
+title = "Celestial bodies"
+category = "World"
+order = 3
+team = "Planets & Terrain"
+updated = "2026-12-17"
+summary = "One Body class for every galaxy, star system, star, planet, moon and black hole. Shared Type files say what each kind can be; a seeded generator builds the tree."
+blocks = Array[ExtResource("1_blk")]([SubResource("Resource_flow"), SubResource("Resource_tab"), SubResource("Resource_stat"), SubResource("Resource_txt")])
+files = PackedStringArray("world/solar_system/celestial/", "world/solar_system/celestial/README.md", "world/solar_system/celestial/uml/")

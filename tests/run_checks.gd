@@ -373,6 +373,10 @@ func _initialize() -> void:
 	print("  longest landmark panel rises %d px over the world view" % worst)
 	await _check_regions(registry, state, hud)
 	await _check_main_menu()
+	# Celestial Body data (Planets team): types, generation limits, seeds, binaries, scaling,
+	# save/load, and the bridge giving the wall screen SolarSystemGen's exact planets.
+	for problem in CelestialCheck.run():
+		_check(false, "celestial: " + problem)
 	_finish()
 
 

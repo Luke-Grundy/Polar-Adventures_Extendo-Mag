@@ -122,3 +122,15 @@ Run `godot --headless --path . --import` first after pulling, so new class names
   surface stays readable.
 - Settings > Visuals > Planets: Planet light (Real sun / Classic) and Eclipse rim.
 - Planet-to-planet shadows: not built, hook in the team README.
+
+## Celestial Body architecture (Dec 17, #157)
+
+- One `Body` class for galaxies, star systems, stars, planets, moons, black holes and asteroids,
+  with shared `BodyType` files (`world/solar_system/celestial/data/types/`) and a seeded
+  recursive `BodyGenerator` with depth, width and total limits.
+- Bodies store real km (Luke's pick); `ScaleManager` squeezes them per view level. The system
+  level is calibrated so the home system lands on exactly today's pixel sizes and orbits.
+- The wall screen now gets its planets through `CelestialBridge` (wall screen looks identical;
+  tested for five seeds). Planets over 2000 km get 1 to 3 moons in the data.
+- UML (5 PlantUML diagrams) in `world/solar_system/celestial/uml/`. Bench scene
+  `render/celestial_preview.tscn`.

@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="MoonType" format=3]
+
+[ext_resource type="Script" path="res://world/solar_system/celestial/generation/generation_rule.gd" id="1_005kh"]
+[ext_resource type="Script" path="res://world/solar_system/celestial/features/orbital_capabilities.gd" id="2_w8yix"]
+[ext_resource type="Script" path="res://world/solar_system/celestial/features/physical_properties.gd" id="3_q080m"]
+[ext_resource type="Script" path="res://world/solar_system/celestial/types/moon_type.gd" id="4_stx83"]
+[ext_resource type="Script" path="res://world/solar_system/celestial/features/visual_settings.gd" id="5_0kg1v"]
+
+[sub_resource type="Resource" id="Resource_03gma"]
+script = ExtResource("2_w8yix")
+can_be_orbited = false
+
+[sub_resource type="Resource" id="Resource_tu4en"]
+script = ExtResource("3_q080m")
+density_g_cm3 = Vector2(1.5, 3.5)
+surface_temp_k = Vector2(40, 250)
+atmosphere_chance = 0.05
+
+[sub_resource type="Resource" id="Resource_878qg"]
+script = ExtResource("5_0kg1v")
+color = Color(0.72, 0.72, 0.76, 1)
+
+[resource]
+script = ExtResource("4_stx83")
+type_id = &"moon"
+display_name = "Moon"
+diameter_km_min = 20.0
+diameter_km_max = 5300.0
+max_parent_fraction = 0.4
+visual = SubResource("Resource_878qg")
+physical = SubResource("Resource_tu4en")
+orbital = SubResource("Resource_03gma")
+forbidden_child_types = Array[StringName]([&"galaxy", &"star_system", &"star", &"black_hole", &"planet", &"moon"])

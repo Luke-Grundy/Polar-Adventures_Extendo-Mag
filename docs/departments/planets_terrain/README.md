@@ -37,6 +37,11 @@
   a caster list (screen centre, radius) to `PlanetRimLight` like `eclipse`, and darken the disc
   inside each caster's shadow cone in `planet_rim.gdshader` (OrbitView already has every body's
   world position and screen disc).
+- Celestial data (#157, `world/solar_system/celestial/README.md`): every sky object is a `Body`
+  with a shared `BodyType` `.tres`; `MapScreen` builds the home system through `CelestialBridge`
+  (same seed, same planets; moons in data only). Next: move `OrbitView` onto
+  `PositionCalculator` + `ScaleManager`, then draw moons. Galaxies/black holes/binaries: types
+  and tests only until Luke asks.
 - `RegionInfo.polar_anchor` is the pole = the fuel depot, at the map centre (320, 200).
 
 Reports: `docs/reports/planets.md`, `docs/reports/terrain.md`.
