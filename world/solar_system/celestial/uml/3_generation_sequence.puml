@@ -1,0 +1,54 @@
+@startuml 3_generation_sequence
+title Generation: BodyGenerator.generate_root()
+skinparam shadowing false
+autonumber
+
+actor Caller
+participant BodyGenerator as G
+participant GenerationContext as C
+participant "type.generator\n(TypeGenerator or subclass)" as TG
+participant GenerationRule as R
+participant BodyValidator as V
+
+Caller -> G : generate_root(type, seed, limits, options)
+alt type.can_be_root == false
+  G --> Caller : null (warning)
+end
+G -> C : for_root(seed, max_depth, max_children, max_total)
+G -> G : _make_body(type, ctx)
+G -> TG : generate(body, ctx)
+note right of TG : rolls diameter, orbit, name,\nproperties (never edits the Type)
+G -> G : _grow(root, ctx)
+group _grow(body, ctx)  [recursive]
+  G -> TG : make_children(body, ctx, G)
+  alt returns true (e.g. home system)
+    TG -> G : add_child(body, type, ctx, i, n, preset)
+  else returns false
+    G -> G : apply_rules(body, ctx)
+    loop each rule in body.type.generation_rules
+      G -> R : applies_to(body, depth, fired_groups)
+      G -> R : roll_count(ctx.rng)
+      loop n times
+        G -> G : add_child(body, rule.child_type, ctx, i, n)
+      end
+    end
+  end
+  group add_child(parent, type, ...)
+    G -> G : check allows_child, depth, children, budget
+    alt a limit or restriction says no
+      G -> C : budget.notes += reason
+    else ok
+      G -> C : descend(parent, Seeds.derive(parent seed, "type:n"))
+      G -> TG : generate(child, child_ctx)
+      G -> G : preset(child) if given
+      G -> G : parent.children.append(child)
+      G -> G : _grow(child, child_ctx)
+    end
+  end
+  G -> TG : after_children(body, ctx)
+  note right of TG : e.g. binary -> OrbitalGroup,\ngalaxy -> FIXED spots
+end
+G -> V : validate(root, true, max_depth)
+V --> G : problems
+G --> Caller : root Body (last_problems, last_notes)
+@enduml

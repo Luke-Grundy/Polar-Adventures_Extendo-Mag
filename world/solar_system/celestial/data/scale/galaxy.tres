@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ScaleLevel" format=3]
+
+[ext_resource type="Script" path="res://world/solar_system/celestial/scale/scale_curve.gd" id="1_po0fh"]
+[ext_resource type="Script" path="res://world/solar_system/celestial/scale/scale_level.gd" id="2_pmagp"]
+
+[sub_resource type="Resource" id="Resource_26jj2"]
+script = ExtResource("1_po0fh")
+ref_km = 4.73035e+17
+ref_units = 140.0
+
+[sub_resource type="Resource" id="Resource_b4duf"]
+script = ExtResource("1_po0fh")
+ref_km = 1392700.0
+exponent = 0.1
+
+[resource]
+script = ExtResource("2_pmagp")
+level_id = &"galaxy"
+distance_curve = SubResource("Resource_26jj2")
+size_curve = SubResource("Resource_b4duf")
+min_units = 2.0

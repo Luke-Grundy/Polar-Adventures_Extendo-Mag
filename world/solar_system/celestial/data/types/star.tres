@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="StarType" format=3]
+
+[ext_resource type="Script" path="res://world/solar_system/celestial/features/behaviour_settings.gd" id="1_5g6e5"]
+[ext_resource type="Script" path="res://world/solar_system/celestial/generation/generation_rule.gd" id="2_r1sw0"]
+[ext_resource type="Script" path="res://world/solar_system/celestial/generation/star_generator.gd" id="3_4ontt"]
+[ext_resource type="Script" path="res://world/solar_system/celestial/features/orbital_capabilities.gd" id="4_miwvp"]
+[ext_resource type="Script" path="res://world/solar_system/celestial/features/physical_properties.gd" id="5_4h84b"]
+[ext_resource type="Script" path="res://world/solar_system/celestial/types/star_type.gd" id="6_e7rvl"]
+[ext_resource type="Script" path="res://world/solar_system/celestial/features/visual_settings.gd" id="7_24mn8"]
+
+[sub_resource type="Resource" id="Resource_bj1k1"]
+script = ExtResource("1_5g6e5")
+emits_light = true
+visitable = false
+rotation_period_h = Vector2(300, 900)
+
+[sub_resource type="Resource" id="Resource_4rlho"]
+script = ExtResource("3_4ontt")
+
+[sub_resource type="Resource" id="Resource_0qdyj"]
+script = ExtResource("4_miwvp")
+
+[sub_resource type="Resource" id="Resource_4ichd"]
+script = ExtResource("5_4h84b")
+density_g_cm3 = Vector2(0.5, 1.5)
+surface_temp_k = Vector2(2800, 9500)
+atmosphere_chance = 1.0
+
+[sub_resource type="Resource" id="Resource_kcy8r"]
+script = ExtResource("7_24mn8")
+draw_as = 1
+color = Color(1, 0.93, 0.7, 1)
+min_px = 3
+
+[resource]
+script = ExtResource("6_e7rvl")
+spectral_classes = PackedStringArray("M", "K", "G", "F", "A")
+class_weights = PackedInt32Array(5, 4, 3, 2, 1)
+class_colors = PackedColorArray(1, 0.55, 0.35, 1, 1, 0.75, 0.45, 1, 1, 0.93, 0.7, 1, 0.95, 0.95, 1, 1, 0.75, 0.85, 1, 1)
+type_id = &"star"
+display_name = "Star"
+diameter_km_min = 120000.0
+diameter_km_max = 3600000.0
+visual = SubResource("Resource_kcy8r")
+physical = SubResource("Resource_4ichd")
+behaviour = SubResource("Resource_bj1k1")
+orbital = SubResource("Resource_0qdyj")
+generator = SubResource("Resource_4rlho")
+forbidden_child_types = Array[StringName]([&"galaxy", &"star_system"])

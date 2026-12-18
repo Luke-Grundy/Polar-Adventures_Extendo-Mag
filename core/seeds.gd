@@ -15,6 +15,8 @@ extends RefCounted
 ##
 ## Stream names in use (add yours here so teams don't collide):
 ##   "solar_system"       which planets the home system has, their order and look
+##   (celestial Bodies)   no stream of their own: the home system Body tree starts from the
+##                        "solar_system" seed, each child from Seeds.derive(parent seed, "<type>:<n>")
 ##   "planet:<id>"        a planet's pixel-planet colours and features
 ##   "terrain:<id>"       a planet's terrain heights and biomes
 ##   "scatter:<id>"       grass, rocks and snow drifts on a planet's terrain

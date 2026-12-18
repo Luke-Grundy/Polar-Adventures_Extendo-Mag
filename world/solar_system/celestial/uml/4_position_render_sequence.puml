@@ -1,0 +1,32 @@
+@startuml 4_position_render_sequence
+title Positions and rendering (each frame)
+skinparam shadowing false
+autonumber
+
+participant "BodyRenderer\n(or OrbitView, phase 2)" as Rd
+participant ScaleManager as SM
+participant ScaleLevel as SL
+participant PositionCalculator as PC
+participant Body
+participant BodyVisual as V
+
+Rd -> SM : set_level(level) (once)
+Rd -> Body : walk() -> one BodyVisual per Body (once)
+loop every frame
+  Rd -> SM : display_positions(root, time)
+  loop each child, parents first
+    SM -> Body : orbit, orbit.around, orbital_groups
+    SM -> PC : local_offset(orbit, time) (km)
+    SM -> SL : distance_to_units(|offset|, satellite?)
+    note right of SM : squeeze length, keep direction,\nadd to parent's (or barycentre's) spot
+  end
+  SM --> Rd : id -> Vector3 (view units)
+  loop each visual
+    Rd -> SM : display_diameter(body)
+    SM -> SL : size_to_units(diameter_km, type_id)
+    Rd -> V : position = spot * px_per_unit (whole px)
+    Rd -> V : set_diameter(px) (redraw, never scale)
+  end
+end
+note over PC : Body data is never written;\nPositionCalculator.positions() caches one time step
+@enduml

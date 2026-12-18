@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="BlackHoleType" format=3]
+
+[ext_resource type="Script" path="res://world/solar_system/celestial/generation/generation_rule.gd" id="1_inyef"]
+[ext_resource type="Resource" path="res://world/solar_system/celestial/data/types/galaxy.tres" id="2_d5p4j"]
+[ext_resource type="Script" path="res://world/solar_system/celestial/generation/black_hole_generator.gd" id="3_a544i"]
+[ext_resource type="Script" path="res://world/solar_system/celestial/features/orbital_capabilities.gd" id="4_txpto"]
+[ext_resource type="Script" path="res://world/solar_system/celestial/types/black_hole_type.gd" id="5_tk14k"]
+[ext_resource type="Script" path="res://world/solar_system/celestial/features/visual_settings.gd" id="6_tmxfv"]
+
+[sub_resource type="Resource" id="Resource_u3f7c"]
+script = ExtResource("1_inyef")
+child_type = ExtResource("2_d5p4j")
+
+[sub_resource type="Resource" id="Resource_kirt4"]
+script = ExtResource("3_a544i")
+
+[sub_resource type="Resource" id="Resource_6oxx3"]
+script = ExtResource("4_txpto")
+
+[sub_resource type="Resource" id="Resource_yld3r"]
+script = ExtResource("6_tmxfv")
+draw_as = 4
+color = Color(0.02, 0, 0.05, 1)
+secondary_color = Color(1, 0.6, 0.25, 1)
+min_px = 3
+
+[resource]
+script = ExtResource("5_tk14k")
+type_id = &"black_hole"
+display_name = "Black hole"
+can_be_root = true
+diameter_km_min = 5900000.0
+diameter_km_max = 590000000.0
+visual = SubResource("Resource_yld3r")
+orbital = SubResource("Resource_6oxx3")
+generation_rules = Array[ExtResource("1_inyef")]([SubResource("Resource_u3f7c")])
+generator = SubResource("Resource_kirt4")

@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="BlackHoleType" format=3]
+
+[ext_resource type="Script" path="res://world/solar_system/celestial/generation/generation_rule.gd" id="1_5ru1s"]
+[ext_resource type="Script" path="res://world/solar_system/celestial/generation/black_hole_generator.gd" id="2_qfn5b"]
+[ext_resource type="Script" path="res://world/solar_system/celestial/features/orbital_capabilities.gd" id="3_5ewpl"]
+[ext_resource type="Script" path="res://world/solar_system/celestial/types/black_hole_type.gd" id="4_7l8fp"]
+[ext_resource type="Script" path="res://world/solar_system/celestial/features/visual_settings.gd" id="5_v52n2"]
+
+[sub_resource type="Resource" id="Resource_ocs4o"]
+script = ExtResource("2_qfn5b")
+
+[sub_resource type="Resource" id="Resource_cbkle"]
+script = ExtResource("3_5ewpl")
+
+[sub_resource type="Resource" id="Resource_jv812"]
+script = ExtResource("5_v52n2")
+draw_as = 4
+color = Color(0.02, 0, 0.05, 1)
+secondary_color = Color(1, 0.6, 0.25, 1)
+min_px = 3
+
+[resource]
+script = ExtResource("4_7l8fp")
+type_id = &"core_black_hole"
+display_name = "Central black hole"
+diameter_km_min = 5900000.0
+diameter_km_max = 590000000.0
+visual = SubResource("Resource_jv812")
+orbital = SubResource("Resource_cbkle")
+generator = SubResource("Resource_ocs4o")

@@ -1,0 +1,271 @@
+@startuml 1_core_classes
+title Celestial core classes (world/solar_system/celestial/)
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+hide empty members
+
+package "Data (Resources)" {
+  class Body {
+    +id: StringName
+    +display_name: String
+    +type: BodyType
+    +diameter_km: float
+    +orbit: Orbit
+    +children: Array[Body]
+    +orbital_groups: Array[OrbitalGroup]
+    +overrides: Dictionary
+    +properties: Dictionary
+    +body_seed: int
+    +planet_info: PlanetInfo
+    +is_physical(): bool
+    +find(id): Body
+    +find_parent_of(id): Body
+    +find_group(id): OrbitalGroup
+    +walk(visit: Callable)
+    +get_setting(key, fallback): Variant
+  }
+  class Orbit {
+    +model: Model
+    +around: StringName
+    +semi_major_axis_km: float
+    +eccentricity: float
+    +inclination_deg: float
+    +ascending_node_deg: float
+    +periapsis_deg: float
+    +period_s: float
+    +phase: float
+    +mean_anomaly(t): float
+    +validate(): PackedStringArray
+  }
+  enum "Orbit.Model" as OrbitModel {
+    CIRCULAR
+    ELLIPTICAL
+    FIXED
+  }
+  class OrbitalGroup {
+    +id: StringName
+    +member_ids: Array[StringName]
+    +barycentre_orbit: Orbit
+  }
+  class PlanetInfo <<existing>> {
+    look, size_px, orbit_radius, regions...
+  }
+}
+
+package "Types - shared files in data-types" {
+  abstract class BodyType {
+    +type_id: StringName
+    +display_name: String
+    +category: Category
+    +can_be_root: bool
+    +diameter_km_min / max: float
+    +max_parent_fraction: float
+    +visual: VisualSettings
+    +physical: PhysicalProperties
+    +behaviour: BehaviourSettings
+    +orbital: OrbitalCapabilities
+    +generation_rules: Array[GenerationRule]
+    +generator: TypeGenerator
+    +allowed_child_types / forbidden_child_types
+    +allows_child(t: BodyType): bool
+    +diameter_in_range(km): bool
+    +default_setting(key, fallback): Variant
+  }
+  enum "BodyType.Category" as Category {
+    PHYSICAL
+    ORGANIZATIONAL
+  }
+  class StarType {
+    spectral_classes
+    class_weights
+    class_colors
+  }
+  class PlanetType {
+    look_weights
+    ring_chance
+  }
+  class MoonType {
+    tidal_lock_chance
+  }
+  class BlackHoleType {
+    mass_solar
+    accretion_disk_chance
+  }
+  class GalaxyType {
+    shape_weights
+    arm_count
+    radius_ly
+  }
+  class StarSystemType {
+    binary_separation_km
+    circumbinary_min_factor
+  }
+  class AsteroidType {
+    irregularity
+  }
+  BodyType <|-- StarType
+  BodyType <|-- PlanetType
+  BodyType <|-- MoonType
+  BodyType <|-- BlackHoleType
+  BodyType <|-- GalaxyType
+  BodyType <|-- StarSystemType
+  BodyType <|-- AsteroidType
+}
+
+package "Feature blocks (composed)" {
+  class VisualSettings {
+    draw_as
+    color
+    secondary_color
+    min_px
+    max_px
+  }
+  class PhysicalProperties {
+    density_g_cm3
+    surface_temp_k
+    atmosphere_chance
+  }
+  class BehaviourSettings {
+    emits_light
+    landable
+    visitable
+    rotation_period_h
+  }
+  class OrbitalCapabilities {
+    can_orbit, can_be_orbited, model
+    child_axis_unit, child_axis
+    child_ref_axis, child_ref_period_s
+    +child_period(axis): float
+  }
+}
+
+package "Generation" {
+  class GenerationRule {
+    +child_type: BodyType
+    +min_count / max_count: int
+    +probability: float
+    +min_depth / max_depth: int
+    +min_parent_diameter_km: float
+    +requires_parent_property: StringName
+    +exclusive_group: StringName
+    +excludes_types: Array[StringName]
+    +applies_to(parent, depth, fired): bool
+    +roll_count(rng): int
+  }
+  class GenerationContext <<RefCounted>> {
+    +rng, body_seed, depth, max_depth
+    +max_children, parent: Body
+    +budget: Budget, options: Dictionary
+    +descend(parent, seed): GenerationContext
+  }
+  class BodyGenerator <<RefCounted>> {
+    +generate_root(type, seed, max_depth, max_children, max_total, options): Body
+    +add_child(parent, type, ctx, index, count, preset, id): Body
+    +apply_rules(body, ctx)
+    +generator_for(type): TypeGenerator
+  }
+  class TypeGenerator {
+    +generate(body, ctx, index, count)
+    +make_children(body, ctx, gen): bool
+    +after_children(body, ctx)
+    +roll_diameter(type, ctx): float
+    +make_orbit(body, ctx, index, count): Orbit
+  }
+  class StarGenerator
+  class PlanetGenerator
+  class GalaxyGenerator
+  class BlackHoleGenerator
+  class StarSystemGenerator {
+    +star_type, planet_type
+    +system_scale: ScaleLevel
+    +home_star_units: float
+  }
+  TypeGenerator <|-- StarGenerator
+  TypeGenerator <|-- PlanetGenerator
+  TypeGenerator <|-- GalaxyGenerator
+  TypeGenerator <|-- BlackHoleGenerator
+  TypeGenerator <|-- StarSystemGenerator
+  class BodyValidator <<static>> {
+    +validate(root, is_root, max_depth): PackedStringArray
+  }
+  class SolarSystemGen <<existing>> {
+    +planets_for(seed, landable): Array[PlanetInfo]
+  }
+}
+
+package "Space and scale" {
+  class PositionCalculator <<RefCounted>> {
+    +local_offset(orbit, t): Vector3 {static}
+    +barycentre(group, t): Vector3 {static}
+    +positions(root, t): Dictionary
+    +position_of(root, id, t): Vector3
+    +invalidate()
+  }
+  class ScaleCurve {
+    ref_km
+    ref_units
+    exponent
+    +to_units(km) / to_km(units)
+  }
+  class ScaleLevel {
+    level_id, distance_curve, satellite_curve
+    size_curve, type_size_curves, min_units
+  }
+  class ScaleManager <<RefCounted>> {
+    +levels: Dictionary
+    +current: ScaleLevel
+    +set_level(id): bool
+    +display_diameter(body): float
+    +display_positions(root, t): Dictionary
+  }
+}
+
+package "Presentation (Nodes)" {
+  class BodyRenderer <<Node2D>> {
+    +level, px_per_unit, fit_radius_px, time_scale, max_depth
+    +show_body(root)
+    +update_visuals(t)
+  }
+  class BodyVisual <<Node2D>> {
+    +body: Body
+    +draw_as
+    +set_diameter(px)
+  }
+  class CelestialBridge <<static>> {
+    +home_system(seed, landable): Body
+    +planet_infos(system): Array[PlanetInfo]
+    +scale_manager(level): ScaleManager
+  }
+}
+
+Body *-- "0..*" Body : children
+Body *-- "0..1" Orbit
+Body *-- "0..*" OrbitalGroup
+Body --> "1" BodyType : shared, read-only
+Body --> "0..1" PlanetInfo : phase 1 link
+OrbitalGroup *-- "0..1" Orbit : barycentre_orbit
+Orbit ..> OrbitalGroup : around = group id
+Orbit -- OrbitModel
+BodyType -- Category
+BodyType *-- "0..1" VisualSettings
+BodyType *-- "0..1" PhysicalProperties
+BodyType *-- "0..1" BehaviourSettings
+BodyType *-- "0..1" OrbitalCapabilities
+BodyType *-- "0..*" GenerationRule
+BodyType o-- "0..1" TypeGenerator
+GenerationRule --> BodyType : child_type
+BodyGenerator ..> GenerationContext : creates
+BodyGenerator ..> TypeGenerator : calls
+BodyGenerator ..> BodyValidator
+BodyGenerator ..> Body : creates
+StarSystemGenerator ..> SolarSystemGen : home system
+StarSystemGenerator --> ScaleLevel
+ScaleManager o-- "1..*" ScaleLevel
+ScaleLevel *-- "1..*" ScaleCurve
+ScaleManager ..> PositionCalculator
+BodyRenderer ..> ScaleManager
+BodyRenderer *-- "0..*" BodyVisual
+BodyVisual --> Body : reads
+CelestialBridge ..> BodyGenerator
+CelestialBridge ..> ScaleManager
+@enduml
