@@ -65,7 +65,8 @@ narrative-science, rover-inventory, performance, qa-playtest), a type (`feature`
 `playtest-feedback`), and `needs-luke` while waiting on his check or choice. Progress and
 questions go in issue comments. PR bodies say `Closes #N`; GitHub only auto-closes on merges to
 `main`, so whoever merges into `claude/godot-base` closes the issue by hand. Luke's playtest notes
-become one issue per problem. The wiki (`docs/wiki/`, edit there, not on GitHub) is the short tour.
+become one issue per problem. Label `good-for-local-ai` = one-file tasks for Luke's local Qwen agent
+(`docs/LOCAL_AI_PROMPT.md`); its PRs come from `qwen/issue-N` branches and get reviewed like any other. The wiki (`docs/wiki/`, edit there, not on GitHub) is the short tour.
 
 ## Wall screen in one paragraph
 
