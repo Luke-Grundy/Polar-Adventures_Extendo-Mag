@@ -13,7 +13,7 @@
 shader = ExtResource("4_n0rte")
 shader_parameter/size_px = Vector2(400, 300)
 
-[node name="IncidentReport" type="Control" unique_id=1889359187]
+[node name="IncidentReport" type="Control" unique_id=977294923]
 layout_mode = 3
 anchors_preset = 0
 anchor_right = 1.0
@@ -21,11 +21,11 @@ anchor_bottom = 1.0
 theme = ExtResource("1_bqn0b")
 script = ExtResource("2_3ndun")
 
-[node name="ControlRoom" type="Control" parent="." unique_id=512347955]
+[node name="ControlRoom" type="Control" parent="." unique_id=1448420338]
 anchors_preset = 0
 script = ExtResource("3_j0rkd")
 
-[node name="ScreenBox" type="SubViewportContainer" parent="." unique_id=38259697]
+[node name="ScreenBox" type="SubViewportContainer" parent="." unique_id=1535357666]
 unique_name_in_owner = true
 material = SubResource("ShaderMaterial_dbpt2")
 layout_mode = 0
@@ -35,150 +35,200 @@ offset_right = 412.0
 offset_bottom = 312.0
 stretch = true
 
-[node name="ScreenViewport" type="SubViewport" parent="ScreenBox" unique_id=1353035656]
+[node name="ScreenViewport" type="SubViewport" parent="ScreenBox" unique_id=1825546872]
 unique_name_in_owner = true
 transparent_bg = true
 handle_input_locally = false
 canvas_item_default_texture_filter = 0
 size = Vector2i(400, 300)
 
-[node name="MapScreen" type="Node2D" parent="ScreenBox/ScreenViewport" unique_id=1120412025 instance=ExtResource("5_l2qvh")]
+[node name="MapScreen" type="Node2D" parent="ScreenBox/ScreenViewport" unique_id=912516305 instance=ExtResource("5_l2qvh")]
 unique_name_in_owner = true
 script = ExtResource("6_wub1a")
 
-[node name="Prompt" type="Label" parent="." unique_id=576789119]
+[node name="ConsolePanel" type="Control" parent="." unique_id=1661559895]
+unique_name_in_owner = true
+anchors_preset = 0
+offset_left = 12.0
+offset_top = 320.0
+offset_right = 412.0
+offset_bottom = 384.0
+mouse_filter = 2
+
+[node name="ConsoleHandle" type="Button" parent="ConsolePanel" unique_id=117644582]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 12.0
-offset_top = 318.0
-offset_right = 312.0
-offset_bottom = 376.0
+offset_top = -10.0
+offset_right = 72.0
+tooltip_text = "Pop the console out or tuck it away (F: both tabs + report view)"
+text = "^"
+
+[node name="Backing" type="ColorRect" parent="ConsolePanel" unique_id=801780204]
+layout_mode = 0
+offset_right = 400.0
+offset_bottom = 64.0
+color = Color(0.03, 0.05, 0.09, 0.94)
+
+[node name="Console" type="PanelContainer" parent="ConsolePanel" unique_id=448772898]
+layout_mode = 0
+offset_right = 400.0
+offset_bottom = 64.0
+
+[node name="Row" type="HBoxContainer" parent="ConsolePanel/Console" unique_id=1071621255]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Prompt" type="Label" parent="ConsolePanel/Console/Row" unique_id=2004058860]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
 theme_override_colors/font_color = Color(0.55, 0.9, 1, 1)
 autowrap_mode = 3
+clip_text = true
 
-[node name="ConsoleButtons" type="VBoxContainer" parent="." unique_id=1840797888]
+[node name="ConsoleButtons" type="VBoxContainer" parent="ConsolePanel/Console/Row" unique_id=88965766]
 custom_minimum_size = Vector2(90, 0)
-layout_mode = 0
-offset_left = 322.0
-offset_top = 320.0
-offset_right = 322.0
-offset_bottom = 320.0
+layout_mode = 2
 
-[node name="Refine" type="Button" parent="ConsoleButtons" unique_id=241164170]
+[node name="Refine" type="Button" parent="ConsolePanel/Console/Row/ConsoleButtons" unique_id=998200325]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HeadingButton"
 text = "REFINE"
 
-[node name="Back" type="Button" parent="ConsoleButtons" unique_id=1502396866]
+[node name="Back" type="Button" parent="ConsolePanel/Console/Row/ConsoleButtons" unique_id=1482766045]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HeadingButton"
 text = "BACK"
 
-[node name="Rescan" type="Button" parent="ConsoleButtons" unique_id=1966985958]
+[node name="Rescan" type="Button" parent="ConsolePanel/Console/Row/ConsoleButtons" unique_id=1067644751]
 unique_name_in_owner = true
 layout_mode = 2
 tooltip_text = "Generate a new survey of crash sites and points of interest"
 theme_type_variation = &"HeadingButton"
 text = "RESCAN"
 
-[node name="FormTabs" type="TabContainer" parent="." unique_id=445667967]
+[node name="SidePanel" type="Control" parent="." unique_id=1198749739]
 unique_name_in_owner = true
-layout_mode = 0
+anchors_preset = 0
 offset_left = 424.0
 offset_top = 12.0
 offset_right = 628.0
 offset_bottom = 468.0
+mouse_filter = 2
+
+[node name="SideHandle" type="Button" parent="SidePanel" unique_id=884752429]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = -10.0
+offset_top = 192.0
+offset_right = 2.0
+offset_bottom = 264.0
+tooltip_text = "Pop the report panel out or tuck it away (F: both tabs + report view)"
+text = "<"
+
+[node name="Backing" type="ColorRect" parent="SidePanel" unique_id=1357442216]
+layout_mode = 0
+offset_right = 204.0
+offset_bottom = 456.0
+color = Color(0.03, 0.05, 0.09, 0.94)
+
+[node name="FormTabs" type="TabContainer" parent="SidePanel" unique_id=119779083]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 204.0
+offset_bottom = 456.0
 current_tab = 0
 tab_0/title = "REPORT"
 tab_1/title = "SETTINGS"
 
-[node name="Report" type="VBoxContainer" parent="FormTabs" unique_id=305895686]
+[node name="Report" type="VBoxContainer" parent="SidePanel/FormTabs" unique_id=1662002813]
 layout_mode = 2
 theme_override_constants/separation = 3
 metadata/_tab_index = 0
 metadata/_tab_name = "REPORT"
 
-[node name="FormTitle" type="Label" parent="FormTabs/Report" unique_id=1085553855]
+[node name="FormTitle" type="Label" parent="SidePanel/FormTabs/Report" unique_id=1996055443]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"Heading"
 theme_override_colors/font_color = Color(0.55, 0.9, 1, 1)
 text = "INCIDENT REPORT"
 
-[node name="FormCode" type="Label" parent="FormTabs/Report" unique_id=1602119032]
+[node name="FormCode" type="Label" parent="SidePanel/FormTabs/Report" unique_id=1196820729]
 unique_name_in_owner = true
 modulate = Color(1, 1, 1, 0.75)
 layout_mode = 2
 text = "Form PA-6"
 autowrap_mode = 3
 
-[node name="IncidentLine" type="Label" parent="FormTabs/Report" unique_id=458290104]
+[node name="IncidentLine" type="Label" parent="SidePanel/FormTabs/Report" unique_id=494102369]
 unique_name_in_owner = true
 modulate = Color(1, 1, 1, 0.75)
 layout_mode = 2
 text = "Incident:"
 autowrap_mode = 3
 
-[node name="WorldseedRow" type="HBoxContainer" parent="FormTabs/Report" unique_id=1770629950]
+[node name="WorldseedRow" type="HBoxContainer" parent="SidePanel/FormTabs/Report" unique_id=1791239348]
 layout_mode = 2
 
-[node name="Caption" type="Label" parent="FormTabs/Report/WorldseedRow" unique_id=409792592]
+[node name="Caption" type="Label" parent="SidePanel/FormTabs/Report/WorldseedRow" unique_id=643364689]
 custom_minimum_size = Vector2(70, 0)
 layout_mode = 2
 text = "World seed"
 
-[node name="SeedField" type="LineEdit" parent="FormTabs/Report/WorldseedRow" unique_id=802430321]
+[node name="SeedField" type="LineEdit" parent="SidePanel/FormTabs/Report/WorldseedRow" unique_id=1100580480]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 tooltip_text = "World seed: the same seed always builds the same world. Type one and press Enter, or RESCAN for a new one."
 placeholder_text = "number or word"
 
-[node name="ReportingOfficerHeader" type="Label" parent="FormTabs/Report" unique_id=699694995]
+[node name="ReportingOfficerHeader" type="Label" parent="SidePanel/FormTabs/Report" unique_id=1621284763]
 layout_mode = 2
 theme_type_variation = &"Heading"
 theme_override_colors/font_color = Color(0.9490196, 0.81960785, 0.41960785, 1)
 text = "REPORTING OFFICER"
 
-[node name="NameRow" type="HBoxContainer" parent="FormTabs/Report" unique_id=86400345]
+[node name="NameRow" type="HBoxContainer" parent="SidePanel/FormTabs/Report" unique_id=166142122]
 layout_mode = 2
 
-[node name="Caption" type="Label" parent="FormTabs/Report/NameRow" unique_id=277979112]
+[node name="Caption" type="Label" parent="SidePanel/FormTabs/Report/NameRow" unique_id=384499197]
 custom_minimum_size = Vector2(70, 0)
 layout_mode = 2
 text = "Name"
 
-[node name="Leader" type="LineEdit" parent="FormTabs/Report/NameRow" unique_id=1511646181]
+[node name="Leader" type="LineEdit" parent="SidePanel/FormTabs/Report/NameRow" unique_id=1019240798]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Rowan"
 placeholder_text = "Your name"
 
-[node name="RoleRow" type="HBoxContainer" parent="FormTabs/Report" unique_id=1807620015]
+[node name="RoleRow" type="HBoxContainer" parent="SidePanel/FormTabs/Report" unique_id=1501491679]
 layout_mode = 2
 
-[node name="Caption" type="Label" parent="FormTabs/Report/RoleRow" unique_id=519287021]
+[node name="Caption" type="Label" parent="SidePanel/FormTabs/Report/RoleRow" unique_id=1069662832]
 custom_minimum_size = Vector2(70, 0)
 layout_mode = 2
 text = "Role"
 
-[node name="Role" type="OptionButton" parent="FormTabs/Report/RoleRow" unique_id=1936662863]
+[node name="Role" type="OptionButton" parent="SidePanel/FormTabs/Report/RoleRow" unique_id=942248241]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="SeasonRow" type="HBoxContainer" parent="FormTabs/Report" unique_id=2050606319]
+[node name="SeasonRow" type="HBoxContainer" parent="SidePanel/FormTabs/Report" unique_id=368518894]
 layout_mode = 2
 
-[node name="Caption" type="Label" parent="FormTabs/Report/SeasonRow" unique_id=942754837]
+[node name="Caption" type="Label" parent="SidePanel/FormTabs/Report/SeasonRow" unique_id=1751202774]
 custom_minimum_size = Vector2(70, 0)
 layout_mode = 2
 text = "Season"
 
-[node name="Season" type="OptionButton" parent="FormTabs/Report/SeasonRow" unique_id=426486535]
+[node name="Season" type="OptionButton" parent="SidePanel/FormTabs/Report/SeasonRow" unique_id=355219102]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -193,55 +243,55 @@ popup/item_2/id = 2
 popup/item_3/text = "Winter"
 popup/item_3/id = 3
 
-[node name="CrewHeader" type="Label" parent="FormTabs/Report" unique_id=1416568046]
+[node name="CrewHeader" type="Label" parent="SidePanel/FormTabs/Report" unique_id=296339913]
 layout_mode = 2
 theme_type_variation = &"Heading"
 theme_override_colors/font_color = Color(0.9490196, 0.81960785, 0.41960785, 1)
 text = "CREW"
 
-[node name="CrewGrid" type="GridContainer" parent="FormTabs/Report" unique_id=685487630]
+[node name="CrewGrid" type="GridContainer" parent="SidePanel/FormTabs/Report" unique_id=65599779]
 layout_mode = 2
 columns = 2
 
-[node name="Crew1" type="LineEdit" parent="FormTabs/Report/CrewGrid" unique_id=526566652]
+[node name="Crew1" type="LineEdit" parent="SidePanel/FormTabs/Report/CrewGrid" unique_id=1786307706]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(92, 0)
 layout_mode = 2
 text = "Ada"
 
-[node name="Crew2" type="LineEdit" parent="FormTabs/Report/CrewGrid" unique_id=98531039]
+[node name="Crew2" type="LineEdit" parent="SidePanel/FormTabs/Report/CrewGrid" unique_id=1601835057]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(92, 0)
 layout_mode = 2
 text = "Tomas"
 
-[node name="Crew3" type="LineEdit" parent="FormTabs/Report/CrewGrid" unique_id=611564149]
+[node name="Crew3" type="LineEdit" parent="SidePanel/FormTabs/Report/CrewGrid" unique_id=2114479353]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(92, 0)
 layout_mode = 2
 text = "Ines"
 
-[node name="Crew4" type="LineEdit" parent="FormTabs/Report/CrewGrid" unique_id=460358650]
+[node name="Crew4" type="LineEdit" parent="SidePanel/FormTabs/Report/CrewGrid" unique_id=809501815]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(92, 0)
 layout_mode = 2
 text = "Kit"
 
-[node name="LocationHeader" type="Label" parent="FormTabs/Report" unique_id=1159526008]
+[node name="LocationHeader" type="Label" parent="SidePanel/FormTabs/Report" unique_id=1726524887]
 layout_mode = 2
 theme_type_variation = &"Heading"
 theme_override_colors/font_color = Color(0.9490196, 0.81960785, 0.41960785, 1)
 text = "LOCATION"
 
-[node name="SystemRow" type="HBoxContainer" parent="FormTabs/Report" unique_id=1801977706]
+[node name="SystemRow" type="HBoxContainer" parent="SidePanel/FormTabs/Report" unique_id=2135770106]
 layout_mode = 2
 
-[node name="Caption" type="Label" parent="FormTabs/Report/SystemRow" unique_id=1810343173]
+[node name="Caption" type="Label" parent="SidePanel/FormTabs/Report/SystemRow" unique_id=48384064]
 custom_minimum_size = Vector2(70, 0)
 layout_mode = 2
 text = "System"
 
-[node name="LocSystem" type="Label" parent="FormTabs/Report/SystemRow" unique_id=617506515]
+[node name="LocSystem" type="Label" parent="SidePanel/FormTabs/Report/SystemRow" unique_id=144452218]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(120, 0)
 layout_mode = 2
@@ -249,15 +299,15 @@ size_flags_horizontal = 3
 text = "-"
 clip_text = true
 
-[node name="PlanetRow" type="HBoxContainer" parent="FormTabs/Report" unique_id=1485468592]
+[node name="PlanetRow" type="HBoxContainer" parent="SidePanel/FormTabs/Report" unique_id=1510695397]
 layout_mode = 2
 
-[node name="Caption" type="Label" parent="FormTabs/Report/PlanetRow" unique_id=707024425]
+[node name="Caption" type="Label" parent="SidePanel/FormTabs/Report/PlanetRow" unique_id=1437443555]
 custom_minimum_size = Vector2(70, 0)
 layout_mode = 2
 text = "Planet"
 
-[node name="LocPlanet" type="Label" parent="FormTabs/Report/PlanetRow" unique_id=127269920]
+[node name="LocPlanet" type="Label" parent="SidePanel/FormTabs/Report/PlanetRow" unique_id=1712581101]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(120, 0)
 layout_mode = 2
@@ -265,15 +315,15 @@ size_flags_horizontal = 3
 text = "-"
 clip_text = true
 
-[node name="RegionRow" type="HBoxContainer" parent="FormTabs/Report" unique_id=1691117633]
+[node name="RegionRow" type="HBoxContainer" parent="SidePanel/FormTabs/Report" unique_id=1073093207]
 layout_mode = 2
 
-[node name="Caption" type="Label" parent="FormTabs/Report/RegionRow" unique_id=2020967718]
+[node name="Caption" type="Label" parent="SidePanel/FormTabs/Report/RegionRow" unique_id=1815696813]
 custom_minimum_size = Vector2(70, 0)
 layout_mode = 2
 text = "Region"
 
-[node name="LocRegion" type="Label" parent="FormTabs/Report/RegionRow" unique_id=1639017261]
+[node name="LocRegion" type="Label" parent="SidePanel/FormTabs/Report/RegionRow" unique_id=567440318]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(120, 0)
 layout_mode = 2
@@ -281,15 +331,15 @@ size_flags_horizontal = 3
 text = "-"
 clip_text = true
 
-[node name="CrashsiteRow" type="HBoxContainer" parent="FormTabs/Report" unique_id=1763776704]
+[node name="CrashsiteRow" type="HBoxContainer" parent="SidePanel/FormTabs/Report" unique_id=2132201803]
 layout_mode = 2
 
-[node name="Caption" type="Label" parent="FormTabs/Report/CrashsiteRow" unique_id=1723319869]
+[node name="Caption" type="Label" parent="SidePanel/FormTabs/Report/CrashsiteRow" unique_id=1284874781]
 custom_minimum_size = Vector2(70, 0)
 layout_mode = 2
 text = "Crash site"
 
-[node name="LocCrashsite" type="Label" parent="FormTabs/Report/CrashsiteRow" unique_id=1492063743]
+[node name="LocCrashsite" type="Label" parent="SidePanel/FormTabs/Report/CrashsiteRow" unique_id=1723953343]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(120, 0)
 layout_mode = 2
@@ -297,15 +347,15 @@ size_flags_horizontal = 3
 text = "-"
 clip_text = true
 
-[node name="GridrefRow" type="HBoxContainer" parent="FormTabs/Report" unique_id=211048052]
+[node name="GridrefRow" type="HBoxContainer" parent="SidePanel/FormTabs/Report" unique_id=1490551850]
 layout_mode = 2
 
-[node name="Caption" type="Label" parent="FormTabs/Report/GridrefRow" unique_id=978971347]
+[node name="Caption" type="Label" parent="SidePanel/FormTabs/Report/GridrefRow" unique_id=1785981348]
 custom_minimum_size = Vector2(70, 0)
 layout_mode = 2
 text = "Grid ref"
 
-[node name="LocGridref" type="Label" parent="FormTabs/Report/GridrefRow" unique_id=1900759866]
+[node name="LocGridref" type="Label" parent="SidePanel/FormTabs/Report/GridrefRow" unique_id=1756411517]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(120, 0)
 layout_mode = 2
@@ -313,18 +363,18 @@ size_flags_horizontal = 3
 text = "-"
 clip_text = true
 
-[node name="Spacer" type="Control" parent="FormTabs/Report" unique_id=521496244]
+[node name="Spacer" type="Control" parent="SidePanel/FormTabs/Report" unique_id=203440342]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="Submit" type="Button" parent="FormTabs/Report" unique_id=1820316977]
+[node name="Submit" type="Button" parent="SidePanel/FormTabs/Report" unique_id=463602125]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HeadingButton"
 disabled = true
 text = "SUBMIT REPORT"
 
-[node name="SettingsTab" type="Control" parent="FormTabs" unique_id=2048147584 instance=ExtResource("7_h03pl")]
+[node name="SettingsTab" type="Control" parent="SidePanel/FormTabs" unique_id=1489285736 instance=ExtResource("7_h03pl")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2

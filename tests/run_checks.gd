@@ -537,6 +537,16 @@ func _check_main_menu() -> void:
 		report.get_node("%MapScreen").status.emit("test line")
 		form_tabs.current_tab = 0
 		_check(report.get_node("%Prompt").text == "> test line", "leaving SETTINGS shows the newest map line")
+	# full-screen wall screen; F (set_report_view) pops both tabs out and shrinks it into the room
+	var map_node = report.get_node("%MapScreen")   # untyped: MapScreen mentions autoloads
+	_check(map_node.screen_size == Vector2(640, 480) and not report.is_report_view(),
+		"incident report starts with the wall screen full screen (rendered 640x480)")
+	report.set_report_view(true, false)
+	_check(map_node.screen_size == Vector2(400, 300) and report.get_node("%ScreenViewport").size == Vector2i(400, 300),
+		"report view puts the 400x300 screen back in the room")
+	report.set_tabs(false, true)
+	_check(not report.is_report_view() and map_node.screen_size == Vector2(640, 480),
+		"tucking a tab in the report view goes back to full screen")
 	report.queue_free()
 	await process_frame
 
