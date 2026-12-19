@@ -35,6 +35,7 @@ One universal world seed (`WorldSeed` autoload) builds everything deterministica
 | Debug launcher | `ui/main_menu/debug/` | `DebugLauncher` (main menu DEBUG, or F6), `DebugSession` (stub run, F7 camera F8 hold F9 relaunch F10 back), `DebugLaunchConfig` (saved to `user://debug_launch.tres`), HUD and wall-screen benches. New part = `Target` value + `TARGET_SCENES` entry; rebake with its `bake_debug_scenes.gd`, check with `debug_launcher_check.gd` |
 | Tests | `tests/run_checks.gd` (must pass), `tests/qa_matrix.gd`, `world/solar_system/tests/solar_system_check.gd`, `world/solar_system/celestial/tests/celestial_check.gd`, `tests/camera_check.gd` (Vulkan) | |
 | Profiling | `tools/perf_probe.gd` | frame/script/GPU ms per stage, see `docs/departments/performance/` |
+| Swipe review | `tools/swipe/index.html` (static page, `.gdignore`), `.github/workflows/swipe-pages.yml` (GitHub Pages) | Phone/handheld approve-deny for PRs (Qwen `qwen/issue-N` by default) and keep/close issue triage via the GitHub REST API with a token kept on the device. Right swipe labels `luke-approved` (Integration merges); left sends back (`changes-requested`) or closes. Tunables in its `CONFIG` block |
 | Repo docs | `README.md` (public face), `docs/WALKTHROUGH.md` (full tour; update your chapter when you ship), `docs/README.md` (docs index), `docs/media/` (README images, `.gdignore`), `docs/wiki/` (wiki tab pages, synced by `.github/workflows/wiki-sync.yml`) | `tools/readme_shots.gd` re-renders them (Vulkan, see Cloud setup) |
 
 ## Teams and what they own
