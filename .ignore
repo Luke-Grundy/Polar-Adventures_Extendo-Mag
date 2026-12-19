@@ -1,0 +1,8 @@
+# Search ignore for ripgrep (Claude Code's Grep/Glob read this). Keeps big or vendored
+# folders out of search results so threads spend fewer tokens. Godot ignores this file.
+# Game assets (assets/, world/) stay searchable. Need one of these? `rg --no-ignore`.
+.godot/
+addons/
+source_art/
+docs/media/
+*.import

@@ -16,6 +16,7 @@ enum Target {
 	CAMERA_TEST,   ## The 3D trail held at the start stop: switch Micro / Macro with the camera key.
 	DIAGNOSTICS,   ## The rover diagnostics (inventory) screen with the stubbed cargo.
 	HUD_BENCH,     ## Trail HUD with no 3D world: events, field quiz, stop text, route choice, ending.
+	CELESTIAL_3D,  ## The new 3D celestial renderer next to the classic wall screen (compare bench, #165).
 }
 
 ## Starting cargo for the stubbed run.

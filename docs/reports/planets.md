@@ -134,3 +134,12 @@ Run `godot --headless --path . --import` first after pulling, so new class names
   tested for five seeds). Planets over 2000 km get 1 to 3 moons in the data.
 - UML (5 PlantUML diagrams) in `world/solar_system/celestial/uml/`. Bench scene
   `render/celestial_preview.tscn`.
+
+## 3D sky renderer, stages 0-2 (Dec 19, #164 / #165)
+
+- Luke's Unified Celestial Rendering proposal, built as a second renderer beside OrbitView
+  (unchanged). Audit: `world/solar_system/celestial_render/docs/stage0_audit.md`.
+- Real 3D scene: Pixel Planet, star and moon sprites as pixel-exact billboards, 3D orbit lines
+  (cached), flat / inclined / tilted-plane layouts, apparent or compressed scale, static or
+  running time. Moons are drawn for the first time (3D view only).
+- Compare bench: debug launcher 3D SKY (NEW), Tab flips classic vs 3D on the same Body tree.
