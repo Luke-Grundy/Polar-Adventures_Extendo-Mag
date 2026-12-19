@@ -36,7 +36,7 @@ One universal world seed (`WorldSeed` autoload) builds everything deterministica
 | Debug launcher | `ui/main_menu/debug/` | `DebugLauncher` (main menu DEBUG, or F6), `DebugSession` (stub run, F7 camera F8 hold F9 relaunch F10 back), `DebugLaunchConfig` (saved to `user://debug_launch.tres`), HUD and wall-screen benches. New part = `Target` value + `TARGET_SCENES` entry; rebake with its `bake_debug_scenes.gd`, check with `debug_launcher_check.gd` |
 | Tests | `tests/run_checks.gd` (must pass), `tests/qa_matrix.gd`, `world/solar_system/tests/solar_system_check.gd`, `world/solar_system/celestial/tests/celestial_check.gd`, `world/solar_system/celestial_render/tests/celestial_render_check_main.gd`, `tests/camera_check.gd` (Vulkan) | |
 | Profiling | `tools/perf_probe.gd` | frame/script/GPU ms per stage, see `docs/departments/performance/` |
-| Repo docs | `README.md` (public face), `docs/WALKTHROUGH.md` (full tour; update your chapter when you ship), `docs/README.md` (docs index), `docs/media/` (README images, `.gdignore`), `docs/wiki/` (wiki tab pages, synced by `.github/workflows/wiki-sync.yml`) | `tools/readme_shots.gd` re-renders them (Vulkan, see Cloud setup) |
+| Repo docs | `README.md` (public face), `docs/WALKTHROUGH.md` (44 KB tour: never read whole; `grep -n '^## ' docs/WALKTHROUGH.md`, then read and edit only your chapter), `docs/README.md` (docs index), `docs/media/` (README images, `.gdignore`), `docs/wiki/` (wiki tab pages, synced by `.github/workflows/wiki-sync.yml`) | `tools/readme_shots.gd` re-renders them (Vulkan, see Cloud setup) |
 
 ## Teams and what they own
 
@@ -61,24 +61,12 @@ owner moves it to `done/`. Message the thread too if urgent; the note is the rec
 
 ## Issues (how work is tracked)
 
-Every thread opens an issue for its work, or links the existing one, before it starts. Labels:
-one or more `team: <name>` (integration, planets-terrain, camera-rendering, modelling, art-design,
-narrative-science, rover-inventory, performance, qa-playtest), a type (`feature`, `bug`,
-`playtest-feedback`), and `needs-luke` while waiting on his check or choice. Progress and
-questions go in issue comments. PR bodies say `Closes #N`; GitHub only auto-closes on merges to
-`main`, so whoever merges into `claude/godot-base` closes the issue by hand. Luke's playtest notes
-become one issue per problem. Label `good-for-local-ai` = one-file tasks for Luke's local Qwen agent
-(`docs/LOCAL_AI_PROMPT.md`); its PRs come from `qwen/issue-N` branches and get reviewed like any other. The wiki (`docs/wiki/`, edit there, not on GitHub) is the short tour.
-
-## Wall screen in one paragraph
-
-`MapScreen` (400x300 SubViewport) shows five stages. SYSTEM and ORBIT are the same `OrbitView`:
-SYSTEM holds its perspective camera at the *overview* pose, REFINE flies it to the *lock* pose
-(no rebuild), then *approach* hands over to PLANET (`PlanetGlobe`, a 3D layered sphere). REGION
-(every region outlined; click to pick, again or REFINE to land) and SITE are 2D maps from `RegionMap`. Pixel density rule: nothing is ever scaled; every body is
-redrawn with `set_diameter(px)` where px = focal * true_diameter / camera distance. Depth order =
-z_index from distance (all > 0, above the screen backing). Text uses `MapScreen.heading_font` (Press Start 2P 8:
-headers, BEACON, FUEL DEPOT) and `screen_font` (Silkscreen 8: body) at native size. The map grid is a uniform on the screen material (no overlay nodes, no static between stages).
+Open or link an issue before starting. Labels: `team: <name>` (integration, planets-terrain,
+camera-rendering, modelling, art-design, narrative-science, rover-inventory, performance,
+qa-playtest), a type (`feature`, `bug`, `playtest-feedback`), `needs-luke` while waiting on him.
+PRs say `Closes #N`; merges into `claude/godot-base` don't auto-close, so the merger closes it.
+`good-for-local-ai` = one-file tasks for Luke's local Qwen agent (`docs/LOCAL_AI_PROMPT.md`,
+`qwen/issue-N` branches). Wiki: edit `docs/wiki/`, not GitHub.
 
 ## Conventions (the rules that bite)
 
@@ -138,6 +126,15 @@ xvfb-run -a godot --path . --rendering-driver vulkan --resolution 400x300 --fixe
 A throwaway `extends SceneTree` script: instance the scene, count frames in `_process`, save
 `root.get_texture().get_image()`. `tools/readme_shots.gd` is a worked example (one seeded run,
 Micro camera for the trail). When a feature visibly changes, re-run it and update `README.md`.
+
+## Token budget (Luke pays per token; every turn re-reads the whole thread)
+
+- Read files in ranges (`sed -n`, `grep -n`), never whole big docs (`WALKTHROUGH.md`, `architecture.md`, reports).
+- Pipe noisy commands: `godot --headless --path . --import > /tmp/import.log 2>&1; tail -3 /tmp/import.log`
+  (import prints ~500 lines); `run_checks` is short, but `grep -n "FAIL\|All checks"` is enough.
+- Searches skip `addons/`, `source_art/`, `docs/media/`, `*.import` via `.ignore` (game assets stay searchable); use `rg --no-ignore` if you need them.
+- Look at a screenshot only to check a visual change, at 1x, once; don't re-open images to describe them.
+- Don't re-run passing checks when nothing changed. Finish, report, resolve: a fresh thread is cheaper than a long one.
 
 ## Working with Luke
 
