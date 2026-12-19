@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="RenderScaleProfile" format=3]
+
+[ext_resource type="Resource" path="res://world/solar_system/celestial/data/scale/system.tres" id="1_wrcyo"]
+[ext_resource type="Script" path="res://world/solar_system/celestial_render/resources/render_scale_profile.gd" id="2_67mua"]
+
+[resource]
+script = ExtResource("2_67mua")
+level = ExtResource("1_wrcyo")
+satellite_clearance = 2.0

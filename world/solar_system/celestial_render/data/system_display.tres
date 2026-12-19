@@ -1,0 +1,6 @@
+[gd_resource type="Resource" script_class="RenderContext" format=3]
+
+[ext_resource type="Script" path="res://world/solar_system/celestial_render/resources/render_context.gd" id="1_b4q5i"]
+
+[resource]
+script = ExtResource("1_b4q5i")
