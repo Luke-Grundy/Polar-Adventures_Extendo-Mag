@@ -1,0 +1,166 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://ui/theme/pixel_text_theme.tres" id="1_ikloj"]
+[ext_resource type="Script" path="res://world/solar_system/celestial_render/presentation/celestial_compare_bench.gd" id="2_2afdp"]
+[ext_resource type="PackedScene" path="res://ui/incident_report/map_screen.tscn" id="3_mhmkc"]
+[ext_resource type="Script" path="res://ui/incident_report/map_screen.gd" id="4_0buxt"]
+[ext_resource type="PackedScene" path="res://world/solar_system/celestial_render/presentation/celestial_system_view.tscn" id="5_0cfui"]
+[ext_resource type="Script" path="res://world/solar_system/celestial_render/presentation/celestial_system_view.gd" id="6_u34ek"]
+
+[node name="CelestialCompareBench" type="Control" unique_id=1768727346]
+layout_mode = 3
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("1_ikloj")
+script = ExtResource("2_2afdp")
+
+[node name="Backdrop" type="ColorRect" parent="." unique_id=405849406]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.02, 0.04, 0.08, 1)
+
+[node name="Title" type="Label" parent="." unique_id=1214316590]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 10.0
+offset_right = 12.0
+offset_bottom = 10.0
+theme_type_variation = &"Heading"
+theme_override_colors/font_color = Color(0.75, 0.95, 1, 1)
+text = "3D SKY BENCH"
+
+[node name="ClassicBox" type="SubViewportContainer" parent="." unique_id=856114735]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 12.0
+offset_top = 28.0
+offset_right = 412.0
+offset_bottom = 328.0
+stretch = true
+
+[node name="ClassicViewport" type="SubViewport" parent="ClassicBox" unique_id=2137264888]
+unique_name_in_owner = true
+transparent_bg = true
+handle_input_locally = false
+canvas_item_default_texture_filter = 0
+size = Vector2i(400, 300)
+
+[node name="MapScreen" type="Node2D" parent="ClassicBox/ClassicViewport" unique_id=2037844144 instance=ExtResource("3_mhmkc")]
+unique_name_in_owner = true
+script = ExtResource("4_0buxt")
+
+[node name="NewView" type="Control" parent="." unique_id=2088730897 instance=ExtResource("5_0cfui")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(400, 300)
+clip_contents = true
+anchors_preset = 0
+offset_left = 12.0
+offset_top = 28.0
+offset_right = 412.0
+offset_bottom = 328.0
+mouse_filter = 1
+script = ExtResource("6_u34ek")
+
+[node name="Console" type="VBoxContainer" parent="." unique_id=1092999946]
+layout_mode = 0
+offset_left = 424.0
+offset_top = 28.0
+offset_right = 628.0
+offset_bottom = 328.0
+theme_override_constants/separation = 2
+
+[node name="RendererLabel" type="Label" parent="Console" unique_id=565829866]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9490196, 0.81960785, 0.41960785, 1)
+text = "RENDERER (Tab)"
+
+[node name="Renderer" type="OptionButton" parent="Console" unique_id=1247042225]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+
+[node name="LayoutLabel" type="Label" parent="Console" unique_id=1431110412]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9490196, 0.81960785, 0.41960785, 1)
+text = "LAYOUT"
+
+[node name="Layout" type="OptionButton" parent="Console" unique_id=694714326]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+
+[node name="ScaleLabel" type="Label" parent="Console" unique_id=156181711]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9490196, 0.81960785, 0.41960785, 1)
+text = "SCALE"
+
+[node name="Scale" type="OptionButton" parent="Console" unique_id=202103300]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+
+[node name="BillboardLabel" type="Label" parent="Console" unique_id=804043041]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9490196, 0.81960785, 0.41960785, 1)
+text = "BILLBOARDS"
+
+[node name="Billboard" type="OptionButton" parent="Console" unique_id=1156588594]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+
+[node name="OrbitsLabel" type="Label" parent="Console" unique_id=425005998]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9490196, 0.81960785, 0.41960785, 1)
+text = "ORBITS"
+
+[node name="Orbits" type="OptionButton" parent="Console" unique_id=1119129644]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+
+[node name="TimeLabel" type="Label" parent="Console" unique_id=1010456086]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9490196, 0.81960785, 0.41960785, 1)
+text = "TIME"
+
+[node name="Time" type="OptionButton" parent="Console" unique_id=1087103786]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+
+[node name="NewWorld" type="Button" parent="Console" unique_id=1983082929]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"HeadingButton"
+text = "NEW WORLD"
+
+[node name="ResetCamera" type="Button" parent="Console" unique_id=1132064423]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"HeadingButton"
+text = "RESET CAMERA"
+
+[node name="StatusText" type="Label" parent="." unique_id=1475826180]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 12.0
+offset_top = 336.0
+offset_right = 628.0
+offset_bottom = 376.0
+theme_override_colors/font_color = Color(0.75, 0.95, 1, 1)
+autowrap_mode = 3
+
+[node name="Hint" type="Label" parent="." unique_id=1320875793]
+modulate = Color(1, 1, 1, 0.75)
+layout_mode = 0
+offset_left = 12.0
+offset_top = 456.0
+offset_right = 628.0
+offset_bottom = 473.0
+text = "3D view: drag to turn, wheel to zoom, right-drag to pan, R resets. Tab flips. F10 back."

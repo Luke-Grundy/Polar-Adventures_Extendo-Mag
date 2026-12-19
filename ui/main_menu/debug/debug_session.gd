@@ -26,6 +26,7 @@ const TARGET_SCENES := {
 	DebugLaunchConfig.Target.CAMERA_TEST: "res://world/planets/terra/regions/polar_trail/trail_world_3d.tscn",
 	DebugLaunchConfig.Target.DIAGNOSTICS: "res://ui/rover_diagnostics/rover_diagnostics.tscn",
 	DebugLaunchConfig.Target.HUD_BENCH: "res://ui/main_menu/debug/hud_bench.tscn",
+	DebugLaunchConfig.Target.CELESTIAL_3D: "res://world/solar_system/celestial_render/presentation/celestial_compare_bench.tscn",
 }
 const TRAIL_TARGETS := [DebugLaunchConfig.Target.TRAIL, DebugLaunchConfig.Target.ROVER_CABIN,
 	DebugLaunchConfig.Target.CAMERA_TEST]

@@ -45,7 +45,7 @@ func _initialize() -> void:
 	launcher.get_node("%StartStop").select(2)
 	launcher.get_node("%HoldAtStart").button_pressed = true
 	launcher.get_node("%Events").select(1)   # OFF
-	for target in [1, 5, 6, 2, 3, 4]:   # wall screen, diagnostics, HUD bench, trail, cabin, camera
+	for target in [1, 5, 6, 7, 2, 3, 4]:   # wall screen, diagnostics, HUD bench, 3D sky, trail, cabin, camera
 		var expected: String = session_script.TARGET_SCENES[target]
 		launcher.launch(target)
 		await _frames(3)

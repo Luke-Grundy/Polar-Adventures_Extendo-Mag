@@ -38,6 +38,7 @@ const TARGETS := [
 	[DebugLaunchConfig.Target.CAMERA_TEST, "CAMERA TEST", "Parked at the start stop. F7 cycles Micro, Macro, Cabin."],
 	[DebugLaunchConfig.Target.DIAGNOSTICS, "DIAGNOSTICS", "Rover inventory screen with the stub cargo."],
 	[DebugLaunchConfig.Target.HUD_BENCH, "HUD BENCH", "Events, field quiz, stop text, routes, endings."],
+	[DebugLaunchConfig.Target.CELESTIAL_3D, "3D SKY (NEW)", "New 3D sky renderer vs the classic wall screen. Tab flips."],
 ]
 
 # --- tuning (Inspector) -------------------------------------------------------------------------
