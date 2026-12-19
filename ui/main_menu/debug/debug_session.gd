@@ -238,8 +238,13 @@ func back_to_launcher() -> void:
 
 
 func _show_tag() -> void:
-	var names := ["Full game", "Wall screen", "Trail", "Rover cabin", "Camera test", "Diagnostics", "HUD bench"]
-	var parts := PackedStringArray(["DEBUG  %s" % names[config.target], "seed %s" % WorldSeed.label()])
+	# the name comes from the launcher's own button list (DebugLauncher.TARGETS), so a new target
+	# can't crash here by missing from a second list (it did for 3D SKY, Dec 19); enum key fallback
+	var shown := String(DebugLaunchConfig.Target.keys()[config.target]).capitalize()
+	for row in DebugLauncher.TARGETS:
+		if row[0] == config.target:
+			shown = row[1]
+	var parts := PackedStringArray(["DEBUG  %s" % shown, "seed %s" % WorldSeed.label()])
 	if config.target in TRAIL_TARGETS:
 		parts.append("F7 camera  F8 %s" % ("drive" if _held else "hold"))
 	parts.append("F9 relaunch  F10 menu")
