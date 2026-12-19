@@ -528,6 +528,11 @@ func _check_main_menu() -> void:
 	if settings_tab:
 		_check(not settings_tab.get_node("Shade").visible and not settings_tab.get_node("PreviewPanel").visible,
 			"docked settings drop the shade and preview (the wall screen is the preview)")
+		# a map line that arrives while SETTINGS is open is the one shown after leaving it
+		form_tabs.current_tab = 1
+		report.get_node("%MapScreen").status.emit("test line")
+		form_tabs.current_tab = 0
+		_check(report.get_node("%Prompt").text == "> test line", "leaving SETTINGS shows the newest map line")
 	report.queue_free()
 	await process_frame
 

@@ -79,6 +79,8 @@ var _crew: Array[LineEdit] = []
 var _loc := {}  # field name -> Label
 var _form_tabs: TabContainer
 var _settings_tab: Control
+## The newest console line from the map or form (see _say).
+var _stage_prompt := ""
 
 
 # --- lifecycle ----------------------------------------------------------------------------------
@@ -120,7 +122,7 @@ func _ready() -> void:
 	_role.item_selected.connect(_on_role_selected)
 	_submit.pressed.connect(_on_submit)
 	_map.stage_changed.connect(_on_stage_changed)
-	_map.status.connect(func(text: String): _prompt.text = "> " + text)
+	_map.status.connect(func(text: String): _say("> " + text))
 	_map.site_selected.connect(_on_site_selected)
 	_map.region_selected.connect(func(_r: RegionInfo):
 		_loc["Region"].text = _region_text()
@@ -136,16 +138,22 @@ func _hook_settings_tab() -> void:
 	_settings_tab = get_node_or_null("%SettingsTab") as Control
 	if _form_tabs == null or _settings_tab == null:
 		return
-	var stage_prompt := [_prompt.text]
+	_stage_prompt = _prompt.text
 	_settings_tab.info_shown.connect(func(title: String, text: String) -> void:
 		_prompt.text = "> %s: %s" % [title, text])
 	_settings_tab.back_requested.connect(func() -> void: _form_tabs.current_tab = 0)
 	_form_tabs.tab_changed.connect(func(tab: int) -> void:
 		if _form_tabs.get_tab_control(tab) == _settings_tab:
-			stage_prompt[0] = _prompt.text
 			_prompt.text = "> Settings apply live. Hover one to read about it."
 		else:
-			_prompt.text = stage_prompt[0])
+			_prompt.text = _stage_prompt)   # the latest map/form line, even if it came in meanwhile
+
+
+## Writes a map or form line on the console and remembers it, so leaving the SETTINGS tab
+## puts back the newest one (the wall screen keeps talking while the tab is open).
+func _say(text: String) -> void:
+	_stage_prompt = text
+	_prompt.text = text
 
 
 ## Text and options that come from game data (narrative copy, crew roles).
@@ -210,8 +218,8 @@ func _on_seed_changed(_new_seed: int) -> void:
 
 func _on_role_selected(index: int) -> void:
 	var role: CrewRole = DataRegistry.crew_roles[index]
-	_prompt.text = "> " + NarrativeFill.fill(NarrativeFill.copy().role_prompt,
-		{"role": role.display_name, "description": role.description})
+	_say("> " + NarrativeFill.fill(NarrativeFill.copy().role_prompt,
+		{"role": role.display_name, "description": role.description}))
 
 
 func _on_site_selected(site: Landmark) -> void:
