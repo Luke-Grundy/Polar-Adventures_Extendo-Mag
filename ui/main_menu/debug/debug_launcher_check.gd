@@ -52,6 +52,8 @@ func _initialize() -> void:
 		_check(current_scene != null and current_scene.scene_file_path == expected,
 			"target %d opens %s" % [target, expected.get_file()])
 		_check(state.current_landmark_id == stop_id, "target %d starts at the chosen stop" % target)
+		var session = root.get_node_or_null("DebugSession")
+		_check(session != null and session._tag_text.text.begins_with("DEBUG"), "target %d shows its debug tag (no crash naming it)" % target)
 		if target in session_script.TRAIL_TARGETS:
 			var trail = current_scene
 			for i in 900:   # the terrain takes a few seconds to build headless
