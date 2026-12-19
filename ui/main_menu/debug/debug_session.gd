@@ -238,7 +238,7 @@ func back_to_launcher() -> void:
 
 
 func _show_tag() -> void:
-	var names := ["Full game", "Wall screen", "Trail", "Rover cabin", "Camera test", "Diagnostics", "HUD bench"]
+	var names := ["Full game", "Wall screen", "Trail", "Rover cabin", "Camera test", "Diagnostics", "HUD bench", "3D sky"]
 	var parts := PackedStringArray(["DEBUG  %s" % names[config.target], "seed %s" % WorldSeed.label()])
 	if config.target in TRAIL_TARGETS:
 		parts.append("F7 camera  F8 %s" % ("drive" if _held else "hold"))
