@@ -131,7 +131,7 @@ Micro camera for the trail). When a feature visibly changes, re-run it and updat
 - Read files in ranges (`sed -n`, `grep -n`), never whole big docs (`WALKTHROUGH.md`, `architecture.md`, reports).
 - Pipe noisy commands: `godot --headless --path . --import > /tmp/import.log 2>&1; tail -3 /tmp/import.log`
   (import prints ~500 lines); `run_checks` is short, but `grep -n "FAIL\|All checks" ` is enough.
-- Searches skip `addons/`, `source_art/`, `docs/media/`, `*.import` via `.ignore`; use `rg --no-ignore` if you need them.
+- Searches skip `addons/`, `source_art/`, `docs/media/`, `*.import` via `.ignore` (game assets stay searchable); use `rg --no-ignore` if you need them.
 - Look at a screenshot only to check a visual change, at 1x, once; don't re-open images to describe them.
 - Don't re-run passing checks when nothing changed. Finish, report, resolve: a fresh thread is cheaper than a long one.
 
