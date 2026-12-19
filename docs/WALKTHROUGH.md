@@ -266,7 +266,7 @@ flowchart TB
 | `globe/planet_globe.gd` + `globe_*.gdshader` | PLANET stage: real 3D layered spheres (surface, atmosphere, grid, outline, flight path), rendered as pixel art. `globe_check.gd` screenshots it. |
 | `lighting/planet_lighting.gd` + `.tres`, `planet_rim_light.gd`, `planet_rim.gdshader`, `lighting_preview.tscn` | How the star lights planets: 3D sun phase, rim light, eclipse corona. Settings `planet_light_mode`. |
 | `world/planets/{cinder,dust,rime,vesta_major,terra}/planet.tres` | `PlanetInfo` per planet (look enum, system seed/index, regions). |
-| `tools/build_solar_system.gd` | Rewrites the starting planets' `.tres`. |
+| `tools/build_solar_system.gd` | Rewrites the starting planets' `.tres` files. |
 
 ⚖️ **Decisions.**
 - Planets ordered smallest to largest outward, which usually makes Terra the outer rocky planet.
@@ -382,7 +382,7 @@ classDiagram
 
 | File | Does |
 |---|---|
-| `systems/travel/trail_generator.gd` | Depot at the pole (map centre), crash sites on a seeded ring near the edge, points of interest on free cells whose biome matches a template. Each place gets 1-3 one-way trails to places closer to the depot: no loops, everything reaches the goal. |
+| `systems/travel/trail_generator.gd` | Depot at the pole (map centre), crash sites on a seeded ring near the edge, points of interest on free cells whose biome matches a template. Each place gets 1-3 one-way trails to places closer to the depot: no loops; everything reaches the goal. |
 | `systems/travel/route_planner.gd` | Plans each trail's road: A* (`AStarGrid2D`) over a cost grid of slope and biome (cliffs > 0.45 m/m cost 4x, open water blocked), seeded wander (`route_paths`), then corner shortcuts. Tunables at the top of the file. |
 | `systems/travel/trail_map.gd`, `landmark.gd`, `trail_edge.gd` | The assignment's adjacency list as data, validated for loops and dead ends. |
 | `systems/travel/landmark_template.gd` + `data/landmark_templates/*.tres` (18) | Kinds of place: depot, 4 crash biomes, ice shelf, herds (walrus, caribou, muskox, seals), research station, valley, cliff, ravine, fossil bed, dome habitat, fjord fuel cache, frozen lake. |
@@ -477,7 +477,7 @@ flowchart LR
 | File | Does |
 |---|---|
 | `world/render/pixel_world_view.gd/.tscn` (`PixelWorldView`) | Renders the world into a 640x360 SubViewport, nearest filter, no scaling. 48 px/m at zoom 1 (trail drives at zoom 2). HUD in the 120 px band below. |
-| `world/render/camera_rig.gd` (`CameraRig`) | **Micro**: close orthographic iso (pitch -30°, yaw 45°). **Macro**: wide perspective travel shot orbit-locked to the rover, facing the next objective (starts as a 2° lens far away and dolly-zooms in). **Cabin**: drops through the open roof to the rover's `Cam_Interior`. Valley clipping (`clip_in_front`, `clip_margin_m`) cuts ridges between camera and rover. |
+| `world/render/camera_rig.gd` (`CameraRig`) | **Micro**: close orthographic iso (pitch -30°, yaw 45°). **Macro**: wide perspective travel shot orbit-locked to the rover, facing the next objective (starts as a 2° lens far away and dolly-zooms in). **Cabin**: drops through the open roof to the rover's `Cam_Interior`. Valley clipping (`clip_in_front`, `clip_margin_m`) cuts ridges between the camera and the rover. |
 | `world/render/texel_shift.gdshader` | Camera snaps to whole texels; the leftover sub-texel offset is applied in screen space so motion stays smooth without shimmer. |
 | `world/render/pixel_materials.gd` | The only way world content gets materials: wraps your shaders. |
 | `assets/shaders/toon_shader`, `outline_material`, `Shadow_grass`, `Water2` (+ `Water`, `grass`, `wind`, `pixelate.tres` unused yet) | Your shader stack (3-cut toon, outline, grass billboards, toon water with shore foam). |
