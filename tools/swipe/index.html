@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1d2a">
+<title>Swipe review</title>
+<!--
+  Swipe review: Tinder-style approve/deny for PRs (mainly the local Qwen agent's qwen/issue-N
+  branches) and keep/close triage for issues. One static page, no server: it talks to the
+  GitHub REST API straight from the browser with a fine-grained token kept in localStorage on
+  this device only. Every swipe waits UNDO_MS before it reaches GitHub, so Undo always works.
+  Tunables live in the CONFIG block at the top of the script.
+-->
+<style>
+:root{--bg:#0b1d2a;--card:#f4f7f9;--ink:#0d1b24;--soft:#5b6b77;--line:#d5dde3;--yes:#2fbf71;--no:#ff5a5f;--skip:#7aa7ff;--warn:#f2a93b;--top:#e8f1f6}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--top);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  display:flex;flex-direction:column;-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--skip);outline-offset:2px}
+header{display:flex;align-items:center;gap:8px;padding:10px 12px}
+header h1{font-size:18px;margin:0 auto 0 0;font-weight:800}
+.tabs{display:flex;background:#16303f;border-radius:12px;padding:3px}
+.tabs button{background:none;color:var(--top);padding:0 14px;min-height:38px}
+.tabs button[aria-pressed=true]{background:var(--top);color:var(--ink);font-weight:700}
+.icon{background:#16303f;color:var(--top);width:44px}
+#count{font-size:13px;color:#9fb6c4;padding:0 14px 4px}
+main{flex:1;position:relative;margin:4px 12px 0;min-height:0}
+.card{position:absolute;inset:0;background:var(--card);color:var(--ink);border-radius:20px;box-shadow:0 10px 30px #0006;
+  display:flex;flex-direction:column;overflow:hidden;touch-action:pan-y;user-select:none;will-change:transform}
+.card.back{transform:scale(.95) translateY(10px);opacity:.6;pointer-events:none}
+.card .body{flex:1;overflow-y:auto;padding:16px 16px 20px;overscroll-behavior:contain}
+.card h2{font-size:21px;line-height:1.2;margin:4px 0 8px}
+.meta{font-size:13px;color:var(--soft);display:flex;flex-wrap:wrap;gap:4px 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chip{font-size:12px;padding:3px 9px;border-radius:99px;background:#e3e9ee;color:#33434e}
+.chip.ok{background:#d6f5e4;color:#11603a}.chip.bad{background:#ffe0e1;color:#9b1c22}.chip.warn{background:#fdecd2;color:#7a4b00}
+.stats{display:flex;gap:14px;font-weight:700;margin:8px 0}
+.add{color:#1a8f50}.del{color:#c8323a}
+h3{font-size:13px;color:var(--soft);margin:16px 0 6px;font-weight:700}
+.files{list-style:none;margin:0;padding:0;font-size:13px}
+.files li{display:flex;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}
+.files li span:first-child{flex:1;overflow-wrap:anywhere}
+pre{font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;background:#0d1b24;color:#d9e4ea;border-radius:10px;padding:10px;overflow-x:auto;margin:6px 0;white-space:pre}
+pre .a{color:#7ee2a8}pre .d{color:#ff9a9e}pre .h{color:#7aa7ff}
+.shots{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory}
+.shots img{height:180px;border-radius:10px;scroll-snap-align:start;image-rendering:pixelated;background:#ccd}
+.desc{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;color:#26343e}
+.stamp{position:absolute;top:24px;font:900 34px/1 system-ui;padding:4px 12px;border:5px solid;border-radius:10px;opacity:0;pointer-events:none}
+.stamp.yes{left:20px;color:var(--yes);transform:rotate(-14deg)}
+.stamp.no{right:20px;color:var(--no);transform:rotate(14deg)}
+.stamp.skip{left:50%;top:auto;bottom:30px;color:var(--skip);transform:translateX(-50%)}
+.empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding:20px;color:#b9cdd8}
+.empty b{font-size:22px;color:var(--top)}
+nav.actions{display:flex;justify-content:center;align-items:center;gap:18px;padding:12px}
+nav.actions button{width:64px;height:64px;border-radius:50%;font-size:26px;font-weight:900;background:#16303f}
+#bNo{color:var(--no)}#bYes{color:var(--yes)}#bSkip{color:var(--skip);width:52px;height:52px;font-size:20px}
+#bUndo{color:var(--warn);width:52px;height:52px;font-size:20px}
+.hint{font-size:12px;color:#7f97a5;text-align:center;padding:0 0 8px}
+#toast{position:fixed;left:50%;bottom:calc(110px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#fff;color:var(--ink);
+  border-radius:12px;padding:8px 8px 8px 14px;display:none;align-items:center;gap:12px;box-shadow:0 6px 20px #0008;max-width:92vw;font-size:14px;z-index:5}
+#toast button{background:var(--ink);color:#fff;padding:0 14px;min-height:36px}
+dialog{border:0;border-radius:18px;padding:18px;width:min(460px,94vw);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#000a}
+dialog h2{margin:0 0 10px;font-size:19px}
+label{display:block;font-size:13px;font-weight:700;margin:12px 0 4px}
+input,select,textarea{width:100%;font:16px system-ui;padding:10px;border:1px solid #b8c4cc;border-radius:10px;background:#fff;color:var(--ink)}
+textarea{min-height:70px}
+.row{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.row button{flex:1;padding:0 12px}
+.primary{background:var(--ink);color:#fff}.danger{background:var(--no);color:#fff}.plain{background:#e3e9ee;color:var(--ink)}
+.small{font-size:12px;color:var(--soft);margin:6px 0 0}
+.reasons{display:flex;flex-wrap:wrap;gap:6px}
+.reasons button{background:#e3e9ee;color:var(--ink);font-size:14px;padding:0 12px;min-height:38px}
+.reasons button[aria-pressed=true]{background:var(--ink);color:#fff}
+a{color:#1f63d6}
+@media (min-width:900px){main{width:640px;margin:4px auto 0}}
+@media (prefers-reduced-motion:reduce){.card{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Swipe review</h1>
+  <div class="tabs" role="group" aria-label="Queue">
+    <button id="tPrs" aria-pressed="true">PRs</button>
+    <button id="tIss" aria-pressed="false">Issues</button>
+  </div>
+  <button class="icon" id="bReload" title="Reload queue (R)" aria-label="Reload">⟳</button>
+  <button class="icon" id="bSet" title="Settings" aria-label="Settings">⚙</button>
+</header>
+<div id="count"></div>
+<main id="stack"></main>
+<nav class="actions">
+  <button id="bUndo" title="Undo (Z)" aria-label="Undo">↶</button>
+  <button id="bNo" title="Deny (←)" aria-label="Deny">✕</button>
+  <button id="bSkip" title="Skip (↑)" aria-label="Skip">↑</button>
+  <button id="bYes" title="Approve (→)" aria-label="Approve">✓</button>
+</nav>
+<div class="hint" id="hint">Swipe or use ← ↑ → · Z undo · O open on GitHub</div>
+<div id="toast" role="status"><span id="toastText"></span><button id="toastUndo">Undo</button></div>
+
+<dialog id="dSet">
+  <h2>Settings</h2>
+  <label for="sToken">GitHub token</label>
+  <input id="sToken" type="password" autocomplete="off" placeholder="github_pat_…">
+  <p class="small">Fine-grained token for this repo only: Pull requests, Issues and Contents set to Read and write.
+    <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Make one</a>.
+    It stays in this browser only. Scope it to this one repo: every Pages site on the same
+    github.io address shares this browser storage.</p>
+  <label><input id="sRemember" type="checkbox" style="width:auto"> Remember token on this device (off = forget when the tab closes)</label>
+  <label for="sRepo">Repository</label>
+  <input id="sRepo" autocomplete="off">
+  <label for="sBase">PRs into branch</label>
+  <input id="sBase" autocomplete="off">
+  <label for="sMode">Right swipe on a PR</label>
+  <select id="sMode">
+    <option value="label">Label luke-approved for a Claude team to merge</option>
+    <option value="merge">Merge (squash) and close its issue</option>
+  </select>
+  <label for="sPrFilter">Which PRs</label>
+  <select id="sPrFilter">
+    <option value="qwen">Qwen branches only (qwen/…)</option>
+    <option value="all">All open PRs into the branch</option>
+  </select>
+  <label for="sLabel">Issues with label (blank = all open)</label>
+  <input id="sLabel" autocomplete="off">
+  <label><input id="sHideTriaged" type="checkbox" style="width:auto"> Hide issues already kept (label triaged)</label>
+  <div class="row"><button class="plain" id="sCancel">Cancel</button><button class="primary" id="sSave">Save</button></div>
+</dialog>
+
+<dialog id="dNo">
+  <h2 id="noTitle">Send back</h2>
+  <div class="reasons" id="reasons"></div>
+  <label for="noText">Note for the agent (optional)</label>
+  <textarea id="noText"></textarea>
+  <div class="row" id="noRow"></div>
+  <button class="plain" id="noCancel" style="width:100%;margin-top:8px">Cancel</button>
+</dialog>
+
+<script>
+{
+// ---------------------------------------------------------------- CONFIG (tunables)
+const CONFIG = {
+  DEFAULT_REPO: "Luke-Grundy/Polar-Adventures_Extendo-Mag",
+  DEFAULT_BASE: "claude/godot-base",
+  DEFAULT_ISSUE_LABEL: "good-for-local-ai",
+  UNDO_MS: 5000,          // how long a swipe waits before it reaches GitHub
+  SWIPE_PX: 0.28,         // fraction of card width that counts as a swipe
+  MAX_FILES: 30,          // files listed per PR card
+  MAX_PATCH_LINES: 40,    // diff lines shown per file
+  MAX_PATCH_FILES: 4,     // files whose diff is previewed
+  PR_REASONS: ["run_checks fails", "Touches files outside the issue", "Not what the issue asked", "Hard to read in Godot", "Breaks the look"],
+  ISSUE_REASONS: ["Not needed any more", "Duplicate", "Too big for the local agent", "Wrong team"],
+  FOOTER: "\n\n---\n_Sent from Swipe review_",
+};
+const KEY = "swipeReview.v1";
+
+// ---------------------------------------------------------------- state
+const $ = id => document.getElementById(id);
+let S = load();
+let mode = "prs", queue = [], pending = null, lastDone = null, busy = false;
+
+function load(){
+  let s = {};
+  try { s = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch(e) {}
+  // A token that isn't remembered lives in sessionStorage only (gone when the tab closes).
+  try { if (!s.token) s.token = sessionStorage.getItem(KEY + ".token") || ""; } catch(e) {}
+  return Object.assign({token:"", repo:CONFIG.DEFAULT_REPO, base:CONFIG.DEFAULT_BASE, mode:"label",
+    prFilter:"qwen", label:CONFIG.DEFAULT_ISSUE_LABEL, hideTriaged:true, remember:true}, s);
+}
+function save(){
+  const keep = S.remember ? S : Object.assign({}, S, {token:""});
+  try { localStorage.setItem(KEY, JSON.stringify(keep)); } catch(e) {}
+  try { if (S.remember) sessionStorage.removeItem(KEY + ".token"); else sessionStorage.setItem(KEY + ".token", S.token); } catch(e) {}
+}
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+// ---------------------------------------------------------------- GitHub REST
+async function gh(path, opt = {}){
+  const r = await fetch("https://api.github.com" + path, {
+    method: opt.method || "GET",
+    headers: {"Accept":"application/vnd.github+json","Authorization":"Bearer " + S.token,"X-GitHub-Api-Version":"2022-11-28",
+      ...(opt.body ? {"Content-Type":"application/json"} : {})},
+    body: opt.body ? JSON.stringify(opt.body) : undefined,
+    keepalive: !!opt.method,   // lets a swipe flushed on tab close still reach GitHub
+  });
+  if (r.status === 204) return null;
+  const j = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((j && j.message) || ("GitHub " + r.status));
+  return j;
+}
+const R = p => `/repos/${S.repo}${p}`;
+
+// Issue numbers a PR closes: "Closes #12", "fixes #3", "resolves #4", or a qwen/issue-N branch.
+function linkedIssues(pr){
+  const out = new Set();
+  for (const m of (pr.body || "").matchAll(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)/gi)) out.add(+m[1]);
+  const b = /issue-(\d+)/.exec(pr.head.ref); if (b) out.add(+b[1]);
+  return [...out];
+}
+// Image URLs in a markdown/HTML body: screenshots the agent attached.
+function images(body){
+  const out = [];
+  for (const m of (body || "").matchAll(/!\[[^\]]*\]\((https:[^)\s]+)/g)) out.push(m[1]);
+  for (const m of (body || "").matchAll(/<img[^>]+src="(https:[^"]+)"/g)) out.push(m[1]);
+  // Only GitHub-hosted images: no tracking pixels from arbitrary hosts.
+  return [...new Set(out)].filter(u => { try { return /(^|\.)(github\.com|githubusercontent\.com)$/.test(new URL(u).hostname); } catch(e) { return false; } });
+}
+
+// ---------------------------------------------------------------- loading queues
+async function reload(){
+  if (!S.token){ showEmpty("Add your GitHub token", "Open settings (⚙) and paste a fine-grained token. It never leaves this device except to talk to GitHub."); return; }
+  showEmpty("Loading…", "");
+  try {
+    queue = mode === "prs" ? await loadPrs() : await loadIssues();
+    render();
+  } catch(e){ showEmpty("Couldn't load", esc(e.message)); }
+}
+async function loadPrs(){
+  const prs = await gh(R(`/pulls?state=open&base=${encodeURIComponent(S.base)}&per_page=50&sort=created&direction=asc`));
+  return prs.filter(p => S.prFilter === "all" || p.head.ref.startsWith("qwen/")).map(p => ({kind:"pr", n:p.number, pr:p, detail:null}));
+}
+async function loadIssues(){
+  const lab = S.label ? `&labels=${encodeURIComponent(S.label)}` : "";
+  const items = await gh(R(`/issues?state=open&per_page=100&sort=created&direction=asc${lab}`));
+  return items.filter(i => !i.pull_request && !(S.hideTriaged && i.labels.some(l => l.name === "triaged")))
+              .map(i => ({kind:"issue", n:i.number, issue:i}));
+}
+// PR detail (files, checks, mergeable) is fetched lazily for the top two cards.
+async function detail(item){
+  if (item.kind !== "pr" || item.detail) return;
+  item.detail = "loading";
+  try {
+    const [full, files] = await Promise.all([gh(R(`/pulls/${item.n}`)), gh(R(`/pulls/${item.n}/files?per_page=100`))]);
+    let checks = null;
+    try {
+      const c = await gh(R(`/commits/${full.head.sha}/check-runs?per_page=50`));
+      const runs = c.check_runs || [];
+      checks = runs.length ? {total:runs.length, fail:runs.filter(r => ["failure","timed_out","cancelled"].includes(r.conclusion)).length,
+        pending:runs.filter(r => r.status !== "completed").length} : null;
+    } catch(e) {}
+    item.detail = {full, files, checks};
+  } catch(e){ item.detail = {error:e.message}; }
+  if (queue.indexOf(item) < 2) render();
+}
+
+// ---------------------------------------------------------------- rendering
+function showEmpty(title, text){
+  $("stack").innerHTML = `<div class="empty"><b>${esc(title)}</b><div>${text}</div></div>`;
+  $("count").textContent = "";
+}
+function render(){
+  const st = $("stack");
+  if (!queue.length){
+    showEmpty(mode === "prs" ? "No PRs waiting" : "Inbox zero",
+      mode === "prs" ? "Nothing from the agent needs you right now. Pull ⟳ later." : "Every issue here has been triaged.");
+    return;
+  }
+  $("count").textContent = `${queue.length} ${mode === "prs" ? "PR" : "issue"}${queue.length > 1 ? "s" : ""} waiting · ` +
+    (mode === "prs" ? (S.mode === "merge" ? "→ merges" : "→ labels approved") : "→ keep · ← close");
+  st.innerHTML = queue.slice(0, 2).reverse().map((it, i, a) => cardHtml(it, i < a.length - 1)).join("");
+  queue.slice(0, 2).forEach(detail);
+  bindDrag(st.querySelector(".card:not(.back)"));
+}
+function cardHtml(it, back){
+  const inner = it.kind === "pr" ? prHtml(it) : issueHtml(it);
+  return `<article class="card${back ? " back" : ""}" data-n="${it.n}">
+    <div class="stamp yes">${it.kind === "pr" ? (S.mode === "merge" ? "MERGE" : "APPROVE") : "KEEP"}</div>
+    <div class="stamp no">${it.kind === "pr" ? "NOPE" : "CLOSE"}</div><div class="stamp skip">SKIP</div>
+    <div class="body">${inner}</div></article>`;
+}
+function prHtml(it){
+  const p = it.pr, d = it.detail && it.detail !== "loading" ? it.detail : null;
+  const iss = linkedIssues(p);
+  let chips = `<span class="chip">${esc(p.head.ref)}</span>` + iss.map(n => `<span class="chip">closes #${n}</span>`).join("");
+  if (p.draft) chips += `<span class="chip warn">draft</span>`;
+  let body = "";
+  if (!d) body = `<p class="small">Loading files…</p>`;
+  else if (d.error) body = `<p class="small">Couldn't load detail: ${esc(d.error)}</p>`;
+  else {
+    const f = d.full;
+    if (d.checks) chips += d.checks.fail ? `<span class="chip bad">${d.checks.fail} check${d.checks.fail > 1 ? "s" : ""} failing</span>`
+      : d.checks.pending ? `<span class="chip warn">checks running</span>` : `<span class="chip ok">checks pass</span>`;
+    if (f.mergeable === false) chips += `<span class="chip bad">merge conflict</span>`;
+    const shots = images(f.body);
+    body = `<div class="stats"><span>${f.changed_files} file${f.changed_files === 1 ? "" : "s"}</span><span class="add">+${f.additions}</span><span class="del">−${f.deletions}</span></div>` +
+      (shots.length ? `<h3>Screenshots</h3><div class="shots">${shots.map(u => `<img src="${esc(u)}" alt="Screenshot" loading="lazy">`).join("")}</div>` : "") +
+      `<h3>Files</h3><ul class="files">${d.files.slice(0, CONFIG.MAX_FILES).map(x =>
+        `<li><span>${esc(x.filename)}</span><span class="add">+${x.additions}</span><span class="del">−${x.deletions}</span></li>`).join("")}</ul>` +
+      (d.files.length > CONFIG.MAX_FILES ? `<p class="small">…and ${d.files.length - CONFIG.MAX_FILES} more</p>` : "") +
+      `<h3>Diff preview</h3>` + d.files.filter(x => x.patch).slice(0, CONFIG.MAX_PATCH_FILES).map(x => {
+        const lines = x.patch.split("\n"), cut = lines.length > CONFIG.MAX_PATCH_LINES;
+        return `<div class="small">${esc(x.filename)}</div><pre>${lines.slice(0, CONFIG.MAX_PATCH_LINES).map(l =>
+          `<span class="${l[0] === "+" ? "a" : l[0] === "-" ? "d" : l.startsWith("@@") ? "h" : ""}">${esc(l)}</span>`).join("\n")}${cut ? "\n…" : ""}</pre>`;
+      }).join("") +
+      (f.body ? `<h3>Description</h3><div class="desc">${esc(f.body.slice(0, 1500))}</div>` : "");
+  }
+  return `<div class="meta"><span>#${p.number}</span><span>by ${esc(p.user.login)}</span><span>${new Date(p.created_at).toLocaleString()}</span></div>
+    <h2>${esc(p.title)}</h2><div class="chips">${chips}</div>${body}
+    <p class="small"><a href="${esc(p.html_url)}" target="_blank" rel="noopener">Open on GitHub</a></p>`;
+}
+function issueHtml(it){
+  const i = it.issue;
+  return `<div class="meta"><span>#${i.number}</span><span>by ${esc(i.user.login)}</span><span>${new Date(i.created_at).toLocaleDateString()}</span></div>
+    <h2>${esc(i.title)}</h2><div class="chips">${i.labels.map(l => `<span class="chip">${esc(l.name)}</span>`).join("")}</div>
+    <div class="desc">${esc((i.body || "").slice(0, 2500))}</div>
+    <p class="small"><a href="${esc(i.html_url)}" target="_blank" rel="noopener">Open on GitHub</a></p>`;
+}
+
+// ---------------------------------------------------------------- swiping (touch + mouse via pointer events)
+function bindDrag(card){
+  if (!card) return;
+  let x0 = 0, y0 = 0, dx = 0, dy = 0, drag = false, axis = null;
+  const stamps = {yes:card.querySelector(".stamp.yes"), no:card.querySelector(".stamp.no"), skip:card.querySelector(".stamp.skip")};
+  card.addEventListener("pointerdown", e => {
+    if (e.target.closest("a,.shots,pre")) return;   // let links, screenshot strip and diffs scroll sideways
+    drag = true; axis = null; x0 = e.clientX; y0 = e.clientY; dx = dy = 0; card.style.transition = "none";
+  });
+  card.addEventListener("pointermove", e => {
+    if (!drag) return;
+    dx = e.clientX - x0; dy = e.clientY - y0;
+    if (!axis && Math.hypot(dx, dy) > 10){
+      axis = Math.abs(dx) > Math.abs(dy) ? "x" : (dy < 0 && card.querySelector(".body").scrollTop <= 0 ? "y" : "scroll");
+      if (axis !== "scroll") card.setPointerCapture(e.pointerId);
+    }
+    if (axis === "scroll" || !axis) return;
+    if (axis === "y" && dy > 0) dy = 0;
+    const tx = axis === "x" ? dx : 0, ty = axis === "y" ? dy : 0;
+    card.style.transform = `translate(${tx}px,${ty}px) rotate(${tx / 20}deg)`;
+    const w = card.offsetWidth * CONFIG.SWIPE_PX;
+    stamps.yes.style.opacity = Math.max(0, tx / w); stamps.no.style.opacity = Math.max(0, -tx / w);
+    stamps.skip.style.opacity = Math.max(0, -ty / w);
+  });
+  const end = () => {
+    if (!drag) return; drag = false;
+    const w = card.offsetWidth * CONFIG.SWIPE_PX;
+    if (axis === "x" && Math.abs(dx) > w) decide(dx > 0 ? "yes" : "no");
+    else if (axis === "y" && -dy > w) decide("skip");
+    else { card.style.transition = "transform .2s"; card.style.transform = ""; Object.values(stamps).forEach(s => s.style.opacity = 0); }
+  };
+  card.addEventListener("pointerup", end); card.addEventListener("pointercancel", end);
+}
+function flyOut(dir){
+  const card = $("stack").querySelector(".card:not(.back)"); if (!card) return;
+  const s = card.querySelector(`.stamp.${dir}`); if (s) s.style.opacity = 1;
+  card.style.transition = "transform .25s ease-in";
+  card.style.transform = dir === "skip" ? "translateY(-120%)" : `translateX(${dir === "yes" ? 140 : -140}%) rotate(${dir === "yes" ? 20 : -20}deg)`;
+}
+
+// ---------------------------------------------------------------- decisions
+function decide(dir){
+  if (busy || !queue.length) return;
+  const it = queue[0];
+  if (dir === "skip"){ flyOut("skip"); setTimeout(() => { queue.push(queue.shift()); render(); }, 220); return; }
+  if (dir === "no"){ askNo(it); return; }
+  if (it.kind === "pr" && S.mode === "merge"){
+    const d = it.detail && it.detail.full;
+    const why = !d ? "is still loading" : d.mergeable === false ? "has a merge conflict" : d.mergeable == null ? "is still being checked by GitHub"
+      : it.detail.checks && it.detail.checks.fail ? "has failing checks" : "";
+    if (why){ snap(); toast(`#${it.n} ${why}. Send it back or try again.`, false); return; }
+  }
+  const label = it.kind === "issue" ? `Kept #${it.n}` : S.mode === "merge" ? `Merging #${it.n}` : `Approved #${it.n}`;
+  commit(it, "yes", {}, label);
+}
+function snap(){ const c = $("stack").querySelector(".card:not(.back)"); if (c){ c.style.transition = "transform .2s"; c.style.transform = ""; c.querySelectorAll(".stamp").forEach(s => s.style.opacity = 0); } }
+
+// Left swipe opens a sheet: pick reasons, then send back (keep open) or close.
+function askNo(it){
+  const reasons = it.kind === "pr" ? CONFIG.PR_REASONS : CONFIG.ISSUE_REASONS;
+  $("noTitle").textContent = it.kind === "pr" ? `Deny PR #${it.n}` : `Close issue #${it.n}?`;
+  $("reasons").innerHTML = reasons.map(r => `<button aria-pressed="false">${esc(r)}</button>`).join("");
+  $("reasons").querySelectorAll("button").forEach(b => b.onclick = () => b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true"));
+  $("noText").value = "";
+  $("noRow").innerHTML = it.kind === "pr"
+    ? `<button class="primary" data-a="back">Send back (keep open)</button><button class="danger" data-a="close">Close PR</button>`
+    : `<button class="danger" data-a="close">Close as not planned</button>`;
+  $("noRow").querySelectorAll("button").forEach(b => b.onclick = () => {
+    const picked = [...$("reasons").querySelectorAll("[aria-pressed=true]")].map(x => x.textContent);
+    const note = $("noText").value.trim();
+    $("dNo").close();
+    commit(it, b.dataset.a, {picked, note}, `${b.dataset.a === "back" ? "Sent back" : "Closing"} #${it.n}`);
+  });
+  $("noCancel").onclick = () => { $("dNo").close(); snap(); };
+  $("dNo").showModal();
+}
+
+// Every action waits UNDO_MS in `pending` so Undo just drops it; nothing hits GitHub before then.
+function commit(it, action, extra, label){
+  flush();
+  flyOut(action === "yes" ? "yes" : "no");
+  setTimeout(() => {
+    queue.shift();
+    pending = {it, action, extra, timer:setTimeout(run, CONFIG.UNDO_MS)};
+    render(); toast(label, true);
+  }, 220);
+}
+function undo(){
+  if (pending){ clearTimeout(pending.timer); queue.unshift(pending.it); pending = null; hideToast(); render(); return; }
+  if (lastDone && lastDone.undo){ const l = lastDone; lastDone = null; l.undo().then(() => { queue.unshift(l.it); render(); toast(`Undid #${l.it.n}`, false); })
+    .catch(e => toast("Undo failed: " + e.message, false)); return; }
+  toast(lastDone ? "That one can't be undone (already merged)" : "Nothing to undo", false);
+}
+function flush(){ if (pending){ clearTimeout(pending.timer); run(); } }
+async function run(){
+  const p = pending; if (!p) return; pending = null; hideToast();
+  try { lastDone = {it:p.it, undo: await act(p.it, p.action, p.extra)}; }
+  catch(e){ queue.unshift(p.it); render(); toast(`#${p.it.n} failed: ${e.message}`, false); }
+}
+function reasonText(x){
+  return [x.picked.length ? x.picked.map(r => "- " + r).join("\n") : "", x.note].filter(Boolean).join("\n\n");
+}
+// Talks to GitHub. Returns an undo function where GitHub allows one (merges can't be undone).
+async function act(it, action, x){
+  const n = it.n;
+  const comment = text => gh(R(`/issues/${n}/comments`), {method:"POST", body:{body:text + CONFIG.FOOTER}});
+  const unComment = c => c && c.id ? gh(R(`/issues/comments/${c.id}`), {method:"DELETE"}) : null;
+  if (it.kind === "issue"){
+    if (action === "yes"){
+      await gh(R(`/issues/${n}/labels`), {method:"POST", body:{labels:["triaged"]}});
+      return () => gh(R(`/issues/${n}/labels/triaged`), {method:"DELETE"});
+    }
+    const why = reasonText(x);
+    const c = why ? await comment("Closed in triage:\n" + why) : null;
+    await gh(R(`/issues/${n}`), {method:"PATCH", body:{state:"closed", state_reason:"not_planned"}});
+    return async () => { await gh(R(`/issues/${n}`), {method:"PATCH", body:{state:"open"}}); await unComment(c); };
+  }
+  if (action === "yes" && S.mode === "merge"){
+    await gh(R(`/pulls/${n}/merge`), {method:"PUT", body:{merge_method:"squash", commit_title:`${it.pr.title} (#${n})`}});
+    // GitHub only auto-closes "Closes #N" on the default branch, so close linked issues by hand.
+    for (const i of linkedIssues(it.pr)){
+      try {
+        await gh(R(`/issues/${i}/comments`), {method:"POST", body:{body:`Done in #${n}, merged into \`${S.base}\`.` + CONFIG.FOOTER}});
+        await gh(R(`/issues/${i}`), {method:"PATCH", body:{state:"closed", state_reason:"completed"}});
+      } catch(e) {}
+    }
+    return null;
+  }
+  if (action === "yes"){
+    await gh(R(`/issues/${n}/labels`), {method:"POST", body:{labels:["luke-approved"]}});
+    const c = await comment("Approved by Luke in Swipe review. Ready for a peer review and merge.");
+    return async () => { await gh(R(`/issues/${n}/labels/luke-approved`), {method:"DELETE"}); await unComment(c); };
+  }
+  const why = reasonText(x);
+  if (action === "back"){
+    const c = await comment("Changes requested:\n" + (why || "- See the diff.") + "\n\nPlease push a fix to this branch.");
+    await gh(R(`/issues/${n}/labels`), {method:"POST", body:{labels:["changes-requested"]}});
+    return async () => { await gh(R(`/issues/${n}/labels/changes-requested`), {method:"DELETE"}); await unComment(c); };
+  }
+  const c = why ? await comment("Closed:\n" + why) : null;
+  await gh(R(`/pulls/${n}`), {method:"PATCH", body:{state:"closed"}});
+  return async () => { await gh(R(`/pulls/${n}`), {method:"PATCH", body:{state:"open"}}); await unComment(c); };
+}
+
+// ---------------------------------------------------------------- toast
+let toastTimer = null;
+function toast(text, canUndo){
+  $("toastText").textContent = text; $("toastUndo").style.display = canUndo ? "" : "none";
+  $("toast").style.display = "flex"; clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, canUndo ? CONFIG.UNDO_MS : 3500);
+}
+function hideToast(){ $("toast").style.display = "none"; }
+
+// ---------------------------------------------------------------- settings
+function openSettings(){
+  $("sToken").value = S.token; $("sRepo").value = S.repo; $("sBase").value = S.base; $("sMode").value = S.mode;
+  $("sPrFilter").value = S.prFilter; $("sLabel").value = S.label; $("sHideTriaged").checked = S.hideTriaged; $("sRemember").checked = S.remember;
+  $("dSet").showModal();
+}
+$("sSave").onclick = () => {
+  Object.assign(S, {token:$("sToken").value.trim(), repo:$("sRepo").value.trim() || CONFIG.DEFAULT_REPO, base:$("sBase").value.trim() || CONFIG.DEFAULT_BASE,
+    mode:$("sMode").value, prFilter:$("sPrFilter").value, label:$("sLabel").value.trim(), hideTriaged:$("sHideTriaged").checked, remember:$("sRemember").checked});
+  save(); $("dSet").close(); reload();
+};
+$("sCancel").onclick = () => $("dSet").close();
+
+// ---------------------------------------------------------------- controls: buttons, keys, gamepad
+function setMode(m){
+  flush(); mode = m; $("tPrs").setAttribute("aria-pressed", m === "prs"); $("tIss").setAttribute("aria-pressed", m === "issues");
+  try { location.hash = m === "prs" ? "" : "issues"; } catch(e) {}
+  reload();
+}
+$("tPrs").onclick = () => setMode("prs"); $("tIss").onclick = () => setMode("issues");
+$("bReload").onclick = () => { flush(); reload(); }; $("bSet").onclick = openSettings;
+$("bYes").onclick = () => decide("yes"); $("bNo").onclick = () => decide("no"); $("bSkip").onclick = () => decide("skip");
+$("bUndo").onclick = undo; $("toastUndo").onclick = undo;
+const openTop = () => { const it = queue[0]; if (it) window.open((it.pr || it.issue).html_url, "_blank", "noopener"); };
+document.addEventListener("keydown", e => {
+  if (document.querySelector("dialog[open]") || e.target.matches("input,textarea,select")) return;
+  const k = e.key.toLowerCase();
+  if (k === "arrowright" || k === "d") decide("yes");
+  else if (k === "arrowleft" || k === "a") decide("no");
+  else if (k === "arrowup" || k === "w") decide("skip");
+  else if (k === "z" || k === "backspace") undo();
+  else if (k === "o" || k === "enter") openTop();
+  else if (k === "r") { flush(); reload(); }
+  else if (k === "tab" && !e.shiftKey && e.target === document.body) { e.preventDefault(); setMode(mode === "prs" ? "issues" : "prs"); }
+  else if (k === "arrowdown" || k === "s") { const b = $("stack").querySelector(".card:not(.back) .body"); if (b) b.scrollBy({top:120}); }
+  else return;
+  e.preventDefault();
+});
+// Gamepad (Linux handhelds): D-pad/stick left-right = deny/approve, up = skip, down = scroll,
+// A = approve, B = deny, X = undo, Y = open on GitHub, shoulders = switch queue. Standard mapping.
+const pad = {held:{}};
+function pollPad(){
+  const gp = [...(navigator.getGamepads ? navigator.getGamepads() : [])].find(Boolean);
+  if (gp && !document.querySelector("dialog[open]")){
+    const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0, btn = i => gp.buttons[i] && gp.buttons[i].pressed;
+    const map = {right: btn(15) || ax > .7 || btn(0), left: btn(14) || ax < -.7 || btn(1), up: btn(12) || ay < -.7,
+      down: btn(13) || ay > .7, undo: btn(2), open: btn(3), lb: btn(4), rb: btn(5)};
+    for (const [k, v] of Object.entries(map)){
+      if (v && !pad.held[k]){
+        if (k === "right") decide("yes"); else if (k === "left") decide("no"); else if (k === "up") decide("skip");
+        else if (k === "undo") undo(); else if (k === "open") openTop(); else if (k === "lb") setMode("prs"); else if (k === "rb") setMode("issues");
+      }
+      if (k === "down" && v){ const b = $("stack").querySelector(".card:not(.back) .body"); if (b) b.scrollBy({top:12}); }
+      pad.held[k] = v;
+    }
+  }
+  requestAnimationFrame(pollPad);
+}
+window.addEventListener("gamepadconnected", () => { $("hint").textContent = "Pad: D-pad ← → or B / A · ↑ skip · X undo · Y open · LB/RB queue"; });
+requestAnimationFrame(pollPad);
+window.addEventListener("beforeunload", flush);
+document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); });
+
+// ---------------------------------------------------------------- start
+if (location.hash === "#issues") setMode("issues"); else reload();
+if (!S.token) openSettings();
+}
+</script>
+</body>
+</html>

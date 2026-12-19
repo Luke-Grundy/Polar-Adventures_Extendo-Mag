@@ -1,0 +1,29 @@
+# Publishes tools/swipe/ (the Swipe review page) to GitHub Pages so it opens on any phone or
+# handheld browser. One-time setup: repo Settings > Pages > Source = "GitHub Actions".
+name: Publish Swipe review
+on:
+  push:
+    branches: [main, claude/godot-base]
+    paths: ["tools/swipe/**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: tools/swipe
+      - id: deploy
+        uses: actions/deploy-pages@v4
