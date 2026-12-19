@@ -12,7 +12,9 @@ extends Node2D
 ## backwards, and the rocket's flight path rides on the crash site as it turns (it may go round
 ## the back). Clicking any other planet on the SYSTEM stage flies to that planet's orbit to look
 ## at it; only the beacon planet goes on to the PLANET stage.
-## Lives inside a 400x300 SubViewport. Talks to the report through signals only.
+## Lives inside a SubViewport: 400x300 by default, the full 640x480 window in the incident
+## report (Luke, Dec 19). Space stages fill `screen_size`; the REGION and SITE maps keep their
+## 1:1 400x300 frame and sit in the middle (map_offset()). Talks to the report through signals only.
 ## Saved in map_screen.tscn: Content (planets and maps, rebuilt per stage) and Labels (drawn
 ## markers and text). Screen effects (map grid) are not an overlay:
 ## they live in the wall screen's material (hologram_texture.gdshader), set through
@@ -26,8 +28,8 @@ signal region_selected(region: RegionInfo)
 
 enum Stage { SYSTEM, ORBIT, PLANET, REGION, SITE }
 
+## The maps' own frame (REGION and SITE are drawn 1:1 for it). The screen can be bigger.
 const SIZE := Vector2(400, 300)
-const CENTER := Vector2(200, 150)
 const AMBER := Color("f2d16b")
 const LIGHT := Color(0.921569, 0.882353, 0.823529)
 const POLAR_SCALE := 288.0 / PolarTerrain.IMAGE_SIZE
@@ -36,6 +38,12 @@ const SITE_SCALE := 0.625  # trail map 640x400 -> 400x250
 const SITE_ORIGIN := Vector2(0, 25)
 
 # --- tuning (edit in the Inspector on the MapScreen node) ---------------------------------------
+
+@export_group("Screen")
+## Size of the screen in px (its SubViewport). Space stages fill it; the maps stay 1:1 in the
+## middle. The incident report sets it when it switches between full screen and report view.
+@export var screen_size := SIZE:
+	set = set_screen_size
 
 @export_group("Look")
 ## Faint backing so the hologram reads as a surface; the room shows through (map stages).
@@ -131,6 +139,8 @@ var _press_moved := 0.0
 var _starfield: Starfield     # sky behind the space stages (SYSTEM, ORBIT, PLANET)
 var _content: Node2D
 var _labels: Node2D
+## The last grid set on the screen material: [cell, map-frame offset, opacity] (_set_grid).
+var _grid := []
 ## The wall screen's material (hologram_texture.gdshader); the incident report sets it.
 ## Grid and static are uniforms on it. Null = no screen effects (e.g. the scene run alone).
 var screen_material: ShaderMaterial
@@ -156,14 +166,46 @@ func _ready() -> void:
 	VisualTuning.attach(self, &"map_screen")   # Settings > Visuals sliders
 	_starfield = get_node_or_null(^"Starfield")
 	if _starfield:
-		_starfield.size = SIZE
-		_starfield.screen_center = CENTER
+		_starfield.size = screen_size
+		_starfield.screen_center = screen_center()
 		_starfield.set_sky_seed(system_seed)
 	_content = $Content
 	_labels = $Labels
 	reroll()
 	_labels.draw.connect(_draw_labels)
 	_show_stage(Stage.SYSTEM)
+
+
+## Resizes the screen live: the space camera re-centres and the maps move to the middle.
+## Nothing is scaled, so pixels stay true size.
+func set_screen_size(value: Vector2) -> void:
+	screen_size = value
+	if not is_node_ready():
+		return
+	if _starfield:
+		_starfield.size = screen_size
+		_starfield.screen_center = screen_center()
+	if _orbit_view:
+		_orbit_view.screen_center = screen_center()
+	_place_content()
+	_apply_grid()
+	queue_redraw()
+
+
+## The middle of the screen, on a whole pixel (where the space camera looks).
+func screen_center() -> Vector2:
+	return (screen_size / 2.0).floor()
+
+
+## Where the 400x300 map frame sits on a bigger screen (zero on a 400x300 screen).
+func map_offset() -> Vector2:
+	return ((screen_size - SIZE) / 2.0).floor().max(Vector2.ZERO)
+
+
+## Map stages draw in the map frame: Content moves with it. Space stages use screen pixels.
+func _place_content() -> void:
+	if _content:
+		_content.position = map_offset() if stage >= Stage.REGION else Vector2.ZERO
 
 
 func _process(delta: float) -> void:
@@ -223,7 +265,7 @@ func _planet_drag(event: InputEvent) -> bool:
 
 func _draw() -> void:
 	# faint backing so the hologram reads as a surface; the room shows through
-	draw_rect(Rect2(Vector2.ZERO, SIZE), space_backing_color if stage <= Stage.PLANET else backing_color)
+	draw_rect(Rect2(Vector2.ZERO, screen_size), space_backing_color if stage <= Stage.PLANET else backing_color)
 	if not _starfield_shown():
 		for s in _stars:
 			draw_rect(Rect2(s, Vector2.ONE), star_color)
@@ -407,6 +449,7 @@ func _show_stage(next: Stage) -> void:
 			_build_region()
 		Stage.SITE:
 			_build_site()
+	_place_content()
 	if _starfield:
 		_starfield.visible = _starfield_shown()
 	queue_redraw()
@@ -424,7 +467,7 @@ func _build_space(pose: StringName) -> void:
 	_set_grid(space_grid_cell, Vector2.ZERO, space_grid_opacity if pose == &"overview" else 0.0)
 	_orbit_view = OrbitView.new()
 	_orbit_view.name = "OrbitView"
-	_orbit_view.screen_center = CENTER
+	_orbit_view.screen_center = screen_center()
 	_orbit_view.orbit_squash = orbit_squash
 	_orbit_view.star_world_diameter = star_diameter
 	_orbit_view.approach_diameter = planet_diameter
@@ -528,7 +571,7 @@ func _click(pos: Vector2) -> void:
 			if focus == planet and pos.distance_to(_orbit_view.home_position()) < _orbit_view.home_radius() + 4:
 				refine()
 		Stage.PLANET:
-			if pos.distance_to(CENTER) < planet_diameter * 0.5:
+			if pos.distance_to(screen_center()) < planet_diameter * 0.5:
 				refine()
 		Stage.REGION:
 			# click a region to pick it; click the picked one again (or REFINE) to go in
@@ -597,8 +640,8 @@ func _draw_labels() -> void:
 				_labels.draw_string(font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, screen_font_size, AMBER if chosen else LIGHT)
 			var cell := 64.0 * POLAR_SCALE
 			for i in 8:
-				_labels.draw_string(font, POLAR_ORIGIN + Vector2(i * cell + 2, 10), GridRef.column_name(i), HORIZONTAL_ALIGNMENT_LEFT, -1, screen_font_size, Color(AMBER, 0.8))
-				_labels.draw_string(font, POLAR_ORIGIN + Vector2(-12, i * cell + 12), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, screen_font_size, Color(AMBER, 0.8))
+				_labels.draw_string(font, map_offset() + POLAR_ORIGIN + Vector2(i * cell + 2, 10), GridRef.column_name(i), HORIZONTAL_ALIGNMENT_LEFT, -1, screen_font_size, Color(AMBER, 0.8))
+				_labels.draw_string(font, map_offset() + POLAR_ORIGIN + Vector2(-12, i * cell + 12), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, screen_font_size, Color(AMBER, 0.8))
 			_header("NORTH POLE  //  TOP-DOWN  //  %d %s" % [planet.regions.size(), "REGION" if planet.regions.size() == 1 else "REGIONS"])
 		Stage.SITE:
 			_draw_site(font)
@@ -607,9 +650,9 @@ func _draw_labels() -> void:
 func _draw_site(font: Font) -> void:
 	var cell := GridRef.CELL * SITE_SCALE
 	for i in 16:
-		_labels.draw_string(font, SITE_ORIGIN + Vector2(i * cell + 2, 9), GridRef.column_name(i), HORIZONTAL_ALIGNMENT_LEFT, -1, screen_font_size, Color(AMBER, 0.8))
+		_labels.draw_string(font, map_offset() + SITE_ORIGIN + Vector2(i * cell + 2, 9), GridRef.column_name(i), HORIZONTAL_ALIGNMENT_LEFT, -1, screen_font_size, Color(AMBER, 0.8))
 	for i in 10:
-		_labels.draw_string(font, SITE_ORIGIN + Vector2(2, i * cell + 18), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, screen_font_size, Color(AMBER, 0.8))
+		_labels.draw_string(font, map_offset() + SITE_ORIGIN + Vector2(2, i * cell + 18), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, screen_font_size, Color(AMBER, 0.8))
 	# routes are unknown from orbit: only crash sites and point-of-interest icons show
 	for landmark in trail_map.landmarks:
 		var p := _site_to_screen(landmark.map_position)
@@ -644,15 +687,15 @@ func _heading() -> Font:
 func _side_label(font: Font, font_size: int, pos: Vector2, r: float, dy: float, text: String, color: Color) -> void:
 	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	var x := pos.x + r + 3
-	if x + width > SIZE.x - 2:
+	if x + width > screen_size.x - 2:
 		x = pos.x - r - 3 - width
 	_labels.draw_string(font, Vector2(roundf(x), roundf(pos.y + dy)), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
 
 
 func _header(text: String) -> void:
 	text = text.replace("  //  ", " // ")   # the heading font is wide: single spaces
-	_labels.draw_rect(Rect2(0, 0, SIZE.x, 13), Color(0.1, 0.3, 0.5, 0.5))
-	_labels.draw_string(_heading(), Vector2(4, 11), text, HORIZONTAL_ALIGNMENT_LEFT, int(SIZE.x) - 8, heading_font_size, AMBER)
+	_labels.draw_rect(Rect2(0, 0, screen_size.x, 13), Color(0.1, 0.3, 0.5, 0.5))
+	_labels.draw_string(_heading(), Vector2(4, 11), text, HORIZONTAL_ALIGNMENT_LEFT, int(screen_size.x) - 8, heading_font_size, AMBER)
 
 
 ## The region that carries the distress beacon (the planet's first): the PLANET stage turns to
@@ -665,7 +708,7 @@ func _beacon_region() -> RegionInfo:
 func _region_outline_on_screen(r: RegionInfo) -> PackedVector2Array:
 	var out := PolarTerrain.region_outline(r, _beacon_region().lon)
 	for i in out.size():
-		out[i] = POLAR_ORIGIN + out[i] * POLAR_SCALE
+		out[i] = map_offset() + POLAR_ORIGIN + out[i] * POLAR_SCALE
 	return out
 
 
@@ -705,17 +748,24 @@ func _top_left(points: PackedVector2Array) -> Vector2:
 
 
 func _site_to_screen(map_pos: Vector2) -> Vector2:
-	return SITE_ORIGIN + map_pos * SITE_SCALE
+	return map_offset() + SITE_ORIGIN + map_pos * SITE_SCALE
 
 
 # --- screen effects (uniforms on the wall screen's material) -------------------------------------
 
+## [param grid_offset] is in map-frame px (the map stages' origin); kept so a resize can move it.
 func _set_grid(cell: float, grid_offset := Vector2.ZERO, opacity := 1.0) -> void:
-	if screen_material == null:
+	_grid = [cell, grid_offset, opacity]
+	_apply_grid()
+
+
+func _apply_grid() -> void:
+	if screen_material == null or _grid.is_empty():
 		return
-	screen_material.set_shader_parameter("grid_cell", cell)
-	screen_material.set_shader_parameter("grid_offset", grid_offset)
-	screen_material.set_shader_parameter("grid_opacity", opacity)
+	screen_material.set_shader_parameter("size_px", screen_size)
+	screen_material.set_shader_parameter("grid_cell", _grid[0])
+	screen_material.set_shader_parameter("grid_offset", _grid[1] + (map_offset() if stage >= Stage.REGION else Vector2.ZERO))
+	screen_material.set_shader_parameter("grid_opacity", _grid[2])
 
 
 func _blink(rate := 2.0) -> bool:
@@ -742,7 +792,7 @@ func _lonlat_text(lon: float, lat: float) -> String:
 func build_default_nodes() -> void:
 	var sky := Starfield.new()
 	sky.name = "Starfield"
-	sky.size = SIZE
+	sky.size = screen_size
 	add_child(sky)
 	for holder in ["Content", "Labels"]:
 		var n := Node2D.new()

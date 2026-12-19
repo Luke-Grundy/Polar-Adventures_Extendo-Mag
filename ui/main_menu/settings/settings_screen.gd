@@ -4,16 +4,32 @@ extends Control
 ## straight to Settings, which saves to user://settings.cfg and applies the change at once.
 ## Opened from the main menu and from the pause menus; emits `back_requested` to close
 ## (BACK button or Esc).
+##
+## Docked (Luke, Dec 17): the incident report also holds this same scene as its form panel's
+## SETTINGS tab, with `docked` on. Then there is no shade, no preview panel and no BACK: the
+## live wall screen beside it is the preview, and hover text goes out through `info_shown`.
 
 signal back_requested
+## A setting was hovered or focused: its name and description (the docked tab shows them in
+## the incident report's console line; the full screen uses its preview panel).
+signal info_shown(title: String, text: String)
 
 const HOLO := Color(0.55, 0.9, 1.0)
+## First item of every "seed driven or pick one" list.
+const SEED_ITEM := "Seed driven"
 
 @export_group("Layout")
 ## The settings panel's rectangle on the 640x480 screen (left half).
 @export var panel_rect := Rect2(8, 8, 312, 464)
 ## The hover preview panel's rectangle (right half; SettingsPreview).
 @export var preview_rect := Rect2(328, 8, 304, 464)
+
+@export_group("Docked (incident report tab)")
+## On: fill the parent instead of the screen (no shade, preview panel, title or BACK), open on
+## the Visuals tab, and don't take Esc. The incident report's SETTINGS tab turns this on.
+@export var docked := false
+## Width of the row captions while docked (the tab is narrower than the full screen).
+@export var docked_label_width := 60
 
 ## What hovering each option control shows in the preview panel: [title, description, preview
 ## kind] (kinds in settings_preview.gd). Sliders take theirs from VisualTuning.TUNERS.
@@ -22,13 +38,11 @@ const OPTION_INFO := {
 	"WindowScale": ["Window size", "Whole-number scale of the 640x480 game, so every pixel stays square.", &""],
 	"VSync": ["VSync", "Wait for the monitor's refresh: no tearing, slightly more input delay.", &""],
 	"MaxFps": ["Frame cap", "Highest frame rate the game will draw. Lower saves power.", &""],
-	"SunFlareMode": ["Sun flare", "Seed driven: every solar system rolls its own lens flare shape. Pick shape: always the one below.", &"orbit"],
-	"SunFlareShape": ["Flare shape", "The lens flare shape used when Sun flare is set to Pick shape.", &"orbit"],
+	"SunFlare": ["Sun flare", "Seed driven: every solar system rolls its own lens flare shape. Pick a shape to always use it.", &"orbit"],
 	"SunSpots": ["Sun spots", "Dark spots drifting across the sun's surface (original Pixel Planets effect).", &"system"],
 	"SunBlobs": ["Sun glow", "Soft glowing blobs round the sun (original Pixel Planets effect).", &"system"],
 	"SunStorms": ["Sun storms", "Storm flares curling off the sun's rim (original Pixel Planets effect).", &"system"],
-	"StarfieldMode": ["Stars", "Seed driven: every solar system rolls its own star sky. Pick style: always the style below.", &"stars"],
-	"StarfieldStyle": ["Star style", "The star sky used when Stars is set to Pick style.", &"stars"],
+	"StarSky": ["Stars", "Seed driven: every solar system rolls its own star sky. Pick a style to always use it.", &"stars"],
 	"PlanetLightMode": ["Planet light", "Real sun: planets are lit from where the sun really is, with phases and night sides.", &"lighting"],
 	"PlanetRimLight": ["Eclipse rim", "A glowing edge when the sun is behind a planet, and the sun's corona round it in an eclipse.", &"lighting"],
 	"TravelCamera": ["Driving camera", "Camera while the rover drives: Micro is close, Macro is wide.", &""],
@@ -72,6 +86,8 @@ func _ready() -> void:
 		return
 	_fill_options()
 	_build_tuner_rows()
+	if docked:
+		_dock()
 	_refresh()
 	_hook_option_hovers()
 	_hook_visual_pages()
@@ -79,13 +95,11 @@ func _ready() -> void:
 	%WindowScale.item_selected.connect(func(i): _write(&"window_scale", _settings.WINDOW_SCALES[i]))
 	%VSync.toggled.connect(func(on): _write(&"vsync", on))
 	%MaxFps.item_selected.connect(func(i): _write(&"max_fps", _settings.FPS_CAPS[i]))
-	%SunFlareMode.item_selected.connect(func(i): _write(&"sun_flare_mode", i))
-	%SunFlareShape.item_selected.connect(func(i): _write(&"sun_flare_shape", i))
+	%SunFlare.item_selected.connect(func(i): _write_seed_or_pick(i, &"sun_flare_mode", &"sun_flare_shape"))
 	%SunSpots.toggled.connect(func(on): _write(&"sun_sunspots", on))
 	%SunBlobs.toggled.connect(func(on): _write(&"sun_blobs", on))
 	%SunStorms.toggled.connect(func(on): _write(&"sun_storms", on))
-	%StarfieldMode.item_selected.connect(func(i): _write(&"starfield_mode", i))
-	%StarfieldStyle.item_selected.connect(func(i): _write(&"starfield_style", i))
+	%StarSky.item_selected.connect(func(i): _write_seed_or_pick(i, &"starfield_mode", &"starfield_style"))
 	%PlanetLightMode.item_selected.connect(func(i): _write(&"planet_light_mode", i))
 	%PlanetRimLight.toggled.connect(func(on): _write(&"planet_rim_light", on))
 	%TravelCamera.item_selected.connect(func(i): _write(&"travel_camera", i))
@@ -98,10 +112,16 @@ func _ready() -> void:
 	%ResetButton.pressed.connect(func(): _settings.reset_to_defaults(); _refresh())
 	%ResetVisuals.pressed.connect(func(): _settings.set_value(&"visual_tuning", {}); _refresh())
 	%BackButton.pressed.connect(func(): back_requested.emit())
-	%BackButton.grab_focus.call_deferred()
+	if docked:
+		# docked: pick up changes made elsewhere (the pause menu's Settings) when shown again
+		visibility_changed.connect(func() -> void: if is_visible_in_tree(): _refresh())
+	else:
+		%BackButton.grab_focus.call_deferred()
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if docked:
+		return   # Esc belongs to the incident report (unfocus screen / pause menu)
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		back_requested.emit()
@@ -113,24 +133,32 @@ func _write(key: StringName, value: Variant) -> void:
 	_settings.set_value(key, value)
 	if key == &"window_mode":
 		%WindowScale.disabled = value != 0
-	if key == &"sun_flare_mode":
-		%SunFlareShape.disabled = value != 1   # the shape list only matters when picking
-	if key == &"starfield_mode":
-		%StarfieldStyle.disabled = value != 1
 	if key == &"planet_light_mode":
 		%PlanetRimLight.disabled = value != 0   # the rim only exists with real sun light
 	if key == &"seed_mode" or key == &"locked_seed":
 		_refresh_seed_hint()
 
 
+## One list for "seed driven or pick" settings (Luke, Dec 17): item 0 is Seed driven, the
+## rest are the presets. Still saved as two keys: [param mode_key] (0 seed, 1 pick) and
+## [param pick_key] (the preset), so old settings files load unchanged.
+func _write_seed_or_pick(index: int, mode_key: StringName, pick_key: StringName) -> void:
+	if index > 0:
+		_write(pick_key, index - 1)
+	_write(mode_key, 0 if index == 0 else 1)
+
+
+## The list index showing a "seed driven or pick" setting (see _write_seed_or_pick).
+func _seed_or_pick_index(mode_key: StringName, pick_key: StringName) -> int:
+	return 0 if _settings.get_value(mode_key) == 0 else int(_settings.get_value(pick_key)) + 1
+
+
 func _fill_options() -> void:
 	_items(%WindowMode, ["Windowed", "Fullscreen"])
 	_items(%WindowScale, _settings.WINDOW_SCALES.map(func(s): return "%dx  (%d x %d)" % [s, 640 * s, 480 * s]))
 	_items(%MaxFps, _settings.FPS_CAPS.map(func(f): return "No cap" if f == 0 else str(f)))
-	_items(%SunFlareMode, ["Seed driven", "Pick shape"])
-	_items(%SunFlareShape, OrbitView.FlareShape.keys().map(func(k: String) -> String: return k.capitalize()))
-	_items(%StarfieldMode, ["Seed driven", "Pick style"])
-	_items(%StarfieldStyle, Array(Starfield.style_names()))
+	_items(%SunFlare, [SEED_ITEM] + OrbitView.FlareShape.keys().map(func(k: String) -> String: return k.capitalize()))
+	_items(%StarSky, [SEED_ITEM] + Array(Starfield.style_names()))
 	_items(%PlanetLightMode, ["Real sun", "Classic"])
 	_items(%TravelCamera, ["Micro (close)", "Macro (wide)"])
 	_items(%MicroZoom, ["1  (48 px/m)", "2  (24 px/m)", "3  (16 px/m)", "4  (12 px/m)"])
@@ -145,15 +173,11 @@ func _refresh() -> void:
 	%WindowScale.disabled = _settings.get_value(&"window_mode") != 0
 	%VSync.button_pressed = _settings.get_value(&"vsync")
 	%MaxFps.selected = maxi(0, _settings.FPS_CAPS.find(_settings.get_value(&"max_fps")))
-	%SunFlareMode.selected = _settings.get_value(&"sun_flare_mode")
-	%SunFlareShape.selected = _settings.get_value(&"sun_flare_shape")
-	%SunFlareShape.disabled = _settings.get_value(&"sun_flare_mode") != 1
+	%SunFlare.selected = _seed_or_pick_index(&"sun_flare_mode", &"sun_flare_shape")
 	%SunSpots.button_pressed = _settings.get_value(&"sun_sunspots")
 	%SunBlobs.button_pressed = _settings.get_value(&"sun_blobs")
 	%SunStorms.button_pressed = _settings.get_value(&"sun_storms")
-	%StarfieldMode.selected = _settings.get_value(&"starfield_mode")
-	%StarfieldStyle.selected = _settings.get_value(&"starfield_style")
-	%StarfieldStyle.disabled = _settings.get_value(&"starfield_mode") != 1
+	%StarSky.selected = _seed_or_pick_index(&"starfield_mode", &"starfield_style")
 	%PlanetLightMode.selected = _settings.get_value(&"planet_light_mode")
 	%PlanetRimLight.button_pressed = _settings.get_value(&"planet_rim_light")
 	%PlanetRimLight.disabled = _settings.get_value(&"planet_light_mode") != 0
@@ -238,7 +262,8 @@ func build_default_nodes() -> void:
 	var visuals := _tab(tabs, "Visuals")
 	# Visuals sub-tabs (Luke, Dec 15): a row of selector buttons; each page holds that
 	# element's options and its sliders (built from VisualTuning.TUNERS at runtime)
-	var selector := HBoxContainer.new()
+	# a flow row, so the buttons wrap onto two lines in the narrow docked tab
+	var selector := HFlowContainer.new()
 	selector.name = "SubTabs"
 	selector.add_theme_constant_override("separation", 2)
 	visuals.add_child(selector)
@@ -274,12 +299,13 @@ func build_default_nodes() -> void:
 	_row(display, "Frame cap", _unique(OptionButton.new(), "MaxFps"))
 
 	var sun := _section(page_of["Sun"], "SunOptions", "SHAPE & EFFECTS")
-	var flare_mode: OptionButton = _unique(OptionButton.new(), "SunFlareMode")
-	flare_mode.tooltip_text = "Seed driven: each solar system rolls its own sun flare shape"
-	_row(sun, "Sun flare", flare_mode)
-	_row(sun, "Flare shape", _unique(OptionButton.new(), "SunFlareShape"))
+	# one list: Seed driven, then every shape (Luke, Dec 17: seed is one of the options)
+	var flare: OptionButton = _unique(OptionButton.new(), "SunFlare")
+	flare.tooltip_text = "Seed driven: each solar system rolls its own shape. Or pick one."
+	_row(sun, "Sun flare", flare)
 	# the original Pixel Planets sun effects: three tick boxes on one row
-	var effects := HBoxContainer.new()
+	# a flow row: the three tick boxes wrap in the narrow docked tab
+	var effects := HFlowContainer.new()
 	effects.name = "SunEffects"
 	effects.add_theme_constant_override("separation", 2)
 	for tick in [["SunSpots", "Spots", "Sunspots drifting across the surface"],
@@ -292,10 +318,9 @@ func build_default_nodes() -> void:
 	_row(sun, "Sun effects", effects)
 
 	var stars := _section(page_of["Stars"], "StarOptions", "SKY STYLE")
-	var stars_mode: OptionButton = _unique(OptionButton.new(), "StarfieldMode")
-	stars_mode.tooltip_text = "Seed driven: each solar system rolls its own star sky"
-	_row(stars, "Stars", stars_mode)
-	_row(stars, "Star style", _unique(OptionButton.new(), "StarfieldStyle"))
+	var sky: OptionButton = _unique(OptionButton.new(), "StarSky")
+	sky.tooltip_text = "Seed driven: each solar system rolls its own star sky. Or pick one."
+	_row(stars, "Stars", sky)
 
 	var planets := _section(page_of["Light"], "LightOptions", "LIGHT MODE")
 	var light_mode: OptionButton = _unique(OptionButton.new(), "PlanetLightMode")
@@ -381,8 +406,9 @@ func _on_hover(control: Control, title: String, text: String, kind: StringName) 
 		control.mouse_filter = Control.MOUSE_FILTER_PASS
 	var show := func() -> void:
 		var preview := get_node_or_null(^"PreviewPanel") as SettingsPreview
-		if preview:
+		if preview and preview.visible:
 			preview.show_info(title, text, kind)
+		info_shown.emit(title, text)
 	control.mouse_entered.connect(show)
 	control.focus_entered.connect(show)
 
@@ -418,6 +444,35 @@ func _tab(tabs: TabContainer, title: String, scroll := false) -> VBoxContainer:
 	return page
 
 
+# --- docked (the incident report's SETTINGS tab) ------------------------------------------------
+
+## Turns the full screen into a tab body: fills the parent, drops the shade, preview, title and
+## BACK, narrows the captions and lets long lists clip, and opens on Visuals.
+func _dock() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	for node_name in ["Shade", "PreviewPanel", "Panel/Rows/Title", "Panel/Rows/TitleGap"]:
+		var node := get_node_or_null(node_name) as CanvasItem
+		if node:
+			node.visible = false
+	%BackButton.visible = false
+	var panel: PanelContainer = $Panel
+	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())   # the tab already has a frame
+	%SeedHint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_fit_narrow(panel)
+	($Panel/Rows/Tabs as TabContainer).current_tab = 1   # Visuals
+
+
+func _fit_narrow(node: Node) -> void:
+	for child in node.get_children():
+		if child is OptionButton:
+			child.fit_to_longest_item = false
+			child.clip_text = true
+		elif child is Label and child.get_parent() is GridContainer and child.custom_minimum_size.x > 0:
+			child.custom_minimum_size.x = docked_label_width
+		_fit_narrow(child)
+
+
 # --- Visuals sliders (VisualTuning.TUNERS) ------------------------------------------------------
 
 ## The Visuals sub-tab a slider group lives on (a group not listed goes on the last page).
@@ -444,7 +499,7 @@ func _hook_visual_pages() -> void:
 		get_node("%SubTab" + sub).pressed.connect(func() -> void: _show_visual_page(sub))
 	_show_visual_page(VISUAL_PAGES.keys()[0])
 	var debug := get_node_or_null(^"/root/Debug") as CanvasLayer
-	if debug and debug.visible:
+	if debug and debug.visible and not docked:
 		debug.visible = false
 		tree_exiting.connect(func() -> void: debug.visible = true)
 

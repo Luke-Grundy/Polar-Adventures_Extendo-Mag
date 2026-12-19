@@ -2,6 +2,13 @@ extends Control
 ## Opening scene: the player sits in the control room filling out an incident report for the
 ## stranded ship. The wall screen (MapScreen) narrows down the landing site; the report on the
 ## right collects the crew details. Submitting zooms into the screen and starts the trail.
+## The right panel has two tabs (Luke, Dec 17): REPORT (the form) and SETTINGS (the settings
+## screen docked in the panel, so visual changes show live on the wall screen beside it).
+##
+## Layout (Luke, Dec 19): the wall screen fills the window (rendered at 640x480, never scaled).
+## The report panel (right edge) and the console (bottom edge) are pop-out tabs, each with its
+## own handle. F pops both out together and shrinks the screen back into the control room
+## (the report view); F again returns to the full screen.
 ##
 ## Nodes are saved in incident_report.tscn; the ones this script uses are %UniqueNames, so they
 ## can be moved around in the editor. Text that comes from game data (narrative copy, crew
@@ -9,8 +16,16 @@ extends Control
 
 const SEASONS := ["spring", "summer", "fall", "winter"]
 const LOCATION_FIELDS := ["System", "Planet", "Region", "Crash site", "Grid ref"]
+## The wall screen in the report view (inside the control room). Full screen = the whole window.
 const SCREEN_RECT := Rect2(12, 12, 400, 300)
+const FULL_RECT := Rect2(0, 0, 640, 480)
+## The report panel (vertical tab) and the console (horizontal tab) when popped out.
 const FORM_RECT := Rect2(424, 12, 204, 456)
+const CONSOLE_RECT := Rect2(12, 320, 400, 64)
+## Handle size of the tabs: the side handle stands up, the console handle lies flat. Thin, so
+## in the report view they sit in the gaps between the screen and the tabs.
+const SIDE_HANDLE := Vector2(10, 72)
+const CONSOLE_HANDLE := Vector2(72, 10)
 ## Where the DEBUG overlay (F3) sits in this scene: the empty strip under the console, so it
 ## never covers the wall-screen header.
 const DEBUG_OVERLAY_AT := Vector2(14, 384)
@@ -39,25 +54,26 @@ const PIXEL_TEXT_THEME := preload("res://ui/theme/pixel_text_theme.tres")
 ## Seconds the filter takes to fade in or out between stages.
 @export var hologram_fade_seconds := 0.4
 
-@export_group("Screen focus")
-## F (or mouse wheel up over a screen) zooms that screen to fill the view; F again, Esc or
-## wheel down goes back. The screen keeps working while focused.
-@export var focus_key := KEY_F
-@export var focus_seconds := 0.35
-## Colour laid over the room behind a focused screen (the hologram is see-through).
-@export var focus_shade := Color(0.02, 0.03, 0.06, 0.92)
+@export_group("Layout")
+## Pops the report panel and the console out together and shrinks the screen into the room
+## (the report view); press again for the full screen.
+@export var layout_key := KEY_F
+## Start in the report view (both tabs out) instead of the full screen.
+@export var start_in_report_view := false
+## Seconds a tab takes to slide in or out.
+@export var slide_seconds := 0.25
+## Solid colour behind each tab, so a tab popped out over the full screen stays readable.
+@export var tab_backing := Color(0.03, 0.05, 0.09, 0.94)
 
 # --- state --------------------------------------------------------------------------------------
 
 var _site: Landmark
-## The screen currently zoomed to fill the view (null = normal room view), and where it came from.
-var _focused: Control
-var _focus_home := {}   # Control -> [position, scale, z_index], kept until it is back home
-## The one focus / unfocus zoom running. A new zoom kills it first, so spamming the wheel or F
-## never leaves two zooms fighting or saves a half-zoomed spot as the screen's home.
-var _focus_tween: Tween
 var _holo_tween: Tween
-var _focus_shade: ColorRect   # dims the room behind a focused screen
+## Layout state: report view (screen in the room, both tabs out) or full screen, and each tab.
+var _report_view := false
+var _side_out := false
+var _console_out := false
+var _slide_tween: Tween
 
 # --- nodes (saved in incident_report.tscn; built in code only without the scene) ---------------
 
@@ -75,6 +91,10 @@ var _submit: Button
 var _seed_field: LineEdit
 var _crew: Array[LineEdit] = []
 var _loc := {}  # field name -> Label
+var _form_tabs: TabContainer
+var _settings_tab: Control
+## The newest console line from the map or form (see _say).
+var _stage_prompt := ""
 
 
 # --- lifecycle ----------------------------------------------------------------------------------
@@ -116,12 +136,43 @@ func _ready() -> void:
 	_role.item_selected.connect(_on_role_selected)
 	_submit.pressed.connect(_on_submit)
 	_map.stage_changed.connect(_on_stage_changed)
-	_map.status.connect(func(text: String): _prompt.text = "> " + text)
+	_map.status.connect(func(text: String): _say("> " + text))
 	_map.site_selected.connect(_on_site_selected)
 	_map.region_selected.connect(func(_r: RegionInfo):
 		_loc["Region"].text = _region_text()
 		_set_site(null))
 	_on_stage_changed(_map.stage)
+	_hook_settings_tab()
+	%SideHandle.pressed.connect(func() -> void: set_tabs(not _side_out, _console_out))
+	%ConsoleHandle.pressed.connect(func() -> void: set_tabs(_side_out, not _console_out))
+	set_report_view(start_in_report_view, false)
+	if _prompt.text == "":
+		_say("> " + NarrativeFill.copy().scan_system)   # the map said it before we listened
+
+
+## The SETTINGS tab: hovering a setting writes its description on the console line (the wall
+## screen is the live preview), and leaving the tab puts the stage prompt back.
+func _hook_settings_tab() -> void:
+	_form_tabs = get_node_or_null("%FormTabs") as TabContainer
+	_settings_tab = get_node_or_null("%SettingsTab") as Control
+	if _form_tabs == null or _settings_tab == null:
+		return
+	_stage_prompt = _prompt.text
+	_settings_tab.info_shown.connect(func(title: String, text: String) -> void:
+		_prompt.text = "> %s: %s" % [title, text])
+	_settings_tab.back_requested.connect(func() -> void: _form_tabs.current_tab = 0)
+	_form_tabs.tab_changed.connect(func(tab: int) -> void:
+		if _form_tabs.get_tab_control(tab) == _settings_tab:
+			_prompt.text = "> Settings apply live. Hover one to read about it."
+		else:
+			_prompt.text = _stage_prompt)   # the latest map/form line, even if it came in meanwhile
+
+
+## Writes a map or form line on the console and remembers it, so leaving the SETTINGS tab
+## puts back the newest one (the wall screen keeps talking while the tab is open).
+func _say(text: String) -> void:
+	_stage_prompt = text
+	_prompt.text = text
 
 
 ## Text and options that come from game data (narrative copy, crew roles).
@@ -134,9 +185,6 @@ func _fill_from_data() -> void:
 	_role.clear()
 	for role in DataRegistry.crew_roles:
 		_role.add_item(role.display_name)
-	var holo: ShaderMaterial = _screen_box.material
-	if holo:
-		holo.set_shader_parameter("size_px", SCREEN_RECT.size)
 
 ## The form number comes from the world seed, so a seed always has the same report number.
 func _show_form_number() -> void:
@@ -186,8 +234,8 @@ func _on_seed_changed(_new_seed: int) -> void:
 
 func _on_role_selected(index: int) -> void:
 	var role: CrewRole = DataRegistry.crew_roles[index]
-	_prompt.text = "> " + NarrativeFill.fill(NarrativeFill.copy().role_prompt,
-		{"role": role.display_name, "description": role.description})
+	_say("> " + NarrativeFill.fill(NarrativeFill.copy().role_prompt,
+		{"role": role.display_name, "description": role.description}))
 
 
 func _on_site_selected(site: Landmark) -> void:
@@ -209,10 +257,11 @@ func _on_submit() -> void:
 	GameState.new_run(DataRegistry.crew_roles[_role.selected], crew_names(),
 		StringName(SEASONS[_season.selected]), _site.id, _map.trail_map, WorldSeed.world_seed)
 	_submit.disabled = true
-	# zoom into the wall screen until it fills the view, then hand over to the trail
-	_screen_box.pivot_offset = Vector2.ZERO
-	var tween := create_tween().set_parallel()
-	tween.tween_property(_screen_box, "position", Vector2.ZERO, zoom_in_seconds).set_trans(Tween.TRANS_CUBIC)
+	# full screen, tabs tucked away, then zoom into the middle and hand over to the trail
+	set_report_view(false)
+	_screen_box.pivot_offset = FULL_RECT.size / 2.0
+	var tween := create_tween()
+	tween.tween_interval(slide_seconds)
 	tween.tween_property(_screen_box, "scale", Vector2.ONE * zoom_in_scale, zoom_in_seconds).set_trans(Tween.TRANS_CUBIC)
 	tween.chain().tween_callback(func(): get_tree().change_scene_to_file(_map.region.scene_path))
 
@@ -234,88 +283,71 @@ func _fade_hologram(stage: MapScreen.Stage) -> void:
 	_holo_tween.tween_method(func(v: float): holo.set_shader_parameter("holo_amount", v),
 		float(from), 0.0 if plain else 1.0, hologram_fade_seconds)
 
-# --- screen focus ---------------------------------------------------------------------------------
+# --- layout: full screen, pop-out tabs, report view ---------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == focus_key and not _typing():
-			if _focused:
-				unfocus_screen()
-			else:
-				focus_screen(_screen_box)
-		elif event.keycode == KEY_ESCAPE and _focused:
-			unfocus_screen()
-		elif event.keycode == KEY_ESCAPE and not _typing():
-			# Esc with the screen unfocused: pause menu (resume, settings, main menu, quit)
-			get_viewport().set_input_as_handled()
-			PauseMenu.open(self)
-	elif event is InputEventMouseButton and event.pressed:
-		if event.button_index == MOUSE_BUTTON_WHEEL_UP and not _focused \
-				and _screen_box.get_global_rect().has_point(event.position):
-			focus_screen(_screen_box)
-		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and _focused:
-			unfocus_screen()
-
-
-## Zooms [param screen] so it fills the view (centred, aspect kept), on top of everything.
-func focus_screen(screen: Control) -> void:
-	if _focused:
-		unfocus_screen()
-	_focused = screen
-	# only remember home when the screen is really there: if it is still flying back from
-	# the last zoom, its home is already saved (and where it is now is not home)
-	if not _focus_home.has(screen):
-		_focus_home[screen] = [screen.position, screen.scale, screen.z_index]
-	_kill_focus_tween()
-	var view := get_viewport_rect().size
-	var fit := minf(view.x / screen.size.x, view.y / screen.size.y)
-	screen.pivot_offset = Vector2.ZERO
-	screen.z_index = 10
-	_shade().z_index = 9
-	var tween := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_focus_tween = tween
-	tween.tween_property(_focus_shade, "color:a", focus_shade.a, focus_seconds)
-	tween.tween_property(screen, "scale", Vector2.ONE * fit, focus_seconds)
-	tween.tween_property(screen, "position", (view - screen.size * fit) * 0.5, focus_seconds)
-
-
-## Puts the focused screen back in its place in the room.
-func unfocus_screen() -> void:
-	if _focused == null:
+	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
-	var screen := _focused
-	var home: Array = _focus_home[screen]
-	_focused = null
-	_kill_focus_tween()
-	var tween := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_focus_tween = tween
-	tween.tween_property(screen, "position", home[0], focus_seconds)
-	tween.tween_property(screen, "scale", home[1], focus_seconds)
-	tween.tween_property(_shade(), "color:a", 0.0, focus_seconds)
-	tween.chain().tween_callback(func():
-		screen.z_index = home[2]
-		_focus_home.erase(screen))   # back home: the next focus saves it afresh
+	if event.keycode == layout_key and not _typing():
+		get_viewport().set_input_as_handled()
+		set_report_view(not _report_view)
+	elif event.keycode == KEY_ESCAPE and not _typing():
+		# Esc: pause menu (resume, settings, main menu, quit)
+		get_viewport().set_input_as_handled()
+		PauseMenu.open(self)
 
 
-func _kill_focus_tween() -> void:
-	if _focus_tween and _focus_tween.is_valid():
-		_focus_tween.kill()
-	_focus_tween = null
+## Report view on: the screen goes back into the control room and both tabs pop out.
+## Off: the screen fills the window and both tabs tuck away.
+func set_report_view(on: bool, animate := true) -> void:
+	_report_view = on
+	_set_screen_rect(SCREEN_RECT if on else FULL_RECT)
+	_slide(on, on, animate)
 
 
-## The full-view shade behind a focused screen (made on first use, ignores the mouse).
-func _shade() -> ColorRect:
-	if _focus_shade == null:
-		_focus_shade = ColorRect.new()
-		_focus_shade.name = "FocusShade"
-		_focus_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-		_focus_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_focus_shade.color = Color(focus_shade, 0.0)
-		add_child(_focus_shade)
-	return _focus_shade
+## Pops each tab out or tucks it away (the handles). Tucking a tab in the report view goes to
+## the full screen, so the room never shows an empty hole where the tab was.
+func set_tabs(side_out: bool, console_out: bool) -> void:
+	if _report_view and not (side_out and console_out):
+		_report_view = false
+		_set_screen_rect(FULL_RECT)
+	_slide(side_out, console_out, true)
 
 
-## True while a text field has the keyboard, so typing "f" in a name doesn't zoom.
+func is_report_view() -> bool:
+	return _report_view
+
+
+## Puts the wall screen in [param rect] and renders it at that size (no scaling: the map
+## screen re-centres its camera and maps).
+func _set_screen_rect(rect: Rect2) -> void:
+	_screen_box.position = rect.position
+	_screen_box.size = rect.size
+	_viewport.size = Vector2i(rect.size)
+	_map.screen_size = rect.size
+
+
+func _slide(side_out: bool, console_out: bool, animate: bool) -> void:
+	_side_out = side_out
+	_console_out = console_out
+	var side: Control = %SidePanel
+	var console: Control = %ConsolePanel
+	var side_at := FORM_RECT.position if side_out else Vector2(FULL_RECT.size.x, FORM_RECT.position.y)
+	var console_at := CONSOLE_RECT.position if console_out else Vector2(CONSOLE_RECT.position.x, FULL_RECT.size.y)
+	%SideHandle.text = ">" if side_out else "<"
+	%ConsoleHandle.text = "v" if console_out else "^"
+	if _slide_tween:
+		_slide_tween.kill()
+	if not animate:
+		side.position = side_at
+		console.position = console_at
+		return
+	_slide_tween = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_slide_tween.tween_property(side, "position", side_at, slide_seconds)
+	_slide_tween.tween_property(console, "position", console_at, slide_seconds)
+
+
+## True while a text field has the keyboard, so typing "f" in a name doesn't switch layout.
 func _typing() -> bool:
 	return get_viewport().gui_get_focus_owner() is LineEdit
 
@@ -355,15 +387,36 @@ func _build_screen() -> void:
 
 
 func _build_console() -> void:
+	# the console is a pop-out tab along the bottom: a panel plus a handle above its left end
+	var holder: Control = _unique(Control.new(), "ConsolePanel")
+	holder.position = CONSOLE_RECT.position
+	holder.size = CONSOLE_RECT.size
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE   # only the panel and handle take clicks
+	add_child(holder)
+	var handle: Button = _unique(Button.new(), "ConsoleHandle")
+	handle.position = Vector2(0, -CONSOLE_HANDLE.y)
+	handle.size = CONSOLE_HANDLE
+	handle.text = "^"
+	handle.tooltip_text = "Pop the console out or tuck it away (F: both tabs + report view)"
+	holder.add_child(handle)
+	holder.add_child(_backing(CONSOLE_RECT.size))
+	var panel := PanelContainer.new()
+	panel.name = "Console"
+	panel.size = CONSOLE_RECT.size
+	holder.add_child(panel)
+	var row := HBoxContainer.new()
+	row.name = "Row"
+	row.add_theme_constant_override("separation", 6)
+	panel.add_child(row)
 	var prompt: Label = _unique(Label.new(), "Prompt")
-	prompt.position = Vector2(12, 318)
-	prompt.size = Vector2(300, 58)
+	prompt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	prompt.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	prompt.clip_text = true
 	prompt.add_theme_color_override("font_color", HOLO)
-	add_child(prompt)
+	row.add_child(prompt)
 	var buttons := VBoxContainer.new()
 	buttons.name = "ConsoleButtons"
-	buttons.position = Vector2(322, 320)
 	buttons.custom_minimum_size = Vector2(90, 0)
 	var refine: Button = _unique(Button.new(), "Refine")
 	refine.theme_type_variation = &"HeadingButton"
@@ -378,19 +431,36 @@ func _build_console() -> void:
 	buttons.add_child(refine)
 	buttons.add_child(back)
 	buttons.add_child(rescan)
-	add_child(buttons)
+	row.add_child(buttons)
 
 
 func _build_form() -> void:
-	var panel := PanelContainer.new()
-	panel.name = "ReportForm"
-	panel.position = FORM_RECT.position
+	# the report panel is a pop-out tab on the right edge: the tabs plus a handle on their left
+	var holder: Control = _unique(Control.new(), "SidePanel")
+	holder.position = FORM_RECT.position
+	holder.size = FORM_RECT.size
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE   # only the panel and handle take clicks
+	add_child(holder)
+	var handle: Button = _unique(Button.new(), "SideHandle")
+	handle.position = Vector2(-SIDE_HANDLE.x, roundf((FORM_RECT.size.y - SIDE_HANDLE.y) / 2.0))
+	handle.size = SIDE_HANDLE
+	handle.text = "<"
+	handle.tooltip_text = "Pop the report panel out or tuck it away (F: both tabs + report view)"
+	holder.add_child(handle)
+	# two tabs in the right panel: REPORT (this form) and SETTINGS (settings screen, docked)
+	holder.add_child(_backing(FORM_RECT.size))
+	var panel: TabContainer = _unique(TabContainer.new(), "FormTabs")
 	panel.size = FORM_RECT.size
-	add_child(panel)
+	holder.add_child(panel)
 	var box := VBoxContainer.new()
-	box.name = "Fields"
+	box.name = "Report"
 	box.add_theme_constant_override("separation", 3)
 	panel.add_child(box)
+	var settings: Control = (load("res://ui/main_menu/settings/settings_screen.tscn") as PackedScene).instantiate()
+	settings.set("docked", true)
+	panel.add_child(_unique(settings, "SettingsTab"))
+	panel.set_tab_title(0, "REPORT")
+	panel.set_tab_title(1, "SETTINGS")
 
 	var title: Label = _unique(Label.new(), "FormTitle")
 	title.text = "INCIDENT REPORT"
@@ -445,6 +515,15 @@ func _build_form() -> void:
 	box.add_child(submit)
 
 # --- helpers ------------------------------------------------------------------------------------
+
+## Solid backing behind a tab (colour: the tab_backing export; edit the saved node to restyle).
+func _backing(size: Vector2) -> ColorRect:
+	var rect := ColorRect.new()
+	rect.name = "Backing"
+	rect.size = size
+	rect.color = tab_backing
+	rect.mouse_filter = Control.MOUSE_FILTER_STOP   # clicks on a tab never reach the screen
+	return rect
 
 func _unique(node: Node, node_name: String) -> Node:
 	node.name = node_name

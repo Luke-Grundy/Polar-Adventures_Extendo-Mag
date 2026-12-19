@@ -506,10 +506,49 @@ func _check_main_menu() -> void:
 	screen.get_node("%TextSpeed").select(2)
 	screen.get_node("%TextSpeed").item_selected.emit(2)
 	_check(settings.get_value(&"text_speed") == settings.TEXT_SPEEDS.values()[2], "settings screen writes to Settings")
+	# seed driven is the first item of the one Sun flare / Stars list (Luke, Dec 17)
+	var flare_list: OptionButton = screen.get_node("%SunFlare")
+	flare_list.select(3)
+	flare_list.item_selected.emit(3)
+	_check(settings.get_value(&"sun_flare_mode") == 1 and settings.get_value(&"sun_flare_shape") == 2,
+		"picking a flare shape from the list sets pick mode + that shape")
+	flare_list.select(0)
+	flare_list.item_selected.emit(0)
+	_check(settings.get_value(&"sun_flare_mode") == 0, "Seed driven item puts the flare back on the seed")
+	_check(screen.get_node("%StarSky").get_item_text(0) == "Seed driven", "Stars list starts with Seed driven")
 	screen.back_requested.emit()
 	await process_frame
 	_check(menu.open_screen == null and menu.get_node("%Buttons").visible, "Settings BACK returns to the menu")
 	menu.queue_free()
+
+	# the incident report's right panel: REPORT and a docked SETTINGS tab (Luke, Dec 17)
+	var report: Control = load("res://ui/incident_report/incident_report.tscn").instantiate()
+	root.add_child(report)
+	await process_frame
+	var form_tabs: TabContainer = report.get_node_or_null("%FormTabs")
+	var settings_tab: Control = report.get_node_or_null("%FormTabs/SettingsTab")
+	_check(form_tabs != null and settings_tab != null and settings_tab.docked,
+		"incident report panel has a docked SETTINGS tab")
+	if settings_tab:
+		_check(not settings_tab.get_node("Shade").visible and not settings_tab.get_node("PreviewPanel").visible,
+			"docked settings drop the shade and preview (the wall screen is the preview)")
+		# a map line that arrives while SETTINGS is open is the one shown after leaving it
+		form_tabs.current_tab = 1
+		report.get_node("%MapScreen").status.emit("test line")
+		form_tabs.current_tab = 0
+		_check(report.get_node("%Prompt").text == "> test line", "leaving SETTINGS shows the newest map line")
+	# full-screen wall screen; F (set_report_view) pops both tabs out and shrinks it into the room
+	var map_node = report.get_node("%MapScreen")   # untyped: MapScreen mentions autoloads
+	_check(map_node.screen_size == Vector2(640, 480) and not report.is_report_view(),
+		"incident report starts with the wall screen full screen (rendered 640x480)")
+	report.set_report_view(true, false)
+	_check(map_node.screen_size == Vector2(400, 300) and report.get_node("%ScreenViewport").size == Vector2i(400, 300),
+		"report view puts the 400x300 screen back in the room")
+	report.set_tabs(false, true)
+	_check(not report.is_report_view() and map_node.screen_size == Vector2(640, 480),
+		"tucking a tab in the report view goes back to full screen")
+	report.queue_free()
+	await process_frame
 
 	var pause: CanvasLayer = load("res://ui/main_menu/pause/pause_menu.tscn").instantiate()
 	root.add_child(pause)
