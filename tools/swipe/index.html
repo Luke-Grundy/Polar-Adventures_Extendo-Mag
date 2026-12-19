@@ -108,7 +108,9 @@ a{color:#1f63d6}
   <input id="sToken" type="password" autocomplete="off" placeholder="github_pat_…">
   <p class="small">Fine-grained token for this repo only: Pull requests, Issues and Contents set to Read and write.
     <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Make one</a>.
-    It stays in this browser only.</p>
+    It stays in this browser only. Scope it to this one repo: every Pages site on the same
+    github.io address shares this browser storage.</p>
+  <label><input id="sRemember" type="checkbox" style="width:auto"> Remember token on this device (off = forget when the tab closes)</label>
   <label for="sRepo">Repository</label>
   <input id="sRepo" autocomplete="off">
   <label for="sBase">PRs into branch</label>
@@ -164,10 +166,16 @@ let mode = "prs", queue = [], pending = null, lastDone = null, busy = false;
 function load(){
   let s = {};
   try { s = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch(e) {}
+  // A token that isn't remembered lives in sessionStorage only (gone when the tab closes).
+  try { if (!s.token) s.token = sessionStorage.getItem(KEY + ".token") || ""; } catch(e) {}
   return Object.assign({token:"", repo:CONFIG.DEFAULT_REPO, base:CONFIG.DEFAULT_BASE, mode:"label",
-    prFilter:"qwen", label:CONFIG.DEFAULT_ISSUE_LABEL, hideTriaged:true}, s);
+    prFilter:"qwen", label:CONFIG.DEFAULT_ISSUE_LABEL, hideTriaged:true, remember:true}, s);
 }
-function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} }
+function save(){
+  const keep = S.remember ? S : Object.assign({}, S, {token:""});
+  try { localStorage.setItem(KEY, JSON.stringify(keep)); } catch(e) {}
+  try { if (S.remember) sessionStorage.removeItem(KEY + ".token"); else sessionStorage.setItem(KEY + ".token", S.token); } catch(e) {}
+}
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 // ---------------------------------------------------------------- GitHub REST
@@ -177,6 +185,7 @@ async function gh(path, opt = {}){
     headers: {"Accept":"application/vnd.github+json","Authorization":"Bearer " + S.token,"X-GitHub-Api-Version":"2022-11-28",
       ...(opt.body ? {"Content-Type":"application/json"} : {})},
     body: opt.body ? JSON.stringify(opt.body) : undefined,
+    keepalive: !!opt.method,   // lets a swipe flushed on tab close still reach GitHub
   });
   if (r.status === 204) return null;
   const j = await r.json().catch(() => null);
@@ -197,7 +206,8 @@ function images(body){
   const out = [];
   for (const m of (body || "").matchAll(/!\[[^\]]*\]\((https:[^)\s]+)/g)) out.push(m[1]);
   for (const m of (body || "").matchAll(/<img[^>]+src="(https:[^"]+)"/g)) out.push(m[1]);
-  return [...new Set(out)];
+  // Only GitHub-hosted images: no tracking pixels from arbitrary hosts.
+  return [...new Set(out)].filter(u => { try { return /(^|\.)(github\.com|githubusercontent\.com)$/.test(new URL(u).hostname); } catch(e) { return false; } });
 }
 
 // ---------------------------------------------------------------- loading queues
@@ -348,7 +358,9 @@ function decide(dir){
   if (dir === "no"){ askNo(it); return; }
   if (it.kind === "pr" && S.mode === "merge"){
     const d = it.detail && it.detail.full;
-    if (d && d.mergeable === false){ snap(); toast(`#${it.n} has a merge conflict. Send it back instead.`, false); return; }
+    const why = !d ? "is still loading" : d.mergeable === false ? "has a merge conflict" : d.mergeable == null ? "is still being checked by GitHub"
+      : it.detail.checks && it.detail.checks.fail ? "has failing checks" : "";
+    if (why){ snap(); toast(`#${it.n} ${why}. Send it back or try again.`, false); return; }
   }
   const label = it.kind === "issue" ? `Kept #${it.n}` : S.mode === "merge" ? `Merging #${it.n}` : `Approved #${it.n}`;
   commit(it, "yes", {}, label);
@@ -404,15 +416,16 @@ function reasonText(x){
 async function act(it, action, x){
   const n = it.n;
   const comment = text => gh(R(`/issues/${n}/comments`), {method:"POST", body:{body:text + CONFIG.FOOTER}});
+  const unComment = c => c && c.id ? gh(R(`/issues/comments/${c.id}`), {method:"DELETE"}) : null;
   if (it.kind === "issue"){
     if (action === "yes"){
       await gh(R(`/issues/${n}/labels`), {method:"POST", body:{labels:["triaged"]}});
       return () => gh(R(`/issues/${n}/labels/triaged`), {method:"DELETE"});
     }
     const why = reasonText(x);
-    if (why) await comment("Closed in triage:\n" + why);
+    const c = why ? await comment("Closed in triage:\n" + why) : null;
     await gh(R(`/issues/${n}`), {method:"PATCH", body:{state:"closed", state_reason:"not_planned"}});
-    return () => gh(R(`/issues/${n}`), {method:"PATCH", body:{state:"open"}});
+    return async () => { await gh(R(`/issues/${n}`), {method:"PATCH", body:{state:"open"}}); await unComment(c); };
   }
   if (action === "yes" && S.mode === "merge"){
     await gh(R(`/pulls/${n}/merge`), {method:"PUT", body:{merge_method:"squash", commit_title:`${it.pr.title} (#${n})`}});
@@ -427,18 +440,18 @@ async function act(it, action, x){
   }
   if (action === "yes"){
     await gh(R(`/issues/${n}/labels`), {method:"POST", body:{labels:["luke-approved"]}});
-    await comment("Approved by Luke in Swipe review. Ready for a peer review and merge.");
-    return () => gh(R(`/issues/${n}/labels/luke-approved`), {method:"DELETE"});
+    const c = await comment("Approved by Luke in Swipe review. Ready for a peer review and merge.");
+    return async () => { await gh(R(`/issues/${n}/labels/luke-approved`), {method:"DELETE"}); await unComment(c); };
   }
   const why = reasonText(x);
   if (action === "back"){
-    await comment("Changes requested:\n" + (why || "- See the diff.") + "\n\nPlease push a fix to this branch.");
+    const c = await comment("Changes requested:\n" + (why || "- See the diff.") + "\n\nPlease push a fix to this branch.");
     await gh(R(`/issues/${n}/labels`), {method:"POST", body:{labels:["changes-requested"]}});
-    return () => gh(R(`/issues/${n}/labels/changes-requested`), {method:"DELETE"});
+    return async () => { await gh(R(`/issues/${n}/labels/changes-requested`), {method:"DELETE"}); await unComment(c); };
   }
-  if (why) await comment("Closed:\n" + why);
+  const c = why ? await comment("Closed:\n" + why) : null;
   await gh(R(`/pulls/${n}`), {method:"PATCH", body:{state:"closed"}});
-  return () => gh(R(`/pulls/${n}`), {method:"PATCH", body:{state:"open"}});
+  return async () => { await gh(R(`/pulls/${n}`), {method:"PATCH", body:{state:"open"}}); await unComment(c); };
 }
 
 // ---------------------------------------------------------------- toast
@@ -453,12 +466,12 @@ function hideToast(){ $("toast").style.display = "none"; }
 // ---------------------------------------------------------------- settings
 function openSettings(){
   $("sToken").value = S.token; $("sRepo").value = S.repo; $("sBase").value = S.base; $("sMode").value = S.mode;
-  $("sPrFilter").value = S.prFilter; $("sLabel").value = S.label; $("sHideTriaged").checked = S.hideTriaged;
+  $("sPrFilter").value = S.prFilter; $("sLabel").value = S.label; $("sHideTriaged").checked = S.hideTriaged; $("sRemember").checked = S.remember;
   $("dSet").showModal();
 }
 $("sSave").onclick = () => {
   Object.assign(S, {token:$("sToken").value.trim(), repo:$("sRepo").value.trim() || CONFIG.DEFAULT_REPO, base:$("sBase").value.trim() || CONFIG.DEFAULT_BASE,
-    mode:$("sMode").value, prFilter:$("sPrFilter").value, label:$("sLabel").value.trim(), hideTriaged:$("sHideTriaged").checked});
+    mode:$("sMode").value, prFilter:$("sPrFilter").value, label:$("sLabel").value.trim(), hideTriaged:$("sHideTriaged").checked, remember:$("sRemember").checked});
   save(); $("dSet").close(); reload();
 };
 $("sCancel").onclick = () => $("dSet").close();
