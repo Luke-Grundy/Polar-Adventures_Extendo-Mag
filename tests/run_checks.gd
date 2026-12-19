@@ -377,6 +377,10 @@ func _initialize() -> void:
 	# save/load, and the bridge giving the wall screen SolarSystemGen's exact planets.
 	for problem in CelestialCheck.run():
 		_check(false, "celestial: " + problem)
+	# 3D celestial renderer (Planets team, #165): shared tree, data untouched, pixel-exact
+	# billboards, layouts, scale modes, handlers, static vs simulation, orbit path cache.
+	for problem in CelestialRenderCheck.run(root):
+		_check(false, "celestial 3D: " + problem)
 	_finish()
 
 

@@ -42,6 +42,9 @@
   (same seed, same planets; moons in data only). Next: move `OrbitView` onto
   `PositionCalculator` + `ScaleManager`, then draw moons. Galaxies/black holes/binaries: types
   and tests only until Luke asks.
+- 3D sky renderer (#165, `world/solar_system/celestial_render/README.md`): a second renderer from
+  Luke's proposal, reading `MapScreen.system_body`; OrbitView stays the default. Stages 0-2 done
+  (audit in `docs/stage0_audit.md`); stages 3-6 wait for Luke's review of the compare bench.
 - `RegionInfo.polar_anchor` is the pole = the fuel depot, at the map centre (320, 200).
 
 Reports: `docs/reports/planets.md`, `docs/reports/terrain.md`.

@@ -1,0 +1,59 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/solar_system/celestial_render/presentation/celestial_system_view.gd" id="1_8gtdm"]
+[ext_resource type="Script" path="res://world/solar_system/starfield/starfield.gd" id="2_ephf6"]
+[ext_resource type="Script" path="res://world/solar_system/celestial_render/core/celestial_renderer.gd" id="3_mpriq"]
+[ext_resource type="Resource" path="res://world/solar_system/celestial_render/data/system_display.tres" id="4_tyvju"]
+[ext_resource type="Script" path="res://world/solar_system/celestial_render/geometry/orbit_path_renderer.gd" id="5_nsbaf"]
+[ext_resource type="Script" path="res://world/solar_system/celestial_render/interface/celestial_camera.gd" id="6_rwqrt"]
+[ext_resource type="Script" path="res://world/solar_system/lens_flare_draw.gd" id="7_bdg6a"]
+
+[node name="CelestialSystemView" type="Control" unique_id=2088730897]
+custom_minimum_size = Vector2(400, 300)
+clip_contents = true
+layout_mode = 3
+anchors_preset = 0
+offset_right = 400.0
+offset_bottom = 300.0
+mouse_filter = 1
+script = ExtResource("1_8gtdm")
+
+[node name="Sky" type="ColorRect" parent="." unique_id=494823883]
+layout_mode = 0
+offset_right = 400.0
+offset_bottom = 300.0
+mouse_filter = 2
+script = ExtResource("2_ephf6")
+
+[node name="WorldBox" type="SubViewportContainer" parent="." unique_id=1941329688]
+layout_mode = 0
+offset_right = 400.0
+offset_bottom = 300.0
+stretch = true
+
+[node name="World" type="SubViewport" parent="WorldBox" unique_id=1437678496]
+unique_name_in_owner = true
+own_world_3d = true
+transparent_bg = true
+canvas_item_default_texture_filter = 0
+size = Vector2i(400, 300)
+
+[node name="CelestialRenderer" type="Node3D" parent="WorldBox/World" unique_id=282924580]
+unique_name_in_owner = true
+script = ExtResource("3_mpriq")
+context = ExtResource("4_tyvju")
+
+[node name="SystemPivot" type="Node3D" parent="WorldBox/World/CelestialRenderer" unique_id=417312494]
+
+[node name="Orbits" type="Node3D" parent="WorldBox/World/CelestialRenderer/SystemPivot" unique_id=415794962]
+script = ExtResource("5_nsbaf")
+
+[node name="Bodies" type="Node3D" parent="WorldBox/World/CelestialRenderer/SystemPivot" unique_id=627736477]
+
+[node name="Camera" type="Camera3D" parent="WorldBox/World" unique_id=1279143265]
+unique_name_in_owner = true
+current = true
+script = ExtResource("6_rwqrt")
+
+[node name="LensFlare" type="Node2D" parent="." unique_id=401163285]
+script = ExtResource("7_bdg6a")

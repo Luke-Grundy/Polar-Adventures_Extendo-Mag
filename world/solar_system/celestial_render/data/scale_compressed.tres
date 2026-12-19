@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="RenderScaleProfile" format=3]
+
+[ext_resource type="Resource" path="res://world/solar_system/celestial_render/data/system_compressed_level.tres" id="1_4t7w3"]
+[ext_resource type="Script" path="res://world/solar_system/celestial_render/resources/render_scale_profile.gd" id="2_f12wy"]
+
+[resource]
+script = ExtResource("2_f12wy")
+level = ExtResource("1_4t7w3")
+min_diameter_units = 3.0
+max_diameter_units = 44.0
+type_size_multipliers = {
+"moon": 0.6
+}
+satellite_clearance = 3.0

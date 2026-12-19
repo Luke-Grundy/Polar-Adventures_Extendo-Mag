@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="CodexPage" format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_block.gd" id="1_blk"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_flow.gd" id="2_flow"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_table.gd" id="3_tab"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/blocks/codex_text.gd" id="5_txt"]
+[ext_resource type="Script" path="res://ui/main_menu/codex/codex_page.gd" id="6_page"]
+
+[sub_resource type="Resource" id="Resource_flow"]
+script = ExtResource("2_flow")
+steps = PackedStringArray("Tree: an existing Body tree (MapScreen.system_body)", "Context: RenderContext picks layout, scale, time, billboards", "Space: RenderSpace squeezes real orbits to view units", "Orbits: 3D line meshes, cached", "Bodies: handler draws the 2D sprite into a billboard", "Pixels: one texel per screen pixel at every depth")
+heading = "One frame"
+
+[sub_resource type="Resource" id="Resource_tab"]
+script = ExtResource("3_tab")
+columns = PackedStringArray("Switch", "Choices")
+rows = PackedStringArray("Layout | inclined, flat, tilted plane", "Scale | apparent (as classic), compressed, custom", "Billboards | camera facing, orbit plane, fixed", "Orbits | dotted, solid, dashed, hidden", "Time | running, static")
+heading = "Compare bench switches"
+
+[sub_resource type="Resource" id="Resource_txt"]
+script = ExtResource("5_txt")
+text = "A second sky renderer from Luke's Unified Celestial Rendering proposal, built next to the wall screen's OrbitView, which is unchanged. Debug launcher > 3D SKY (NEW) shows both on the same Body tree; Tab flips. Stages 1-2 are in: a real 3D scene, Pixel Planet and star sprites as pixel-exact billboards, moons, 3D orbit lines, compressed distances. Next stages: selection, wall-screen hologram display, camera flights, LOD."
+heading = "What it is"
+
+[resource]
+script = ExtResource("6_page")
+id = &"celestial_renderer_3d"
+title = "3D sky renderer"
+category = "World"
+order = 5
+team = "Planets & Terrain"
+updated = "2026-12-19"
+summary = "A second, true 3D renderer for the sky that reads the same Body tree as the wall screen. Compare it with the classic view in the debug launcher."
+blocks = Array[ExtResource("1_blk")]([SubResource("Resource_flow"), SubResource("Resource_tab"), SubResource("Resource_txt")])
+files = PackedStringArray("world/solar_system/celestial_render/", "world/solar_system/celestial_render/README.md", "world/solar_system/celestial_render/docs/stage0_audit.md")

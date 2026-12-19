@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="ScaleLevel" format=3]
+
+[ext_resource type="Script" path="res://world/solar_system/celestial/scale/scale_curve.gd" id="1_sbv3t"]
+[ext_resource type="Script" path="res://world/solar_system/celestial/scale/scale_level.gd" id="2_6o7ln"]
+
+[sub_resource type="Resource" id="Resource_bo3st"]
+script = ExtResource("1_sbv3t")
+ref_km = 149597870.7
+ref_units = 100.0
+exponent = 0.35
+
+[sub_resource type="Resource" id="Resource_x5ext"]
+script = ExtResource("1_sbv3t")
+ref_km = 384400.0
+ref_units = 20.0
+exponent = 0.3
+
+[sub_resource type="Resource" id="Resource_gqyoc"]
+script = ExtResource("1_sbv3t")
+ref_km = 12742.0
+ref_units = 22.0
+exponent = 0.22
+
+[sub_resource type="Resource" id="Resource_2gq2d"]
+script = ExtResource("1_sbv3t")
+ref_km = 1392700.0
+ref_units = 40.0
+exponent = 0.35
+
+[resource]
+script = ExtResource("2_6o7ln")
+level_id = &"system_compressed"
+distance_curve = SubResource("Resource_bo3st")
+satellite_curve = SubResource("Resource_x5ext")
+size_curve = SubResource("Resource_gqyoc")
+type_size_curves = {
+"star": SubResource("Resource_2gq2d")
+}

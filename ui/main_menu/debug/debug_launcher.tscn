@@ -3,7 +3,7 @@
 [ext_resource type="Theme" path="res://ui/theme/pixel_text_theme.tres" id="1_st8sr"]
 [ext_resource type="Script" path="res://ui/main_menu/debug/debug_launcher.gd" id="2_4fk2d"]
 
-[node name="DebugLauncher" type="Control" unique_id=604907679]
+[node name="DebugLauncher" type="Control" unique_id=1772667156]
 layout_mode = 3
 anchors_preset = 0
 anchor_right = 1.0
@@ -11,13 +11,13 @@ anchor_bottom = 1.0
 theme = ExtResource("1_st8sr")
 script = ExtResource("2_4fk2d")
 
-[node name="Backdrop" type="ColorRect" parent="." unique_id=1025179730]
+[node name="Backdrop" type="ColorRect" parent="." unique_id=444637462]
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 color = Color(0.02, 0.04, 0.08, 1)
 
-[node name="Title" type="Label" parent="." unique_id=1046433091]
+[node name="Title" type="Label" parent="." unique_id=824716353]
 layout_mode = 0
 offset_left = 12.0
 offset_top = 10.0
@@ -27,7 +27,7 @@ theme_type_variation = &"Heading"
 theme_override_colors/font_color = Color(0.55, 0.9, 1, 1)
 text = "DEBUG LAUNCHER"
 
-[node name="Setup" type="VBoxContainer" parent="." unique_id=787717902]
+[node name="Setup" type="VBoxContainer" parent="." unique_id=343200799]
 layout_mode = 0
 offset_left = 12.0
 offset_top = 30.0
@@ -35,135 +35,135 @@ offset_right = 302.0
 offset_bottom = 430.0
 theme_override_constants/separation = 3
 
-[node name="WorldHeader" type="Label" parent="Setup" unique_id=1059285440]
+[node name="WorldHeader" type="Label" parent="Setup" unique_id=1790164805]
 layout_mode = 2
 theme_type_variation = &"Heading"
 theme_override_colors/font_color = Color(0.9490196, 0.81960785, 0.41960785, 1)
 text = "WORLD"
 
-[node name="SeedRow" type="HBoxContainer" parent="Setup" unique_id=351812787]
+[node name="SeedRow" type="HBoxContainer" parent="Setup" unique_id=838628311]
 layout_mode = 2
 
-[node name="Caption" type="Label" parent="Setup/SeedRow" unique_id=910742196]
+[node name="Caption" type="Label" parent="Setup/SeedRow" unique_id=1975347354]
 custom_minimum_size = Vector2(80, 0)
 layout_mode = 2
 text = "Seed"
 
-[node name="Seed" type="LineEdit" parent="Setup/SeedRow" unique_id=1600476983]
+[node name="Seed" type="LineEdit" parent="Setup/SeedRow" unique_id=1724813388]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 tooltip_text = "World seed: same seed, same world. Enter to apply."
 placeholder_text = "number or word"
 
-[node name="Reroll" type="Button" parent="Setup/SeedRow" unique_id=1681099991]
+[node name="Reroll" type="Button" parent="Setup/SeedRow" unique_id=683479203]
 unique_name_in_owner = true
 layout_mode = 2
 tooltip_text = "Roll a new random seed"
 text = "New"
 
-[node name="StubRunHeader" type="Label" parent="Setup" unique_id=1606184782]
+[node name="StubRunHeader" type="Label" parent="Setup" unique_id=437072261]
 layout_mode = 2
 theme_type_variation = &"Heading"
 theme_override_colors/font_color = Color(0.9490196, 0.81960785, 0.41960785, 1)
 text = "STUB RUN"
 
-[node name="RegionRow" type="HBoxContainer" parent="Setup" unique_id=808601005]
+[node name="RegionRow" type="HBoxContainer" parent="Setup" unique_id=1415730058]
 layout_mode = 2
 
-[node name="Caption" type="Label" parent="Setup/RegionRow" unique_id=2008116232]
+[node name="Caption" type="Label" parent="Setup/RegionRow" unique_id=1367560094]
 custom_minimum_size = Vector2(80, 0)
 layout_mode = 2
 text = "Region"
 
-[node name="Region" type="OptionButton" parent="Setup/RegionRow" unique_id=1915428268]
+[node name="Region" type="OptionButton" parent="Setup/RegionRow" unique_id=488137314]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 tooltip_text = "Which region of the planet to play (the wall screen's REGION stage)"
 
-[node name="CrewroleRow" type="HBoxContainer" parent="Setup" unique_id=1202789567]
+[node name="CrewroleRow" type="HBoxContainer" parent="Setup" unique_id=1607098609]
 layout_mode = 2
 
-[node name="Caption" type="Label" parent="Setup/CrewroleRow" unique_id=1511847460]
+[node name="Caption" type="Label" parent="Setup/CrewroleRow" unique_id=1158891575]
 custom_minimum_size = Vector2(80, 0)
 layout_mode = 2
 text = "Crew role"
 
-[node name="Role" type="OptionButton" parent="Setup/CrewroleRow" unique_id=1661731915]
+[node name="Role" type="OptionButton" parent="Setup/CrewroleRow" unique_id=1918129891]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="SeasonRow" type="HBoxContainer" parent="Setup" unique_id=2048118764]
+[node name="SeasonRow" type="HBoxContainer" parent="Setup" unique_id=2057266706]
 layout_mode = 2
 
-[node name="Caption" type="Label" parent="Setup/SeasonRow" unique_id=711767048]
+[node name="Caption" type="Label" parent="Setup/SeasonRow" unique_id=835356156]
 custom_minimum_size = Vector2(80, 0)
 layout_mode = 2
 text = "Season"
 
-[node name="Season" type="OptionButton" parent="Setup/SeasonRow" unique_id=1265868864]
+[node name="Season" type="OptionButton" parent="Setup/SeasonRow" unique_id=882112712]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="CargoRow" type="HBoxContainer" parent="Setup" unique_id=469856161]
+[node name="CargoRow" type="HBoxContainer" parent="Setup" unique_id=1202862385]
 layout_mode = 2
 
-[node name="Caption" type="Label" parent="Setup/CargoRow" unique_id=12596104]
+[node name="Caption" type="Label" parent="Setup/CargoRow" unique_id=606754841]
 custom_minimum_size = Vector2(80, 0)
 layout_mode = 2
 text = "Cargo"
 
-[node name="Cargo" type="OptionButton" parent="Setup/CargoRow" unique_id=2052623367]
+[node name="Cargo" type="OptionButton" parent="Setup/CargoRow" unique_id=1520357666]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="StartstopRow" type="HBoxContainer" parent="Setup" unique_id=1110585186]
+[node name="StartstopRow" type="HBoxContainer" parent="Setup" unique_id=1480705287]
 layout_mode = 2
 
-[node name="Caption" type="Label" parent="Setup/StartstopRow" unique_id=1207173332]
+[node name="Caption" type="Label" parent="Setup/StartstopRow" unique_id=809807160]
 custom_minimum_size = Vector2(80, 0)
 layout_mode = 2
 text = "Start stop"
 
-[node name="StartStop" type="OptionButton" parent="Setup/StartstopRow" unique_id=385001600]
+[node name="StartStop" type="OptionButton" parent="Setup/StartstopRow" unique_id=2110566827]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 tooltip_text = "Where the rover starts (trail parts) and which stop the HUD bench uses"
 clip_text = true
 
-[node name="TrailHeader" type="Label" parent="Setup" unique_id=1718602755]
+[node name="TrailHeader" type="Label" parent="Setup" unique_id=121528575]
 layout_mode = 2
 theme_type_variation = &"Heading"
 theme_override_colors/font_color = Color(0.9490196, 0.81960785, 0.41960785, 1)
 text = "TRAIL"
 
-[node name="CameraRow" type="HBoxContainer" parent="Setup" unique_id=400684122]
+[node name="CameraRow" type="HBoxContainer" parent="Setup" unique_id=606262348]
 layout_mode = 2
 
-[node name="Caption" type="Label" parent="Setup/CameraRow" unique_id=1815691417]
+[node name="Caption" type="Label" parent="Setup/CameraRow" unique_id=1643293909]
 custom_minimum_size = Vector2(80, 0)
 layout_mode = 2
 text = "Camera"
 
-[node name="Camera" type="OptionButton" parent="Setup/CameraRow" unique_id=1371869277]
+[node name="Camera" type="OptionButton" parent="Setup/CameraRow" unique_id=1280585613]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="SpeedRow" type="HBoxContainer" parent="Setup" unique_id=607156412]
+[node name="SpeedRow" type="HBoxContainer" parent="Setup" unique_id=97077769]
 layout_mode = 2
 
-[node name="Caption" type="Label" parent="Setup/SpeedRow" unique_id=238551230]
+[node name="Caption" type="Label" parent="Setup/SpeedRow" unique_id=948917248]
 custom_minimum_size = Vector2(80, 0)
 layout_mode = 2
 text = "Speed"
 
-[node name="Speed" type="SpinBox" parent="Setup/SpeedRow" unique_id=1500986224]
+[node name="Speed" type="SpinBox" parent="Setup/SpeedRow" unique_id=1224944291]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -173,54 +173,54 @@ max_value = 400.0
 value = 1.0
 suffix = "km/s"
 
-[node name="EventsRow" type="HBoxContainer" parent="Setup" unique_id=898978438]
+[node name="EventsRow" type="HBoxContainer" parent="Setup" unique_id=948978722]
 layout_mode = 2
 
-[node name="Caption" type="Label" parent="Setup/EventsRow" unique_id=1652364817]
+[node name="Caption" type="Label" parent="Setup/EventsRow" unique_id=239596825]
 custom_minimum_size = Vector2(80, 0)
 layout_mode = 2
 text = "Events"
 
-[node name="Events" type="OptionButton" parent="Setup/EventsRow" unique_id=1781712002]
+[node name="Events" type="OptionButton" parent="Setup/EventsRow" unique_id=716941709]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="HoldAtStart" type="CheckBox" parent="Setup" unique_id=240376303]
+[node name="HoldAtStart" type="CheckBox" parent="Setup" unique_id=2066571655]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Hold rover at start (F8 drives)"
 
-[node name="SkipWalkOut" type="CheckBox" parent="Setup" unique_id=849766066]
+[node name="SkipWalkOut" type="CheckBox" parent="Setup" unique_id=1693451060]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Skip crew walk-out at stops"
 
-[node name="DebugHeader" type="Label" parent="Setup" unique_id=915845037]
+[node name="DebugHeader" type="Label" parent="Setup" unique_id=10998325]
 layout_mode = 2
 theme_type_variation = &"Heading"
 theme_override_colors/font_color = Color(0.9490196, 0.81960785, 0.41960785, 1)
 text = "DEBUG"
 
-[node name="TimescaleRow" type="HBoxContainer" parent="Setup" unique_id=1434292075]
+[node name="TimescaleRow" type="HBoxContainer" parent="Setup" unique_id=1991813741]
 layout_mode = 2
 
-[node name="Caption" type="Label" parent="Setup/TimescaleRow" unique_id=354885334]
+[node name="Caption" type="Label" parent="Setup/TimescaleRow" unique_id=1304972582]
 custom_minimum_size = Vector2(80, 0)
 layout_mode = 2
 text = "Time scale"
 
-[node name="TimeScale" type="OptionButton" parent="Setup/TimescaleRow" unique_id=1344487519]
+[node name="TimeScale" type="OptionButton" parent="Setup/TimescaleRow" unique_id=476468220]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="DebugOverlay" type="CheckBox" parent="Setup" unique_id=351563028]
+[node name="DebugOverlay" type="CheckBox" parent="Setup" unique_id=444957452]
 unique_name_in_owner = true
 layout_mode = 2
 text = "F3 overlay (also debug event odds)"
 
-[node name="Launch" type="VBoxContainer" parent="." unique_id=1132438262]
+[node name="Launch" type="VBoxContainer" parent="." unique_id=965784025]
 layout_mode = 0
 offset_left = 318.0
 offset_top = 30.0
@@ -228,118 +228,133 @@ offset_right = 628.0
 offset_bottom = 430.0
 theme_override_constants/separation = 4
 
-[node name="LaunchHeader" type="Label" parent="Launch" unique_id=100588025]
+[node name="LaunchHeader" type="Label" parent="Launch" unique_id=249837479]
 layout_mode = 2
 theme_type_variation = &"Heading"
 theme_override_colors/font_color = Color(0.9490196, 0.81960785, 0.41960785, 1)
 text = "LAUNCH"
 
-[node name="FullGame" type="VBoxContainer" parent="Launch" unique_id=1860831886]
+[node name="FullGame" type="VBoxContainer" parent="Launch" unique_id=312059729]
 layout_mode = 2
 theme_override_constants/separation = 1
 
-[node name="LaunchFullGame" type="Button" parent="Launch/FullGame" unique_id=324484824]
+[node name="LaunchFullGame" type="Button" parent="Launch/FullGame" unique_id=1586498522]
 layout_mode = 2
 theme_type_variation = &"HeadingButton"
 text = "FULL GAME"
 alignment = 0
 
-[node name="About" type="Label" parent="Launch/FullGame" unique_id=1755576686]
+[node name="About" type="Label" parent="Launch/FullGame" unique_id=1149039103]
 modulate = Color(1, 1, 1, 0.75)
 layout_mode = 2
 text = "Incident report, then the trail. Uses the seed."
 
-[node name="WallScreen" type="VBoxContainer" parent="Launch" unique_id=1945074842]
+[node name="WallScreen" type="VBoxContainer" parent="Launch" unique_id=5295594]
 layout_mode = 2
 theme_override_constants/separation = 1
 
-[node name="LaunchWallScreen" type="Button" parent="Launch/WallScreen" unique_id=322978557]
+[node name="LaunchWallScreen" type="Button" parent="Launch/WallScreen" unique_id=1745225902]
 layout_mode = 2
 theme_type_variation = &"HeadingButton"
 text = "WALL SCREEN"
 alignment = 0
 
-[node name="About" type="Label" parent="Launch/WallScreen" unique_id=72283732]
+[node name="About" type="Label" parent="Launch/WallScreen" unique_id=786482432]
 modulate = Color(1, 1, 1, 0.75)
 layout_mode = 2
 text = "Solar system to landing site, no report form."
 
-[node name="Trail" type="VBoxContainer" parent="Launch" unique_id=1656715902]
+[node name="Trail" type="VBoxContainer" parent="Launch" unique_id=679285318]
 layout_mode = 2
 theme_override_constants/separation = 1
 
-[node name="LaunchTrail" type="Button" parent="Launch/Trail" unique_id=88406903]
+[node name="LaunchTrail" type="Button" parent="Launch/Trail" unique_id=1612247147]
 layout_mode = 2
 theme_type_variation = &"HeadingButton"
 text = "TRAIL"
 alignment = 0
 
-[node name="About" type="Label" parent="Launch/Trail" unique_id=1032795905]
+[node name="About" type="Label" parent="Launch/Trail" unique_id=1945950452]
 modulate = Color(1, 1, 1, 0.75)
 layout_mode = 2
 text = "3D trail from the start stop, with the camera chosen."
 
-[node name="RoverCabin" type="VBoxContainer" parent="Launch" unique_id=822923182]
+[node name="RoverCabin" type="VBoxContainer" parent="Launch" unique_id=1806768452]
 layout_mode = 2
 theme_override_constants/separation = 1
 
-[node name="LaunchRoverCabin" type="Button" parent="Launch/RoverCabin" unique_id=2037359751]
+[node name="LaunchRoverCabin" type="Button" parent="Launch/RoverCabin" unique_id=73536834]
 layout_mode = 2
 theme_type_variation = &"HeadingButton"
 text = "ROVER CABIN"
 alignment = 0
 
-[node name="About" type="Label" parent="Launch/RoverCabin" unique_id=709932268]
+[node name="About" type="Label" parent="Launch/RoverCabin" unique_id=1659892126]
 modulate = Color(1, 1, 1, 0.75)
 layout_mode = 2
 text = "Parked at the start stop, Cabin camera."
 
-[node name="CameraTest" type="VBoxContainer" parent="Launch" unique_id=877595060]
+[node name="CameraTest" type="VBoxContainer" parent="Launch" unique_id=1306382738]
 layout_mode = 2
 theme_override_constants/separation = 1
 
-[node name="LaunchCameraTest" type="Button" parent="Launch/CameraTest" unique_id=1081018970]
+[node name="LaunchCameraTest" type="Button" parent="Launch/CameraTest" unique_id=1271448473]
 layout_mode = 2
 theme_type_variation = &"HeadingButton"
 text = "CAMERA TEST"
 alignment = 0
 
-[node name="About" type="Label" parent="Launch/CameraTest" unique_id=693396984]
+[node name="About" type="Label" parent="Launch/CameraTest" unique_id=2004998934]
 modulate = Color(1, 1, 1, 0.75)
 layout_mode = 2
 text = "Parked at the start stop. F7 cycles Micro, Macro, Cabin."
 
-[node name="Diagnostics" type="VBoxContainer" parent="Launch" unique_id=714013673]
+[node name="Diagnostics" type="VBoxContainer" parent="Launch" unique_id=1736821479]
 layout_mode = 2
 theme_override_constants/separation = 1
 
-[node name="LaunchDiagnostics" type="Button" parent="Launch/Diagnostics" unique_id=1875592477]
+[node name="LaunchDiagnostics" type="Button" parent="Launch/Diagnostics" unique_id=1112877862]
 layout_mode = 2
 theme_type_variation = &"HeadingButton"
 text = "DIAGNOSTICS"
 alignment = 0
 
-[node name="About" type="Label" parent="Launch/Diagnostics" unique_id=1471692729]
+[node name="About" type="Label" parent="Launch/Diagnostics" unique_id=761305388]
 modulate = Color(1, 1, 1, 0.75)
 layout_mode = 2
 text = "Rover inventory screen with the stub cargo."
 
-[node name="HudBench" type="VBoxContainer" parent="Launch" unique_id=1614080745]
+[node name="HudBench" type="VBoxContainer" parent="Launch" unique_id=1984540439]
 layout_mode = 2
 theme_override_constants/separation = 1
 
-[node name="LaunchHudBench" type="Button" parent="Launch/HudBench" unique_id=397966612]
+[node name="LaunchHudBench" type="Button" parent="Launch/HudBench" unique_id=774434086]
 layout_mode = 2
 theme_type_variation = &"HeadingButton"
 text = "HUD BENCH"
 alignment = 0
 
-[node name="About" type="Label" parent="Launch/HudBench" unique_id=104226687]
+[node name="About" type="Label" parent="Launch/HudBench" unique_id=1909684383]
 modulate = Color(1, 1, 1, 0.75)
 layout_mode = 2
 text = "Events, field quiz, stop text, routes, endings."
 
-[node name="Footer" type="HBoxContainer" parent="." unique_id=1179043447]
+[node name="Celestial3d" type="VBoxContainer" parent="Launch" unique_id=1132940115]
+layout_mode = 2
+theme_override_constants/separation = 1
+
+[node name="LaunchCelestial3d" type="Button" parent="Launch/Celestial3d" unique_id=1174026798]
+layout_mode = 2
+theme_type_variation = &"HeadingButton"
+text = "3D SKY (NEW)"
+alignment = 0
+
+[node name="About" type="Label" parent="Launch/Celestial3d" unique_id=212028666]
+modulate = Color(1, 1, 1, 0.75)
+layout_mode = 2
+text = "New 3D sky renderer vs the classic wall screen. Tab flips."
+
+[node name="Footer" type="HBoxContainer" parent="." unique_id=1680589564]
 layout_mode = 0
 offset_left = 12.0
 offset_top = 452.0
@@ -347,19 +362,19 @@ offset_right = 628.0
 offset_bottom = 470.0
 theme_override_constants/separation = 10
 
-[node name="Back" type="Button" parent="Footer" unique_id=440268681]
+[node name="Back" type="Button" parent="Footer" unique_id=1111225039]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HeadingButton"
 text = "BACK"
 
-[node name="Status" type="Label" parent="Footer" unique_id=965513701]
+[node name="Status" type="Label" parent="Footer" unique_id=1872134343]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.55, 0.9, 1, 1)
 
-[node name="Hint" type="Label" parent="Footer" unique_id=1372809778]
+[node name="Hint" type="Label" parent="Footer" unique_id=1933980536]
 modulate = Color(1, 1, 1, 0.75)
 layout_mode = 2
 text = "In a part: F7 camera  F8 hold  F9 relaunch  F10 back"
