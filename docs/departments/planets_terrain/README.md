@@ -45,3 +45,13 @@
 - `RegionInfo.polar_anchor` is the pole = the fuel depot, at the map centre (320, 200).
 
 Reports: `docs/reports/planets.md`, `docs/reports/terrain.md`.
+
+## Wall screen in one paragraph (moved from CONTEXT.md)
+
+`MapScreen` (400x300 SubViewport) shows five stages. SYSTEM and ORBIT are the same `OrbitView`:
+SYSTEM holds its perspective camera at the *overview* pose, REFINE flies it to the *lock* pose
+(no rebuild), then *approach* hands over to PLANET (`PlanetGlobe`, a 3D layered sphere). REGION
+(every region outlined; click to pick, again or REFINE to land) and SITE are 2D maps from `RegionMap`. Pixel density rule: nothing is ever scaled; every body is
+redrawn with `set_diameter(px)` where px = focal * true_diameter / camera distance. Depth order =
+z_index from distance (all > 0, above the screen backing). Text uses `MapScreen.heading_font` (Press Start 2P 8:
+headers, BEACON, FUEL DEPOT) and `screen_font` (Silkscreen 8: body) at native size. The map grid is a uniform on the screen material (no overlay nodes, no static between stages).

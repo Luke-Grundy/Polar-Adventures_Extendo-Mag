@@ -1,0 +1,13 @@
+# Search ignore for ripgrep (Claude Code's Grep/Glob read this). Keeps big or vendored
+# files out of search results so threads spend fewer tokens. Godot ignores this file.
+# Need one of these? `rg --no-ignore <pattern> <path>` or open the file directly.
+.godot/
+addons/
+source_art/
+docs/media/
+*.import
+*.uid
+*.glb
+*.blend
+*.png
+*.svg
