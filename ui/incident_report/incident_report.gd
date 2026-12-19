@@ -2,6 +2,8 @@ extends Control
 ## Opening scene: the player sits in the control room filling out an incident report for the
 ## stranded ship. The wall screen (MapScreen) narrows down the landing site; the report on the
 ## right collects the crew details. Submitting zooms into the screen and starts the trail.
+## The right panel has two tabs (Luke, Dec 17): REPORT (the form) and SETTINGS (the settings
+## screen docked in the panel, so visual changes show live on the wall screen beside it).
 ##
 ## Nodes are saved in incident_report.tscn; the ones this script uses are %UniqueNames, so they
 ## can be moved around in the editor. Text that comes from game data (narrative copy, crew
@@ -75,6 +77,8 @@ var _submit: Button
 var _seed_field: LineEdit
 var _crew: Array[LineEdit] = []
 var _loc := {}  # field name -> Label
+var _form_tabs: TabContainer
+var _settings_tab: Control
 
 
 # --- lifecycle ----------------------------------------------------------------------------------
@@ -122,6 +126,26 @@ func _ready() -> void:
 		_loc["Region"].text = _region_text()
 		_set_site(null))
 	_on_stage_changed(_map.stage)
+	_hook_settings_tab()
+
+
+## The SETTINGS tab: hovering a setting writes its description on the console line (the wall
+## screen is the live preview), and leaving the tab puts the stage prompt back.
+func _hook_settings_tab() -> void:
+	_form_tabs = get_node_or_null("%FormTabs") as TabContainer
+	_settings_tab = get_node_or_null("%SettingsTab") as Control
+	if _form_tabs == null or _settings_tab == null:
+		return
+	var stage_prompt := [_prompt.text]
+	_settings_tab.info_shown.connect(func(title: String, text: String) -> void:
+		_prompt.text = "> %s: %s" % [title, text])
+	_settings_tab.back_requested.connect(func() -> void: _form_tabs.current_tab = 0)
+	_form_tabs.tab_changed.connect(func(tab: int) -> void:
+		if _form_tabs.get_tab_control(tab) == _settings_tab:
+			stage_prompt[0] = _prompt.text
+			_prompt.text = "> Settings apply live. Hover one to read about it."
+		else:
+			_prompt.text = stage_prompt[0])
 
 
 ## Text and options that come from game data (narrative copy, crew roles).
@@ -382,15 +406,20 @@ func _build_console() -> void:
 
 
 func _build_form() -> void:
-	var panel := PanelContainer.new()
-	panel.name = "ReportForm"
+	# two tabs in the right panel: REPORT (this form) and SETTINGS (settings screen, docked)
+	var panel: TabContainer = _unique(TabContainer.new(), "FormTabs")
 	panel.position = FORM_RECT.position
 	panel.size = FORM_RECT.size
 	add_child(panel)
 	var box := VBoxContainer.new()
-	box.name = "Fields"
+	box.name = "Report"
 	box.add_theme_constant_override("separation", 3)
 	panel.add_child(box)
+	var settings: Control = (load("res://ui/main_menu/settings/settings_screen.tscn") as PackedScene).instantiate()
+	settings.set("docked", true)
+	panel.add_child(_unique(settings, "SettingsTab"))
+	panel.set_tab_title(0, "REPORT")
+	panel.set_tab_title(1, "SETTINGS")
 
 	var title: Label = _unique(Label.new(), "FormTitle")
 	title.text = "INCIDENT REPORT"
