@@ -25,6 +25,7 @@ One universal world seed (`WorldSeed` autoload) builds everything deterministica
 | Incident report | `ui/incident_report/` | `incident_report.tscn` (room, console, form), `map_screen.tscn` (`MapScreen`), `control_room_backdrop.gd`, `hologram_texture.gdshader` |
 | Wall-screen space | `world/solar_system/` | `OrbitView` (SYSTEM, ORBIT and PLANET stages: one camera, one globe), `OrbitPathDraw`, `OrbitTrailDraw`, `AsteroidBelt` + `AsteroidBeltDraw`, `LensFlareDraw` (+ `LensFlareShape` presets in `flare_shapes/`, picked by Settings `sun_flare_mode`), `Starfield` (`starfield/` shader sky + `StarfieldStyle` presets, Settings `starfield_mode`), `StarSprite`, `PlanetSprite` (Deep-Fold `pixel_planets/`), `PlanetGlobe`, `PlanetLighting` (`lighting/planet_lighting.tres`: 3D sun phases, `PlanetRimLight` rim/corona, Settings `planet_light_mode`), `SolarSystemGen`, `RegionMap` |
 | Celestial data | `world/solar_system/celestial/` | `Body` tree (galaxy to moon), shared `BodyType` `.tres` (`data/types/`), `BodyGenerator` + `GenerationRule`, `Orbit`/`OrbitalGroup`, `PositionCalculator`, `ScaleManager` (`data/scale/`, real km to view units), `BodyRenderer` bench; `CelestialBridge` feeds `MapScreen.system_body` / `OrbitView` (README there) |
+| 3D sky renderer | `world/solar_system/celestial_render/` | Second renderer beside `OrbitView` (#165): `CelestialRenderer`, `RenderContext`, `RenderSpace`, `VisualRegistry` + handlers, `OrbitPathRenderer`, `CelestialSystemView`; compare bench = debug launcher 3D SKY (NEW) (README there) |
 | Terrain | `world/solar_system/world/`, `.../terrain/`, `addons/terrain_3d/` (1.1.0) | `PlanetTerrain3D`, `TerrainScatter`, `TerrainGenerator.sample(lon, lat)`, `PolarTerrain` |
 | 3D trail | `world/planets/terra/regions/polar_trail/trail_world_3d.tscn`, `world/render/` | `PixelWorldView` (640x360 SubViewport), `CameraRig` (Micro/Macro/Cabin), `PixelMaterials` |
 | Props/models | `assets/models/`, `world/props/`, `assets/sprites/icons/` | `PropFactory` (drop `assets/models/props/<icon>.tscn`), `CrewModel`, rover.tscn, depot.tscn, locations (`build_locations.py`, icons via `render_locations.gd`) |
@@ -33,10 +34,10 @@ One universal world seed (`WorldSeed` autoload) builds everything deterministica
 | Shaders | `assets/shaders/` (Luke's toon/outline/water), `world/solar_system/shaders/` | only via `PixelMaterials` |
 | Fonts | `assets/fonts/`, `ui/theme/pixel_text_theme.tres` | Silkscreen 8 body (theme default), Press Start 2P 8 headings via type variations `Heading` / `HeadingButton`; native 8 px, no size overrides |
 | Debug launcher | `ui/main_menu/debug/` | `DebugLauncher` (main menu DEBUG, or F6), `DebugSession` (stub run, F7 camera F8 hold F9 relaunch F10 back), `DebugLaunchConfig` (saved to `user://debug_launch.tres`), HUD and wall-screen benches. New part = `Target` value + `TARGET_SCENES` entry; rebake with its `bake_debug_scenes.gd`, check with `debug_launcher_check.gd` |
-| Tests | `tests/run_checks.gd` (must pass), `tests/qa_matrix.gd`, `world/solar_system/tests/solar_system_check.gd`, `world/solar_system/celestial/tests/celestial_check.gd`, `tests/camera_check.gd` (Vulkan) | |
+| Tests | `tests/run_checks.gd` (must pass), `tests/qa_matrix.gd`, `world/solar_system/tests/solar_system_check.gd`, `world/solar_system/celestial/tests/celestial_check.gd`, `world/solar_system/celestial_render/tests/celestial_render_check_main.gd`, `tests/camera_check.gd` (Vulkan) | |
 | Profiling | `tools/perf_probe.gd` | frame/script/GPU ms per stage, see `docs/departments/performance/` |
 | Swipe review | `tools/swipe/index.html` (static page, `.gdignore`), `.github/workflows/swipe-pages.yml` (GitHub Pages) | Phone/handheld approve-deny for PRs (Qwen `qwen/issue-N` by default) and keep/close issue triage via the GitHub REST API with a token kept on the device. Right swipe labels `luke-approved` (Integration merges); left sends back (`changes-requested`) or closes. Tunables in its `CONFIG` block |
-| Repo docs | `README.md` (public face), `docs/WALKTHROUGH.md` (full tour; update your chapter when you ship), `docs/README.md` (docs index), `docs/media/` (README images, `.gdignore`), `docs/wiki/` (wiki tab pages, synced by `.github/workflows/wiki-sync.yml`) | `tools/readme_shots.gd` re-renders them (Vulkan, see Cloud setup) |
+| Repo docs | `README.md` (public face), `docs/WALKTHROUGH.md` (44 KB tour: never read whole; `grep -n '^## ' docs/WALKTHROUGH.md`, then read and edit only your chapter), `docs/README.md` (docs index), `docs/media/` (README images, `.gdignore`), `docs/wiki/` (wiki tab pages, synced by `.github/workflows/wiki-sync.yml`) | `tools/readme_shots.gd` re-renders them (Vulkan, see Cloud setup) |
 
 ## Teams and what they own
 
@@ -61,24 +62,12 @@ owner moves it to `done/`. Message the thread too if urgent; the note is the rec
 
 ## Issues (how work is tracked)
 
-Every thread opens an issue for its work, or links the existing one, before it starts. Labels:
-one or more `team: <name>` (integration, planets-terrain, camera-rendering, modelling, art-design,
-narrative-science, rover-inventory, performance, qa-playtest), a type (`feature`, `bug`,
-`playtest-feedback`), and `needs-luke` while waiting on his check or choice. Progress and
-questions go in issue comments. PR bodies say `Closes #N`; GitHub only auto-closes on merges to
-`main`, so whoever merges into `claude/godot-base` closes the issue by hand. Luke's playtest notes
-become one issue per problem. Label `good-for-local-ai` = one-file tasks for Luke's local Qwen agent
-(`docs/LOCAL_AI_PROMPT.md`); its PRs come from `qwen/issue-N` branches and get reviewed like any other. The wiki (`docs/wiki/`, edit there, not on GitHub) is the short tour.
-
-## Wall screen in one paragraph
-
-`MapScreen` (400x300 SubViewport) shows five stages. SYSTEM and ORBIT are the same `OrbitView`:
-SYSTEM holds its perspective camera at the *overview* pose, REFINE flies it to the *lock* pose
-(no rebuild), then *approach* hands over to PLANET (`PlanetGlobe`, a 3D layered sphere). REGION
-(every region outlined; click to pick, again or REFINE to land) and SITE are 2D maps from `RegionMap`. Pixel density rule: nothing is ever scaled; every body is
-redrawn with `set_diameter(px)` where px = focal * true_diameter / camera distance. Depth order =
-z_index from distance (all > 0, above the screen backing). Text uses `MapScreen.heading_font` (Press Start 2P 8:
-headers, BEACON, FUEL DEPOT) and `screen_font` (Silkscreen 8: body) at native size. The map grid is a uniform on the screen material (no overlay nodes, no static between stages).
+Open or link an issue before starting. Labels: `team: <name>` (integration, planets-terrain,
+camera-rendering, modelling, art-design, narrative-science, rover-inventory, performance,
+qa-playtest), a type (`feature`, `bug`, `playtest-feedback`), `needs-luke` while waiting on him.
+PRs say `Closes #N`; merges into `claude/godot-base` don't auto-close, so the merger closes it.
+`good-for-local-ai` = one-file tasks for Luke's local Qwen agent (`docs/LOCAL_AI_PROMPT.md`,
+`qwen/issue-N` branches). Wiki: edit `docs/wiki/`, not GitHub.
 
 ## Conventions (the rules that bite)
 
@@ -138,6 +127,15 @@ xvfb-run -a godot --path . --rendering-driver vulkan --resolution 400x300 --fixe
 A throwaway `extends SceneTree` script: instance the scene, count frames in `_process`, save
 `root.get_texture().get_image()`. `tools/readme_shots.gd` is a worked example (one seeded run,
 Micro camera for the trail). When a feature visibly changes, re-run it and update `README.md`.
+
+## Token budget (Luke pays per token; every turn re-reads the whole thread)
+
+- Read files in ranges (`sed -n`, `grep -n`), never whole big docs (`WALKTHROUGH.md`, `architecture.md`, reports).
+- Pipe noisy commands: `godot --headless --path . --import > /tmp/import.log 2>&1; tail -3 /tmp/import.log`
+  (import prints ~500 lines); `run_checks` is short, but `grep -n "FAIL\|All checks"` is enough.
+- Searches skip `addons/`, `source_art/`, `docs/media/`, `*.import` via `.ignore` (game assets stay searchable); use `rg --no-ignore` if you need them.
+- Look at a screenshot only to check a visual change, at 1x, once; don't re-open images to describe them.
+- Don't re-run passing checks when nothing changed. Finish, report, resolve: a fresh thread is cheaper than a long one.
 
 ## Working with Luke
 
